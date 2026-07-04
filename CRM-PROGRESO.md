@@ -1,0 +1,57 @@
+# Progreso del CRM — Moiras Producciones
+
+> Este archivo se actualiza automáticamente a medida que se avanza. Si reinicias el computador o abres una sesión nueva de Claude Code, pide "lee CRM-PROGRESO.md y sigamos" y retomamos desde acá.
+
+**Plan completo (arquitectura, modelo de datos, roadmap de 6 fases):**
+https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
+
+**Decisiones ya confirmadas (no volver a preguntar):**
+1. WhatsApp: número nuevo, dedicado al CRM.
+2. Facturación: conexión directa con el SII (sin proveedor externo), porque no hay sistema de contabilidad instalado.
+3. Firma electrónica: FES propia, gratis, construida en el sistema.
+4. Formulario de Contacto: se guarda en el CRM y las respuestas se envían desde ahí mismo.
+5. Textos legales: primer borrador redactado por Claude, pendiente de validación por un abogado antes de usarse con clientes reales.
+6. Presupuesto: se evitan costos recurrentes de terceros donde es posible (ver documento).
+
+---
+
+## Fase 1 — Fundaciones (usuarios, roles, permisos, clientes) — ✅ COMPLETA
+
+| # | Tarea | Estado |
+|---|-------|--------|
+| 1 | Migración SQL: `usuarios_crm`, `roles`, `rol_permisos`, `clientes`, `actividades`, `consentimientos` + `has_permission()` + políticas RLS | ✅ Hecho |
+| 2 | Login por username + página de gestión de usuarios | ✅ Hecho — falta que pruebes login real en `/admin/login` (usuario `admin`) |
+| 3 | Backfill de `clientes` desde cotizaciones históricas | ✅ Hecho |
+| 4 | Fail-hard en `/api/cotizaciones`, quitar bypass dev del proxy, checkbox de consentimiento en el cotizador | ✅ Hecho y probado de punta a punta |
+| 5 | Formulario de contacto: persistir en CRM + responder desde el sistema | ✅ Hecho — persistencia probada; la respuesta desde el panel falta probar con tu login real |
+| 6 | Borrador de textos legales (Ley 21.719) | ✅ Hecho — política de privacidad actualizada + plantillas de contrato y DPA en `legal-drafts/` (pendientes de validación por abogado) |
+
+**Pendiente de tu parte antes de dar por cerrada la Fase 1:**
+- Probar login en `/admin/login` con usuario `admin` y tu contraseña real.
+- Revisar `/admin/mensajes` y `/admin/configuracion/usuarios` una vez logueado.
+- Desactivar signups públicos en el dashboard de Supabase (ver sección de acción manual abajo).
+- Mandar `legal-drafts/plantilla-contrato-servicios.md` y `plantilla-dpa-proveedores.md` a un abogado para validación.
+
+## ⚠️ Acción manual pendiente de tu parte
+- En el panel de Supabase → Authentication → Settings, desactivar **"Allow new users to sign up"**. Esto no se puede hacer por código — es un interruptor del dashboard. Sin esto, técnicamente alguien podría auto-registrarse aunque el login normal ya solo funcione con usuarios creados por el admin.
+
+## Fases siguientes (no empezar hasta cerrar Fase 1)
+- Fase 2 — Propuesta comercial y aprobación del cliente
+- Fase 3 — Contrato, firma electrónica y apertura automática del proyecto
+- Fase 4 — Operaciones: OCI, proveedores, RFQs y OCs externas
+- Fase 5 — WhatsApp: inbox en el CRM y agente IA
+- Fase 6 — Facturación DTE (SII directo) y ciclo de pagos
+
+---
+
+## Bitácora — ajustes post-Fase 1
+
+- **2026-07-04** — Se retomó el trabajo tras un reinicio del computador. Lo que quedó a medias era la gestión avanzada de usuarios (crear, editar, resetear contraseña, activar/desactivar, eliminar) — el código y la migración en la base de datos ya estaban aplicados. Se cerraron dos pendientes: (1) se quitó un log de depuración temporal que había quedado en el login; (2) se conectó la marca "debe cambiar contraseña" con el panel — ahora, si el administrador crea un usuario o resetea su clave con una contraseña automática, esa persona queda obligada a definir una contraseña nueva antes de poder usar el resto del CRM. También se corrigió el enlace de "¿Olvidaste tu contraseña?" para que la pantalla de nueva contraseña cargue correctamente (antes redirigía al login antes de poder leer el enlace de recuperación).
+- **2026-07-03** — El menú lateral ahora se filtra según el rol de cada usuario: "Cotizaciones" y "Mensajes" solo aparecen si el rol tiene permiso de lectura sobre "leads". "Portafolio" y "Usuarios" se movieron a un submenú **Ajustes** (ícono de tuerca) visible únicamente para Administrador.
+- **2026-07-03** — Asignación manual: cada cotización y cada mensaje de contacto ahora tiene un selector "Asignado a" con la lista de usuarios activos. Por defecto "Sin asignar" — el admin o quien tenga permiso decide a quién se lo pasa. No hay reparto automático (round-robin) todavía; se puede agregar después si hace falta.
+- **2026-07-03** — Deploy a producción de todo lo anterior (login por usuario, gestión de usuarios, mensajes de contacto, asignación manual, menú Ajustes). Ya está en www.moirasproducciones.cl.
+
+## Bitácora
+
+- **2026-07-03** — Plan de arquitectura completo generado (agente Fable) y aprobado. Las 6 decisiones abiertas fueron confirmadas por el cliente. Arrancó implementación de Fase 1.
+- **2026-07-03** — Migración fundacional aplicada en Supabase (proyecto `moiras-producciones`, id `vqozaegsmtzxlfgwbpmb`): tablas `usuarios_crm`, `roles`, `rol_permisos`, `clientes`, `actividades`, `consentimientos`, función `has_permission()`, y políticas RLS reemplazando el modelo de "un solo rol admin" en `cotizaciones` y `portafolio`. Se crearon 4 roles base (Administrador, Ventas, Producción, Finanzas) y se vinculó la cuenta existente `admin@moirasproducciones.cl` con username **`admin`** y rol Administrador. Revisión de seguridad (advisors) sin hallazgos reales pendientes.

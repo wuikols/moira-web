@@ -1,0 +1,248 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* Fuentes */
+  --font-sans: var(--font-jakarta);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-urbanist);
+
+  /* Colores */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+
+  /* Radios — sistema mixto documentado: botones = pill (rounded-full),
+     todo lo demás (cards, inputs, imágenes) = escala sharp/soft consistente */
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+
+  /* Marquee continuo del carrusel de testimonios */
+  --animate-marquee: marquee 32s linear infinite;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
+}
+
+:root {
+  /* Paleta Moiras Producciones — Modo Día
+     Off-white + acentos de marca (naranja fuego / amarillo dorado / cian eléctrico) */
+  --background:           #F8F9FA;   /* Off-white */
+  --foreground:           #0B0B0D;   /* Negro profundo, texto principal */
+
+  --card:                 #FFFFFF;
+  --card-foreground:      #0B0B0D;
+
+  --popover:              #FFFFFF;
+  --popover-foreground:   #0B0B0D;
+
+  --primary:              #FF6A00;   /* Naranja fuego — acento primario */
+  --primary-foreground:   #F8F9FA;
+
+  --secondary:            #FFB000;   /* Amarillo dorado — acento secundario */
+  --secondary-foreground: #1F1F23;
+
+  --muted:                #EFEFF1;
+  --muted-foreground:     #5A5A63;
+
+  --accent:               #00A8BF;   /* Cian eléctrico calibrado para fondo claro */
+  --accent-foreground:    #F8F9FA;
+
+  --destructive:          #DC2626;
+  --success:              #16A34A;
+
+  --border:               #D4D4D9;   /* Antes #E2E2E6 — subido de contraste, los bordes eran casi invisibles */
+  --input:                #E6E6EA;   /* Antes #EFEFF1 — relleno de campos con presencia propia */
+  --ring:                 #FF6A00;   /* Naranja fuego — foco de inputs/selects (antes cian, no correspondía a la marca) */
+
+  --radius: 0.375rem;
+}
+
+.dark {
+  /* Paleta Moiras Producciones — Modo Noche ("Noche de Neón")
+     Negro profundo + carbón + naranja fuego / amarillo dorado / cian eléctrico */
+  --background:           #0B0B0D;   /* Negro profundo */
+  --foreground:           #F8F9FA;   /* Off-white, legibilidad de texto */
+
+  --card:                 #1F1F23;   /* Gris carbón */
+  --card-foreground:      #F8F9FA;
+
+  --popover:              #1F1F23;
+  --popover-foreground:   #F8F9FA;
+
+  --primary:              #FF6A00;   /* Naranja fuego — acento primario */
+  --primary-foreground:   #F8F9FA;   /* texto principal off-white sobre color */
+
+  --secondary:            #FFB000;   /* Amarillo dorado — acento secundario */
+  --secondary-foreground: #1F1F23;   /* texto oscuro sobre amarillo para contraste */
+
+  --muted:                #17171A;   /* superficie sutil entre card y background */
+  --muted-foreground:     #A1A1AA;   /* gris neutro para texto secundario */
+
+  --accent:               #00E5FF;   /* Cian eléctrico — acento frío y dinámico */
+  --accent-foreground:    #0B0B0D;   /* texto oscuro sobre cian para contraste */
+
+  --destructive:          #DC2626;   /* rojo semántico de error */
+  --success:              #16A34A;   /* verde semántico (pipeline admin) */
+
+  --border:               #3A3A42;   /* Antes #2A2A30 — subido de contraste, los bordes eran casi invisibles */
+  --input:                #26262B;   /* Antes #232327 — relleno de campos con presencia propia */
+  --ring:                 #FF6A00;   /* Naranja fuego — foco de inputs/selects (antes cian, no correspondía a la marca) */
+
+  --radius: 0.375rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-jakarta), system-ui, sans-serif;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-urbanist), system-ui, sans-serif;
+    @apply font-bold tracking-tight;
+  }
+  h4, h5, h6 {
+    font-family: var(--font-jakarta), system-ui, sans-serif;
+    @apply font-semibold;
+  }
+  /* Reserva espacio para descendentes (y g j p q) en énfasis itálico de titulares */
+  em, i {
+    line-height: 1.15;
+    padding-bottom: 0.05em;
+    display: inline-block;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* Gradiente suave naranja fuego -> cian eléctrico, uso puntual (no en todo el sitio) */
+  .text-gradient-accent {
+    background-image: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+  }
+  .container-site {
+    @apply mx-auto max-w-7xl px-6 md:px-12;
+  }
+
+  /* Tipografía script — uso puntual para una sola línea destacada por sección, nunca para cuerpos de texto */
+  .font-script {
+    font-family: var(--font-script), cursive;
+  }
+
+  /* Aproximación web de "liquid glass" — no es el material nativo de Apple,
+     es backdrop-filter + bordes en capas + resalte interior. */
+  .glass-panel {
+    position: relative;
+    isolation: isolate;
+    background: color-mix(in oklch, var(--color-card) 55%, transparent);
+    border: 1px solid color-mix(in oklch, var(--color-foreground) 10%, transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklch, var(--color-foreground) 8%, transparent),
+      0 8px 40px color-mix(in oklch, black 35%, transparent);
+  }
+  @supports (backdrop-filter: blur(1px)) {
+    .glass-panel {
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .glass-panel {
+      background: var(--color-card);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+
+  /* GlowCard: borde con spotlight que sigue el cursor, en los tonos de marca */
+  [data-glow]::before,
+  [data-glow]::after {
+    pointer-events: none;
+    content: "";
+    position: absolute;
+    inset: calc(var(--border-size) * -1);
+    border: var(--border-size) solid transparent;
+    border-radius: calc(var(--radius) * 1px);
+    background-attachment: fixed;
+    background-size: calc(100% + (2 * var(--border-size))) calc(100% + (2 * var(--border-size)));
+    background-repeat: no-repeat;
+    background-position: 50% 50%;
+    mask: linear-gradient(transparent, transparent), linear-gradient(white, white);
+    mask-clip: padding-box, border-box;
+    mask-composite: intersect;
+  }
+
+  [data-glow]::before {
+    background-image: radial-gradient(
+      calc(var(--spotlight-size) * 0.75) calc(var(--spotlight-size) * 0.75) at
+      calc(var(--x, 0) * 1px)
+      calc(var(--y, 0) * 1px),
+      hsl(var(--hue, 25) calc(var(--saturation, 100) * 1%) calc(var(--lightness, 50) * 1%) / var(--border-spot-opacity, 1)), transparent 100%
+    );
+    filter: brightness(1.6);
+  }
+
+  [data-glow]::after {
+    background-image: radial-gradient(
+      calc(var(--spotlight-size) * 0.5) calc(var(--spotlight-size) * 0.5) at
+      calc(var(--x, 0) * 1px)
+      calc(var(--y, 0) * 1px),
+      hsl(0 0% 100% / var(--border-light-opacity, 0.6)), transparent 100%
+    );
+  }
+
+  [data-glow] [data-glow] {
+    position: absolute;
+    inset: 0;
+    will-change: filter;
+    opacity: var(--outer, 1);
+    border-radius: calc(var(--radius) * 1px);
+    border-width: calc(var(--border-size) * 20);
+    filter: blur(calc(var(--border-size) * 10));
+    background: none;
+    pointer-events: none;
+    border: none;
+  }
+}
