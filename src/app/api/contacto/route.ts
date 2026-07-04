@@ -2,12 +2,22 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/server";
+import { excedeLimiteEnvios } from "@/lib/rate-limit";
+import { verificarTurnstile } from "@/lib/turnstile";
+
+const TELEFONO_CL_REGEX = /^\+56 \d{1,2} \d{4} \d{4}$/;
 
 const contactoSchema = z.object({
   nombre: z.string().min(1),
   email: z.string().email(),
-  telefono: z.string().optional(),
+  telefono: z
+    .string()
+    .optional()
+    .refine((v) => !v || TELEFONO_CL_REGEX.test(v), {
+      message: "Formato de teléfono inválido, usa +56 9 1234 5678",
+    }),
   mensaje: z.string().min(10),
+  turnstile_token: z.string().optional(),
 });
 
 export async function POST(request: Request) {
@@ -18,6 +28,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "JSON inválido" }, { status: 400 });
   }
 
+  // Honeypot: campo invisible que solo un bot llenaría. Si viene con
+  // contenido, fingimos éxito sin procesar nada (no delatamos el filtro).
+  const bodyRecord = body as Record<string, unknown>;
+  if (typeof bodyRecord.sitio_web === "string" && bodyRecord.sitio_web.trim() !== "") {
+    return NextResponse.json({ success: true });
+  }
+
   const parsed = contactoSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
@@ -26,8 +43,23 @@ export async function POST(request: Request) {
     );
   }
 
-  const { nombre, email, telefono, mensaje } = parsed.data;
+  const { nombre, email, telefono, mensaje, turnstile_token } = parsed.data;
   const admin = await createAdminClient();
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+
+  if (!(await verificarTurnstile(turnstile_token, ip))) {
+    return NextResponse.json(
+      { error: "No pudimos verificar que eres una persona. Intenta nuevamente." },
+      { status: 400 }
+    );
+  }
+
+  if (await excedeLimiteEnvios(admin, ip, ["mensaje_recibido"])) {
+    return NextResponse.json(
+      { error: "Demasiados mensajes enviados. Intenta nuevamente más tarde." },
+      { status: 429 }
+    );
+  }
 
   // Buscar o crear el cliente por email (mismo patrón que /api/cotizaciones)
   const { data: clienteExistente } = await admin
@@ -75,7 +107,7 @@ export async function POST(request: Request) {
     tipo: "mensaje_recibido",
     actor_tipo: "cliente",
     datos: { origen: "web_contacto" },
-    ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+    ip,
   });
 
   // Notificación al equipo (best-effort — el mensaje ya quedó guardado en el CRM)

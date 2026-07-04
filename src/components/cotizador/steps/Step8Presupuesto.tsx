@@ -1,6 +1,7 @@
 import type { CotizadorDraft } from "@/types";
 import { SERVICIOS } from "@/config/servicios";
 import { cn } from "@/lib/utils";
+import TurnstileWidget, { turnstileConfigurado } from "@/components/ui/turnstile-widget";
 
 const PRESUPUESTOS = [
   { valor: "menos_500k", label: "Menos de $500.000" },
@@ -19,6 +20,8 @@ interface Props {
   onSubmit: () => void;
   enviando: boolean;
   error: string | null;
+  turnstileToken: string;
+  onTurnstileVerify: (token: string) => void;
 }
 
 export default function Step8Presupuesto({
@@ -28,12 +31,15 @@ export default function Step8Presupuesto({
   onSubmit,
   enviando,
   error,
+  turnstileToken,
+  onTurnstileVerify,
 }: Props) {
   const serviciosSeleccionados = (draft.servicios ?? [])
     .map((slug) => SERVICIOS.find((s) => s.slug === slug)?.titulo)
     .filter(Boolean);
 
   const consentimientoAceptado = draft.consentimiento_aceptado === true;
+  const faltaVerificacion = turnstileConfigurado && !turnstileToken;
 
   return (
     <div>
@@ -115,6 +121,10 @@ export default function Step8Presupuesto({
         </span>
       </label>
 
+      <div className="mb-4">
+        <TurnstileWidget onVerify={onTurnstileVerify} onExpire={() => onTurnstileVerify("")} />
+      </div>
+
       {error && (
         <p className="text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2 mb-4">
           {error}
@@ -132,7 +142,7 @@ export default function Step8Presupuesto({
         <button
           type="button"
           onClick={onSubmit}
-          disabled={enviando || !consentimientoAceptado}
+          disabled={enviando || !consentimientoAceptado || faltaVerificacion}
           title={!consentimientoAceptado ? "Debes aceptar el tratamiento de tus datos para continuar" : undefined}
           className="px-8 py-2.5 rounded-full text-sm font-semibold bg-primary text-white hover:bg-primary/90 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
         >

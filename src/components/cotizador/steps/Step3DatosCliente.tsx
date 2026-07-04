@@ -2,7 +2,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatTelefonoCL, isValidEmail } from "@/lib/utils";
+import { formatTelefonoCL, isValidEmail, isValidTelefonoCL } from "@/lib/utils";
 import type { CotizadorDraft } from "@/types";
 
 interface Props {
@@ -15,15 +15,20 @@ interface Props {
 export default function Step3DatosCliente({ draft, updateDraft, onNext, onPrev }: Props) {
   const esBoda = draft.tipo_evento === "boda";
   const [emailTouched, setEmailTouched] = useState(false);
+  const [telefonoTouched, setTelefonoTouched] = useState(false);
 
   const emailValida = !draft.email || isValidEmail(draft.email);
   const mostrarErrorEmail = emailTouched && !!draft.email && !emailValida;
+
+  const telefonoValido = !draft.telefono || isValidTelefonoCL(draft.telefono);
+  const mostrarErrorTelefono = telefonoTouched && !!draft.telefono && !telefonoValido;
 
   const isValid =
     !!draft.nombre_cliente?.trim() &&
     !!draft.email?.trim() &&
     isValidEmail(draft.email ?? "") &&
-    !!draft.telefono?.trim();
+    !!draft.telefono?.trim() &&
+    isValidTelefonoCL(draft.telefono ?? "");
 
   return (
     <div className="grid gap-8 md:grid-cols-5">
@@ -94,7 +99,14 @@ export default function Step3DatosCliente({ draft, updateDraft, onNext, onPrev }
               placeholder="+56 9 1234 5678"
               value={draft.telefono ?? ""}
               onChange={(e) => updateDraft({ telefono: formatTelefonoCL(e.target.value) })}
+              onBlur={() => setTelefonoTouched(true)}
+              aria-invalid={mostrarErrorTelefono}
             />
+            {mostrarErrorTelefono && (
+              <p className="text-xs text-destructive">
+                Ingresa un teléfono chileno completo, ej: +56 9 1234 5678.
+              </p>
+            )}
           </div>
         </div>
 

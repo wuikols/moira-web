@@ -2,10 +2,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { Resend } from "resend";
+import { excedeLimiteEnvios } from "@/lib/rate-limit";
+import { verificarTurnstile } from "@/lib/turnstile";
 
 // Subir esta versión si cambia el texto de la cláusula de consentimiento
 // mostrada en el Paso 8 del cotizador (Ley 21.719).
 const CONSENTIMIENTO_TEXTO_VERSION = "cotizador-v1";
+
+const TELEFONO_CL_REGEX = /^\+56 \d{1,2} \d{4} \d{4}$/;
 
 const cotizacionSchema = z.object({
   tipo_evento: z.enum(["boda", "graduacion", "cumpleanos", "corporativo", "otro"]),
@@ -15,13 +19,14 @@ const cotizacionSchema = z.object({
   nombre_cliente: z.string().min(1),
   nombre_pareja: z.string().optional(),
   email: z.string().email(),
-  telefono: z.string().min(1),
+  telefono: z.string().regex(TELEFONO_CL_REGEX, "Formato de teléfono inválido, usa +56 9 1234 5678"),
   num_invitados: z.number().int().positive(),
   servicios: z.array(z.string()).min(1),
   descripcion: z.string().optional(),
   como_conocio: z.string().optional(),
   presupuesto_estimado: z.string().optional(),
   consentimiento_aceptado: z.literal(true),
+  turnstile_token: z.string().optional(),
 });
 
 export async function POST(request: Request) {
@@ -32,6 +37,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "JSON inválido" }, { status: 400 });
   }
 
+  // Honeypot: campo invisible que solo un bot llenaría. Si viene con
+  // contenido, fingimos éxito sin procesar nada (no delatamos el filtro).
+  const bodyRecord = body as Record<string, unknown>;
+  if (typeof bodyRecord.sitio_web === "string" && bodyRecord.sitio_web.trim() !== "") {
+    return NextResponse.json({ success: true, id: crypto.randomUUID() }, { status: 201 });
+  }
+
   const parsed = cotizacionSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
@@ -40,8 +52,23 @@ export async function POST(request: Request) {
     );
   }
 
-  const { consentimiento_aceptado: _consentimiento, ...data } = parsed.data;
+  const { consentimiento_aceptado: _consentimiento, turnstile_token, ...data } = parsed.data;
   const admin = await createAdminClient();
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+
+  if (!(await verificarTurnstile(turnstile_token, ip))) {
+    return NextResponse.json(
+      { error: "No pudimos verificar que eres una persona. Intenta nuevamente." },
+      { status: 400 }
+    );
+  }
+
+  if (await excedeLimiteEnvios(admin, ip, ["lead_creado"])) {
+    return NextResponse.json(
+      { error: "Demasiadas solicitudes enviadas. Intenta nuevamente más tarde." },
+      { status: 429 }
+    );
+  }
 
   // Buscar o crear el cliente por email (deduplicación básica)
   const { data: clienteExistente, error: buscarClienteError } = await admin
@@ -98,7 +125,6 @@ export async function POST(request: Request) {
   }
 
   const cotizacionId = inserted.id as string;
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
   const userAgent = request.headers.get("user-agent");
 
   // Evidencia de consentimiento (Ley 21.719) — no bloquea la respuesta si falla,

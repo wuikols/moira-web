@@ -34,6 +34,8 @@ export default function CotizadorWizard() {
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sitioWeb, setSitioWeb] = useState(""); // honeypot anti-spam
+  const [turnstileToken, setTurnstileToken] = useState("");
 
   // Cargar draft de localStorage
   useEffect(() => {
@@ -69,7 +71,7 @@ export default function CotizadorWizard() {
       const res = await fetch("/api/cotizaciones", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(draft),
+        body: JSON.stringify({ ...draft, sitio_web: sitioWeb, turnstile_token: turnstileToken }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -113,6 +115,18 @@ export default function CotizadorWizard() {
 
   return (
     <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+      {/* Honeypot anti-spam: invisible para personas, tentador para bots */}
+      <input
+        type="text"
+        name="sitio_web"
+        value={sitioWeb}
+        onChange={(e) => setSitioWeb(e.target.value)}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="absolute left-[-9999px] w-px h-px opacity-0"
+      />
+
       {/* Header progreso */}
       <div className="px-6 pt-6 pb-4 border-b border-border">
         <div className="flex items-center justify-between mb-3">
@@ -141,6 +155,8 @@ export default function CotizadorWizard() {
             onSubmit={handleSubmit}
             enviando={enviando}
             error={error}
+            turnstileToken={turnstileToken}
+            onTurnstileVerify={setTurnstileToken}
           />
         )}
       </div>

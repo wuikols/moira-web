@@ -17,6 +17,8 @@ const SLIDES = [
     alt: "Pareja de novios celebrando su matrimonio al aire libre",
     titulo: "El evento que estaba escrito para ti",
     script: "para tu momento especial",
+    descripcion:
+      "Cubrimos tu matrimonio completo, desde que te preparas hasta el último brindis de la noche.",
     flip: false,
   },
   {
@@ -24,6 +26,8 @@ const SLIDES = [
     alt: "Graduados celebrando lanzando sus birretes al aire",
     titulo: "Celebra tu logro como se merece",
     script: "un capítulo que cierra en grande",
+    descripcion:
+      "Vamos a tu ceremonia de graduación a registrar todo, incluido el momento en que los birretes vuelan por el aire.",
     flip: true,
   },
   {
@@ -31,6 +35,8 @@ const SLIDES = [
     alt: "Evento corporativo elegante con invitados brindando",
     titulo: "Eventos que elevan tu marca",
     script: "profesionalismo en cada detalle",
+    descripcion:
+      "Diseñamos y montamos tu evento corporativo -escenario, sonido, ambientación- y coordinamos el día completo para que tú solo recibas a tus invitados.",
     flip: false,
   },
   {
@@ -38,6 +44,8 @@ const SLIDES = [
     alt: "Invitados bailando y celebrando en una fiesta",
     titulo: "Cada cumpleaños es una fiesta única",
     script: "para celebrar sin límites",
+    descripcion:
+      "Nos encargamos de los detalles de tu cumpleaños para que tú estés en la pista bailando, no resolviendo problemas.",
     flip: true,
   },
   {
@@ -45,6 +53,8 @@ const SLIDES = [
     alt: "Artista en vivo animando un espectáculo nocturno",
     titulo: "Espectáculos que no se olvidan",
     script: "energía que contagia",
+    descripcion:
+      "Ponemos el artista en vivo, el sonido y las luces que hacen que un show se sienta grande.",
     flip: false,
   },
 ];
@@ -171,10 +181,19 @@ export default function Hero() {
             </AnimatePresence>
           </div>
 
-          <p className="text-base md:text-lg text-white/70 lg:text-muted-foreground max-w-md mb-10 leading-relaxed">
-            Fotografía, video y producción integral para matrimonios,
-            graduaciones y eventos corporativos en Chile.
-          </p>
+          <div className="grid mb-10">
+            <AnimatePresence mode="sync">
+              <motion.p
+                key={slide.descripcion}
+                initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0, transition: { duration: 0.4, delay: 0.1 } }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, transition: { duration: 0.2 } }}
+                className="[grid-area:1/1] text-base md:text-lg text-white/70 lg:text-muted-foreground max-w-md leading-relaxed"
+              >
+                {slide.descripcion}
+              </motion.p>
+            </AnimatePresence>
+          </div>
 
           <div className="flex flex-col sm:flex-row gap-4 mb-10">
             <Link href="/cotizar" className={cn(buttonVariants({ size: "lg" }))}>

@@ -48,3 +48,11 @@ export function formatTelefonoCL(raw: string): string {
 export function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
+
+/**
+ * Valida que un teléfono chileno ya formateado (ver formatTelefonoCL) esté
+ * completo: +56 9 XXXX XXXX (móvil) o +56 X(X) XXXX XXXX (fijo).
+ */
+export function isValidTelefonoCL(value: string): boolean {
+  return /^\+56 \d{1,2} \d{4} \d{4}$/.test(value.trim());
+}
