@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils";
-import { FileText, TrendingUp, CircleCheck, MessageCircle, ArrowRight } from "lucide-react";
+import { FileText, TrendingUp, CircleCheck, MessageCircle, ArrowRight, Users, Target } from "lucide-react";
 import type { Cotizacion, CotizacionEstado } from "@/types";
+import VisitantesEnVivo from "@/components/admin/VisitantesEnVivo";
 
 export const metadata = { title: "Dashboard | Admin" };
 export const revalidate = 0;
@@ -17,14 +18,34 @@ const ESTADO_LABELS: Record<CotizacionEstado, string> = {
 
 export default async function AdminDashboardPage() {
   let cotizaciones: Cotizacion[] = [];
+  let visitantesHoy = 0;
+  let leadsHoy = 0;
+
+  const inicioHoy = new Date();
+  inicioHoy.setHours(0, 0, 0, 0);
 
   try {
     const supabase = await createClient();
-    const { data } = await supabase
-      .from("cotizaciones")
-      .select("*")
-      .order("created_at", { ascending: false });
+    const [{ data }, { data: visitasHoy }, { count: cotizacionesHoy }, { count: mensajesHoy }] =
+      await Promise.all([
+        supabase.from("cotizaciones").select("*").order("created_at", { ascending: false }),
+        supabase
+          .from("visitas")
+          .select("session_id")
+          .gte("created_at", inicioHoy.toISOString()),
+        supabase
+          .from("cotizaciones")
+          .select("id", { count: "exact", head: true })
+          .gte("created_at", inicioHoy.toISOString()),
+        supabase
+          .from("mensajes_contacto")
+          .select("id", { count: "exact", head: true })
+          .gte("created_at", inicioHoy.toISOString()),
+      ]);
+
     cotizaciones = (data ?? []) as Cotizacion[];
+    visitantesHoy = new Set((visitasHoy ?? []).map((v) => v.session_id)).size;
+    leadsHoy = (cotizacionesHoy ?? 0) + (mensajesHoy ?? 0);
   } catch {
     // Supabase no configurado aún
   }
@@ -34,10 +55,22 @@ export default async function AdminDashboardPage() {
   const ganadas = cotizaciones.filter((c) => c.estado === "ganada").length;
   const recientes = cotizaciones.slice(0, 5);
 
+  const tasaConversion =
+    visitantesHoy > 0 ? Math.round((leadsHoy / visitantesHoy) * 100) : null;
+
   const STATS = [
     { label: "Cotizaciones totales", value: total, icon: FileText },
     { label: "Nuevas por revisar", value: nuevas, icon: TrendingUp },
     { label: "Ganadas", value: ganadas, icon: CircleCheck },
+  ];
+
+  const STATS_VISITAS = [
+    { label: "Visitantes hoy", value: visitantesHoy, icon: Users },
+    {
+      label: "Conversión hoy",
+      value: tasaConversion === null ? "—" : `${tasaConversion}%`,
+      icon: Target,
+    },
   ];
 
   return (
@@ -46,6 +79,24 @@ export default async function AdminDashboardPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
         {STATS.map((stat) => (
+          <div
+            key={stat.label}
+            className="flex items-center gap-4 p-5 bg-card rounded-xl border border-border"
+          >
+            <div className="flex items-center justify-center w-11 h-11 rounded-lg bg-primary/10 shrink-0">
+              <stat.icon className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-foreground leading-none">{stat.value}</p>
+              <p className="text-sm text-muted-foreground mt-1">{stat.label}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+        <VisitantesEnVivo />
+        {STATS_VISITAS.map((stat) => (
           <div
             key={stat.label}
             className="flex items-center gap-4 p-5 bg-card rounded-xl border border-border"
