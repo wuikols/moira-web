@@ -38,5 +38,21 @@ export async function GET(request: Request) {
     return NextResponse.redirect(loginUrl);
   }
 
+  // Sincroniza nombre y foto de perfil desde Google para mostrarlos en el
+  // header del panel — solo aplica a logins con Google, no afecta a quienes
+  // entran con usuario/contraseña.
+  const meta = data.user.user_metadata as Record<string, unknown>;
+  const avatarUrl = (meta.avatar_url as string) || (meta.picture as string) || undefined;
+  const nombreGoogle = (meta.full_name as string) || (meta.name as string) || undefined;
+  if (avatarUrl || nombreGoogle) {
+    await supabase
+      .from("usuarios_crm")
+      .update({
+        ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
+        ...(nombreGoogle ? { nombre_completo: nombreGoogle } : {}),
+      })
+      .eq("id", data.user.id);
+  }
+
   return NextResponse.redirect(new URL("/admin/cotizaciones", origin));
 }

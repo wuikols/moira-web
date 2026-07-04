@@ -14,6 +14,14 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next({ request });
   }
 
+  // El callback de Google todavía no tiene sesión — la crea él mismo al
+  // intercambiar su código por una sesión (exchangeCodeForSession), usando
+  // la cookie del code_verifier de PKCE. Si este middleware llama a
+  // getUser() antes, puede interferir con esa cookie y romper el login.
+  if (isAuthCallback) {
+    return NextResponse.next({ request });
+  }
+
   // Sin configuración de Supabase no hay forma de autenticar a nadie:
   // se falla cerrado (bloquea) en vez de dejar pasar a todos.
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -70,9 +78,7 @@ export async function proxy(request: NextRequest) {
   // recuperación de Supabase llega con el token en el fragmento (#) de la
   // URL, que nunca llega al servidor — solo el JS del cliente puede leerlo
   // y crear la sesión, así que esta página debe cargar sin sesión previa.
-  // El callback de Google tampoco tiene sesión todavía — la crea él mismo
-  // al intercambiar el código que manda Supabase.
-  if (!isLoginPage && !isRestablecerPage && !isAuthCallback && !autenticadoYActivo) {
+  if (!isLoginPage && !isRestablecerPage && !autenticadoYActivo) {
     const loginUrl = new URL("/admin/login", request.url);
     return NextResponse.redirect(loginUrl);
   }

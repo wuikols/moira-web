@@ -1,0 +1,83 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import Image from "next/image";
+import { LogOut, ChevronDown } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+interface Props {
+  nombre: string;
+  email: string;
+  avatarUrl: string | null;
+  rol: string;
+}
+
+function iniciales(nombre: string) {
+  return nombre
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("");
+}
+
+export default function AdminHeader({ nombre, email, avatarUrl, rol }: Props) {
+  const router = useRouter();
+
+  async function handleSignOut() {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push("/admin/login");
+  }
+
+  return (
+    <header className="h-16 shrink-0 border-b border-border bg-card px-6 flex items-center justify-end">
+      <DropdownMenu>
+        <DropdownMenuTrigger className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 outline-none hover:bg-muted transition-colors">
+          {avatarUrl ? (
+            <Image
+              src={avatarUrl}
+              alt={nombre}
+              width={32}
+              height={32}
+              className="h-8 w-8 rounded-full object-cover"
+            />
+          ) : (
+            <div className="h-8 w-8 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center">
+              {iniciales(nombre)}
+            </div>
+          )}
+          <div className="hidden sm:flex flex-col items-start leading-tight">
+            <span className="text-sm font-semibold text-foreground">{nombre}</span>
+            <span className="text-xs text-muted-foreground">{rol}</span>
+          </div>
+          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>
+              <div className="flex flex-col">
+                <span className="text-sm font-semibold text-foreground">{nombre}</span>
+                <span className="text-xs font-normal text-muted-foreground">{email}</span>
+              </div>
+            </DropdownMenuLabel>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={handleSignOut} variant="destructive">
+            <LogOut className="h-4 w-4" />
+            Cerrar sesión
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </header>
+  );
+}
