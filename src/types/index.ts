@@ -71,6 +71,84 @@ export interface Propuesta {
   propuesta_items?: PropuestaItem[];
 }
 
+export type ContratoEstado = "generado" | "firmado";
+
+export interface ContratoHito {
+  id: string;
+  contrato_id: string;
+  descripcion: string;
+  monto: number;
+  fecha_vencimiento?: string;
+  orden: number;
+}
+
+export interface Contrato {
+  id: string;
+  propuesta_id: string;
+  cotizacion_id: string;
+  numero_version: number;
+  token: string;
+  estado: ContratoEstado;
+  contenido_html?: string;
+  hash_documento?: string;
+  monto_total: number;
+  mensaje_cliente?: string;
+  politica_cancelacion_cliente?: string;
+  generado_por?: string;
+  enviado_en?: string;
+  firmado_en?: string;
+  created_at: string;
+  updated_at: string;
+  contrato_hitos?: ContratoHito[];
+}
+
+export interface Firma {
+  id: string;
+  contrato_id: string;
+  nombre_firmante: string;
+  email_firmante: string;
+  rut_firmante?: string;
+  metodo_verificacion: string;
+  ip?: string;
+  user_agent?: string;
+  hash_documento: string;
+  firmado_en: string;
+}
+
+export type ProyectoEstado = "planificacion" | "en_curso" | "finalizado" | "cancelado";
+
+export interface Proyecto {
+  id: string;
+  contrato_id: string;
+  cotizacion_id: string;
+  cliente_id?: string;
+  nombre: string;
+  tipo_evento: string;
+  fecha_evento: string;
+  lugar_evento: string;
+  estado: ProyectoEstado;
+  productor_id?: string;
+  coordinador_id?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OciItem {
+  id: string;
+  oci_id: string;
+  descripcion: string;
+  cantidad: number;
+  precio_unitario_estimado: number;
+  orden: number;
+}
+
+export interface Oci {
+  id: string;
+  proyecto_id: string;
+  created_at: string;
+  oci_items?: OciItem[];
+}
+
 export interface Rol {
   id: string;
   nombre: string;

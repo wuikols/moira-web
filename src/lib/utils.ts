@@ -56,3 +56,36 @@ export function isValidEmail(value: string): boolean {
 export function isValidTelefonoCL(value: string): boolean {
   return /^\+56 \d{1,2} \d{4} \d{4}$/.test(value.trim());
 }
+
+/**
+ * Valida un RUT chileno (persona o empresa) verificando su dígito
+ * verificador con el algoritmo módulo 11. Acepta puntos y guion opcionales.
+ */
+export function isValidRutCL(value: string): boolean {
+  const limpio = value.trim().toUpperCase().replace(/[.\s]/g, "");
+  const match = /^(\d{7,8})-?([0-9K])$/.exec(limpio);
+  if (!match) return false;
+
+  const [, cuerpo, dv] = match;
+  let suma = 0;
+  let multiplicador = 2;
+  for (let i = cuerpo.length - 1; i >= 0; i--) {
+    suma += Number(cuerpo[i]) * multiplicador;
+    multiplicador = multiplicador === 7 ? 2 : multiplicador + 1;
+  }
+
+  const resto = 11 - (suma % 11);
+  const dvEsperado = resto === 11 ? "0" : resto === 10 ? "K" : String(resto);
+
+  return dv === dvEsperado;
+}
+
+/** Formatea un RUT chileno como 12.345.678-9. */
+export function formatRutCL(value: string): string {
+  const limpio = value.trim().toUpperCase().replace(/[.\s-]/g, "");
+  if (limpio.length < 2) return limpio;
+  const cuerpo = limpio.slice(0, -1);
+  const dv = limpio.slice(-1);
+  const cuerpoFormateado = cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${cuerpoFormateado}-${dv}`;
+}

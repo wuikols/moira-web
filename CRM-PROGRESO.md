@@ -50,8 +50,26 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 
 **Pendiente de tu parte:** probar el flujo completo con una cotización real (crear propuesta → recibir correo → aprobar/rechazar como si fueras el cliente) y avisarme si algo no se ve como esperabas antes de usarlo con clientes reales.
 
-## Fases siguientes (no empezar hasta cerrar Fase 2)
-- Fase 3 — Contrato, firma electrónica y apertura automática del proyecto
+## Fase 3 — Contrato, firma electrónica y apertura automática del proyecto — ✅ COMPLETA (código)
+
+| # | Tarea | Estado |
+|---|-------|--------|
+| 1 | Tablas `contratos`, `contrato_hitos`, `firmas`, `contrato_otps`, `proyectos`, `oci`/`oci_items` | ✅ Hecho |
+| 2 | Panel admin: generar contrato desde una propuesta aprobada, con hitos de pago editables (prellenados 30/40/30%) y política de cancelación | ✅ Hecho |
+| 3 | PDF del contrato (admin y público) | ✅ Hecho |
+| 4 | Página pública donde el cliente confirma su RUT, ve el contrato completo, y lo firma con un código de un solo uso enviado a su correo (firma electrónica simple, Ley 19.799) | ✅ Hecho |
+| 5 | Al firmar: se abre automáticamente el proyecto operativo con su ficha técnica inicial (copiada de la propuesta), y la cotización pasa a "ganada" | ✅ Hecho |
+| 6 | Panel nuevo de Proyectos (listado + detalle + asignar productor/coordinador) | ✅ Hecho |
+| 7 | Notificación en tiempo real cuando se firma un contrato | ✅ Hecho |
+
+**Dato legal usado:** Mayar Solutions SpA, RUT 77.796.206-K, como firmante "la Productora" en los contratos.
+
+**Pendiente de tu parte:**
+- Agregar las variables `PRODUCTORA_RAZON_SOCIAL` y `PRODUCTORA_RUT` en Vercel (Settings → Environment Variables) — sin esto, generar un contrato en producción falla a propósito (nunca se genera un contrato con datos legales vacíos).
+- Probar el flujo completo con una cotización real antes de usarlo con clientes.
+- El texto legal del contrato (`legal-drafts/plantilla-contrato-servicios.md` y su versión en código) sigue siendo un primer borrador mío, pendiente de que un abogado lo revise — mismo criterio que el resto de los textos legales del proyecto.
+
+## Fases siguientes (no empezar hasta cerrar Fase 3)
 - Fase 4 — Operaciones: OCI, proveedores, RFQs y OCs externas
 - Fase 5 — WhatsApp: inbox en el CRM y agente IA
 - Fase 6 — Facturación DTE (SII directo) y ciclo de pagos

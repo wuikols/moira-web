@@ -19,10 +19,17 @@ interface PropuestaRow {
   estado: "enviada" | "vista" | "aprobada" | "rechazada";
 }
 
+interface ContratoRow {
+  id: string;
+  cotizacion_id: string;
+  numero_version: number;
+  estado: "generado" | "firmado";
+}
+
 interface BroadcastChangePayload {
   payload: {
     table: string;
-    record: Cotizacion | MensajeContactoRow | PropuestaRow;
+    record: Cotizacion | MensajeContactoRow | PropuestaRow | ContratoRow;
   };
 }
 
@@ -85,21 +92,34 @@ export default function AdminRealtimeNotifier() {
         })
         .on("broadcast", { event: "UPDATE" }, (message) => {
           const { table, record } = (message as unknown as BroadcastChangePayload).payload;
-          if (table !== "propuestas") return;
 
-          const p = record as PropuestaRow;
-          if (p.estado !== "aprobada" && p.estado !== "rechazada") return;
+          if (table === "propuestas") {
+            const p = record as PropuestaRow;
+            if (p.estado !== "aprobada" && p.estado !== "rechazada") return;
 
-          sileo[p.estado === "aprobada" ? "success" : "warning"]({
-            title: p.estado === "aprobada" ? "¡Propuesta aprobada!" : "Propuesta rechazada",
-            description: `Versión ${p.numero_version}`,
-            button: {
-              title: "Ver",
-              onClick: () => routerRef.current.push(`/admin/cotizaciones/${p.cotizacion_id}`),
-            },
-          });
+            sileo[p.estado === "aprobada" ? "success" : "warning"]({
+              title: p.estado === "aprobada" ? "¡Propuesta aprobada!" : "Propuesta rechazada",
+              description: `Versión ${p.numero_version}`,
+              button: {
+                title: "Ver",
+                onClick: () => routerRef.current.push(`/admin/cotizaciones/${p.cotizacion_id}`),
+              },
+            });
+            routerRef.current.refresh();
+          } else if (table === "contratos") {
+            const c = record as ContratoRow;
+            if (c.estado !== "firmado") return;
 
-          routerRef.current.refresh();
+            sileo.success({
+              title: "¡Contrato firmado!",
+              description: `Versión ${c.numero_version}`,
+              button: {
+                title: "Ver",
+                onClick: () => routerRef.current.push(`/admin/cotizaciones/${c.cotizacion_id}`),
+              },
+            });
+            routerRef.current.refresh();
+          }
         })
         .subscribe();
     })();

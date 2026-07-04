@@ -12,6 +12,7 @@ import {
   Users,
   Mail,
   Settings,
+  Briefcase,
   ChevronDown,
   ChevronsLeft,
   ChevronsRight,
@@ -25,11 +26,12 @@ const NAV_PRINCIPAL: {
   label: string;
   icon: typeof LayoutDashboard;
   exact?: boolean;
-  recurso: "leads" | null;
+  recurso: "leads" | "proyectos" | null;
 }[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true, recurso: null },
   { href: "/admin/cotizaciones", label: "Cotizaciones", icon: FileText, recurso: "leads" },
   { href: "/admin/mensajes", label: "Mensajes", icon: Mail, recurso: "leads" },
+  { href: "/admin/proyectos", label: "Proyectos", icon: Briefcase, recurso: "proyectos" },
 ];
 
 const NAV_AJUSTES = [
@@ -38,7 +40,7 @@ const NAV_AJUSTES = [
 ];
 
 interface Props {
-  permisos: { leads: boolean };
+  permisos: { leads: boolean; proyectos: boolean };
   esAdmin: boolean;
   /** Modo solo-iconos (rail angosto). Solo tiene sentido en escritorio. */
   collapsed?: boolean;

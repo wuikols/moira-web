@@ -1,0 +1,96 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import { formatCLP } from "@/lib/utils";
+import ProyectoActions from "@/components/admin/ProyectoActions";
+import type { Proyecto, OciItem, UsuarioCrmBasico } from "@/types";
+
+export const revalidate = 0;
+
+type Props = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { id } = await params;
+  return { title: `Proyecto ${id.slice(0, 8)} | Admin` };
+}
+
+export default async function ProyectoDetailPage({ params }: Props) {
+  const { id } = await params;
+  const supabase = await createClient();
+
+  const { data: proyecto, error } = await supabase
+    .from("proyectos")
+    .select("*")
+    .eq("id", id)
+    .single<Proyecto>();
+
+  if (error || !proyecto) notFound();
+
+  const { data: oci } = await supabase
+    .from("oci")
+    .select("id, oci_items(*)")
+    .eq("proyecto_id", id)
+    .maybeSingle();
+
+  const ociItems = ((oci?.oci_items ?? []) as OciItem[]).sort((a, b) => a.orden - b.orden);
+
+  const { data: usuarios } = await supabase
+    .from("usuarios_crm")
+    .select("id, username, nombre_completo")
+    .eq("activo", true)
+    .order("nombre_completo");
+
+  return (
+    <div className="max-w-4xl">
+      <div className="flex items-center gap-4 mb-6">
+        <Link
+          href="/admin/proyectos"
+          className="text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </Link>
+        <div className="flex-1">
+          <h1 className="text-xl font-bold text-foreground">{proyecto.nombre}</h1>
+          <p className="text-sm text-muted-foreground">
+            {proyecto.tipo_evento} — {proyecto.fecha_evento} · {proyecto.lugar_evento}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid md:grid-cols-3 gap-6">
+        <div className="md:col-span-2 flex flex-col gap-6">
+          <div className="bg-card rounded-xl border border-border p-5">
+            <h2 className="font-semibold text-foreground mb-4">Ficha técnica (OCI)</h2>
+            {ociItems.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Sin ítems todavía.</p>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {ociItems.map((it) => (
+                  <div
+                    key={it.id}
+                    className="flex items-center justify-between text-sm py-2 border-b border-border last:border-0"
+                  >
+                    <div>
+                      <p className="font-medium text-foreground">{it.descripcion}</p>
+                      <p className="text-xs text-muted-foreground">{it.cantidad} unidad(es)</p>
+                    </div>
+                    <p className="text-muted-foreground">{formatCLP(it.precio_unitario_estimado)}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <ProyectoActions
+            proyecto={proyecto}
+            usuarios={(usuarios ?? []) as UsuarioCrmBasico[]}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

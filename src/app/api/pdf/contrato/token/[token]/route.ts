@@ -1,0 +1,64 @@
+import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/server";
+import { renderToBuffer } from "@react-pdf/renderer";
+import { createElement } from "react";
+import ContratoPDF from "@/components/admin/ContratoPDF";
+import type { Contrato, ContratoHito } from "@/types";
+
+type Params = { params: Promise<{ token: string }> };
+
+export async function GET(_request: Request, { params }: Params) {
+  const { token } = await params;
+
+  const admin = createAdminClient();
+  const { data: contrato, error } = await admin
+    .from("contratos")
+    .select(
+      "*, contrato_hitos(*), cotizaciones(nombre_cliente, nombre_pareja, tipo_evento, fecha_evento, lugar_evento, cliente_id)"
+    )
+    .eq("token", token)
+    .single();
+
+  if (error || !contrato) {
+    return new NextResponse("No encontrado", { status: 404 });
+  }
+
+  const { cotizaciones: cotizacion, contrato_hitos, ...contratoData } = contrato as Contrato & {
+    contrato_hitos: ContratoHito[];
+    cotizaciones: {
+      nombre_cliente: string;
+      nombre_pareja?: string;
+      tipo_evento: string;
+      fecha_evento: string;
+      lugar_evento: string;
+      cliente_id?: string;
+    };
+  };
+
+  let rutCliente: string | undefined;
+  if (cotizacion.cliente_id) {
+    const { data: cliente } = await admin
+      .from("clientes")
+      .select("rut")
+      .eq("id", cotizacion.cliente_id)
+      .maybeSingle();
+    rutCliente = cliente?.rut ?? undefined;
+  }
+
+  const buffer = await renderToBuffer(
+    createElement(ContratoPDF, {
+      contrato: contratoData,
+      hitos: contrato_hitos.sort((a, b) => a.orden - b.orden),
+      cotizacion,
+      rutCliente,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    }) as any
+  );
+
+  return new NextResponse(new Uint8Array(buffer), {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `inline; filename="contrato-v${contratoData.numero_version}.pdf"`,
+    },
+  });
+}

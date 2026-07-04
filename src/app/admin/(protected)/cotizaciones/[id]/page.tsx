@@ -9,7 +9,9 @@ import { formatDate, formatCLP } from "@/lib/utils";
 import CotizacionActions from "@/components/admin/CotizacionActions";
 import PropuestasHistorial from "@/components/admin/PropuestasHistorial";
 import PropuestaForm from "@/components/admin/PropuestaForm";
-import type { Cotizacion, Propuesta, UsuarioCrmBasico } from "@/types";
+import ContratosHistorial from "@/components/admin/ContratosHistorial";
+import ContratoForm from "@/components/admin/ContratoForm";
+import type { Cotizacion, Contrato, Propuesta, UsuarioCrmBasico } from "@/types";
 
 export const revalidate = 0;
 
@@ -43,6 +45,16 @@ export default async function CotizacionDetailPage({ params }: Props) {
     .select("*, propuesta_items(*)")
     .eq("cotizacion_id", id)
     .order("numero_version", { ascending: false });
+
+  const { data: contratos } = await supabase
+    .from("contratos")
+    .select("*, contrato_hitos(*)")
+    .eq("cotizacion_id", id)
+    .order("numero_version", { ascending: false });
+
+  const propuestaAprobadaSinContrato = (propuestas as Propuesta[] | null)?.find(
+    (p) => p.estado === "aprobada" && !contratos?.some((c) => c.propuesta_id === p.id)
+  );
 
   return (
     <div className="max-w-4xl">
@@ -187,6 +199,14 @@ export default async function CotizacionDetailPage({ params }: Props) {
 
           <PropuestasHistorial propuestas={(propuestas ?? []) as Propuesta[]} />
           <PropuestaForm cotizacionId={id} />
+
+          <ContratosHistorial contratos={(contratos ?? []) as Contrato[]} />
+          {propuestaAprobadaSinContrato && (
+            <ContratoForm
+              propuestaId={propuestaAprobadaSinContrato.id}
+              montoTotal={propuestaAprobadaSinContrato.monto_total}
+            />
+          )}
         </div>
 
         {/* Panel de acciones */}
