@@ -2,6 +2,8 @@
 
 > Este archivo se actualiza automáticamente a medida que se avanza. Si reinicias el computador o abres una sesión nueva de Claude Code, pide "lee CRM-PROGRESO.md y sigamos" y retomamos desde acá.
 
+**Repositorio (respaldo del código):** https://github.com/wuikols/moiras-producciones (privado)
+
 **Plan completo (arquitectura, modelo de datos, roadmap de 6 fases):**
 https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 
@@ -46,6 +48,7 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 
 ## Bitácora — ajustes post-Fase 1
 
+- **2026-07-04** — Se conectó el proyecto a GitHub como respaldo del código (repo privado `wuikols/moiras-producciones`). Se instaló GitHub CLI, se autenticó la cuenta del cliente y se subió el primer commit; se revisó antes que no se subiera ningún archivo con contraseñas o llaves (`.env.local` sigue fuera del repo, como corresponde). También se estandarizó la contraseña del usuario `admin` a una definida por el cliente — como local y producción usan la misma base de datos de Supabase, el cambio aplica a ambos entornos por igual. Quedó marcada como contraseña "fija" (no forzará cambiarla al iniciar sesión).
 - **2026-07-04** — Se retomó el trabajo tras un reinicio del computador. Lo que quedó a medias era la gestión avanzada de usuarios (crear, editar, resetear contraseña, activar/desactivar, eliminar) — el código y la migración en la base de datos ya estaban aplicados. Se cerraron dos pendientes: (1) se quitó un log de depuración temporal que había quedado en el login; (2) se conectó la marca "debe cambiar contraseña" con el panel — ahora, si el administrador crea un usuario o resetea su clave con una contraseña automática, esa persona queda obligada a definir una contraseña nueva antes de poder usar el resto del CRM. También se corrigió el enlace de "¿Olvidaste tu contraseña?" para que la pantalla de nueva contraseña cargue correctamente (antes redirigía al login antes de poder leer el enlace de recuperación).
 - **2026-07-03** — El menú lateral ahora se filtra según el rol de cada usuario: "Cotizaciones" y "Mensajes" solo aparecen si el rol tiene permiso de lectura sobre "leads". "Portafolio" y "Usuarios" se movieron a un submenú **Ajustes** (ícono de tuerca) visible únicamente para Administrador.
 - **2026-07-03** — Asignación manual: cada cotización y cada mensaje de contacto ahora tiene un selector "Asignado a" con la lista de usuarios activos. Por defecto "Sin asignar" — el admin o quien tenga permiso decide a quién se lo pasa. No hay reparto automático (round-robin) todavía; se puede agregar después si hace falta.
