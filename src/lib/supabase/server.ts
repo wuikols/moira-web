@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 
 /**
@@ -35,24 +36,25 @@ export async function createClient() {
   );
 }
 
-export async function createAdminClient() {
-  const cookieStore = await cookies();
-
-  return createServerClient(
+/**
+ * Cliente con la service_role key, sin ningún manejo de cookies/sesión.
+ *
+ * A propósito NO usa createServerClient (@supabase/ssr): ese cliente lee la
+ * sesión del usuario desde las cookies y, si existe una sesión activa, usa
+ * el token de ESA sesión como Authorization en vez de actuar con la
+ * service_role key — es decir, si quien llama a la API ya tiene una sesión
+ * de administrador abierta en el navegador, las consultas se ejecutarían
+ * con los permisos de ese usuario (sujetas a RLS) en lugar de con
+ * privilegios totales, rompiendo justo lo que este cliente debe garantizar.
+ */
+export function createAdminClient() {
+  return createSupabaseClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
     {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-        setAll(cookiesToSet) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            );
-          } catch {}
-        },
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
       },
     }
   );
