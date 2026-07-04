@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import AdminHeader from "@/components/admin/AdminHeader";
+import AdminRealtimeNotifier from "@/components/admin/AdminRealtimeNotifier";
 import {
   Sheet,
   SheetContent,
@@ -45,6 +46,8 @@ export default function AdminShell({ permisos, esAdmin, usuario, children }: Pro
 
   return (
     <div className="flex min-h-[100dvh] bg-muted">
+      {permisos.leads && <AdminRealtimeNotifier />}
+
       {/* Sidebar de escritorio: fijo, colapsable a solo iconos */}
       <div className="hidden md:block">
         <AdminSidebar
