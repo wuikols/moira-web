@@ -13,6 +13,8 @@ import {
   Mail,
   Settings,
   ChevronDown,
+  ChevronsLeft,
+  ChevronsRight,
 } from "lucide-react";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
@@ -38,9 +40,21 @@ const NAV_AJUSTES = [
 interface Props {
   permisos: { leads: boolean };
   esAdmin: boolean;
+  /** Modo solo-iconos (rail angosto). Solo tiene sentido en escritorio. */
+  collapsed?: boolean;
+  /** Si se pasa, muestra el botón de colapsar/expandir junto al logo. */
+  onToggleCollapse?: () => void;
+  /** Se llama al hacer clic en cualquier link — usado para cerrar el drawer móvil. */
+  onNavigate?: () => void;
 }
 
-export default function AdminSidebar({ permisos, esAdmin }: Props) {
+export default function AdminSidebar({
+  permisos,
+  esAdmin,
+  collapsed = false,
+  onToggleCollapse,
+  onNavigate,
+}: Props) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -57,46 +71,97 @@ export default function AdminSidebar({ permisos, esAdmin }: Props) {
     (item) => item.recurso === null || permisos[item.recurso]
   );
 
+  // En modo colapsado el submenú "Ajustes" no tiene sentido (no hay espacio
+  // para desplegarlo), así que sus items se muestran planos, como iconos
+  // sueltos junto al resto de la navegación principal.
+  const ajustesPlano = collapsed && esAdmin;
+
   return (
-    <aside className="hidden md:flex flex-col w-56 min-h-[100dvh] bg-[#0B0B0D] text-[#F8F9FA] shrink-0">
-      {/* Logo */}
-      <div className="px-6 py-6 border-b border-white/10">
-        <Link href="/admin" className="flex items-center leading-none">
-          <Image
-            src="/images/MoirasProducciones-logoLetraBlanca.svg"
-            alt="Moiras Producciones"
-            width={1460}
-            height={639}
-            className="h-16 w-auto"
-          />
+    <aside
+      className={cn(
+        "flex flex-col min-h-[100dvh] bg-[#0B0B0D] text-[#F8F9FA] shrink-0 transition-[width] duration-200",
+        collapsed ? "w-[68px]" : "w-56"
+      )}
+    >
+      {/* Logo + toggle de colapsar (solo escritorio) */}
+      <div
+        className={cn(
+          "flex items-center border-b border-white/10 py-6",
+          collapsed ? "justify-center px-2" : "justify-between px-6"
+        )}
+      >
+        <Link href="/admin" className="flex items-center leading-none min-w-0">
+          {collapsed ? (
+            <Image
+              src="/images/Favicon.png"
+              alt="Moiras Producciones"
+              width={40}
+              height={40}
+              className="h-8 w-8"
+            />
+          ) : (
+            <Image
+              src="/images/MoirasProducciones-logoLetraBlanca.svg"
+              alt="Moiras Producciones"
+              width={1460}
+              height={639}
+              className="h-16 w-auto"
+            />
+          )}
         </Link>
+        {onToggleCollapse && !collapsed && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            title="Contraer menú"
+            className="p-1.5 rounded-lg text-white/40 hover:bg-white/10 hover:text-white transition-colors shrink-0"
+          >
+            <ChevronsLeft className="h-4 w-4" />
+          </button>
+        )}
       </div>
+
+      {onToggleCollapse && collapsed && (
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          title="Expandir menú"
+          className="mx-auto mt-3 p-1.5 rounded-lg text-white/40 hover:bg-white/10 hover:text-white transition-colors"
+        >
+          <ChevronsRight className="h-4 w-4" />
+        </button>
+      )}
 
       {/* Nav */}
       <nav className="flex-1 px-3 py-4 flex flex-col gap-1">
-        <span className="px-3 pb-2 text-[10px] font-semibold tracking-[0.2em] text-primary uppercase">
-          Admin
-        </span>
+        {!collapsed && (
+          <span className="px-3 pb-2 text-[10px] font-semibold tracking-[0.2em] text-primary uppercase">
+            Admin
+          </span>
+        )}
         {navVisible.map(({ href, label, icon: Icon, exact }) => {
           const isActive = exact ? pathname === href : pathname.startsWith(href);
           return (
             <Link
               key={href}
               href={href}
+              title={collapsed ? label : undefined}
+              onClick={onNavigate}
               className={cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                collapsed && "justify-center px-0",
                 isActive
                   ? "bg-primary/20 text-primary"
                   : "text-white/60 hover:bg-white/10 hover:text-white"
               )}
             >
               <Icon className="h-4 w-4 shrink-0" />
-              {label}
+              {!collapsed && label}
             </Link>
           );
         })}
 
-        {esAdmin && (
+        {esAdmin && !collapsed && (
           <div className="mt-2">
             <button
               type="button"
@@ -126,6 +191,7 @@ export default function AdminSidebar({ permisos, esAdmin }: Props) {
                     <Link
                       key={href}
                       href={href}
+                      onClick={onNavigate}
                       className={cn(
                         "flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
                         isActive
@@ -142,6 +208,30 @@ export default function AdminSidebar({ permisos, esAdmin }: Props) {
             )}
           </div>
         )}
+
+        {ajustesPlano && (
+          <div className="mt-2 flex flex-col gap-1">
+            {NAV_AJUSTES.map(({ href, label, icon: Icon }) => {
+              const isActive = pathname.startsWith(href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  title={label}
+                  onClick={onNavigate}
+                  className={cn(
+                    "flex items-center justify-center px-0 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                    isActive
+                      ? "bg-primary/20 text-primary"
+                      : "text-white/60 hover:bg-white/10 hover:text-white"
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </nav>
 
       {/* Footer */}
@@ -149,17 +239,25 @@ export default function AdminSidebar({ permisos, esAdmin }: Props) {
         <Link
           href="/"
           target="_blank"
-          className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-white/40 hover:text-white/70 transition-colors"
+          title={collapsed ? "Ver sitio" : undefined}
+          className={cn(
+            "flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-white/40 hover:text-white/70 transition-colors",
+            collapsed && "justify-center px-0"
+          )}
         >
           <ExternalLink className="h-4 w-4 shrink-0" />
-          Ver sitio
+          {!collapsed && "Ver sitio"}
         </Link>
         <button
           onClick={handleSignOut}
-          className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-white/40 hover:text-destructive transition-colors"
+          title={collapsed ? "Cerrar sesión" : undefined}
+          className={cn(
+            "flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-white/40 hover:text-destructive transition-colors",
+            collapsed && "justify-center px-0"
+          )}
         >
           <LogOut className="h-4 w-4 shrink-0" />
-          Cerrar sesión
+          {!collapsed && "Cerrar sesión"}
         </button>
       </div>
     </aside>

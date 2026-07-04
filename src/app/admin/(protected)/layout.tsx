@@ -1,7 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import AdminSidebar from "@/components/admin/AdminSidebar";
-import AdminHeader from "@/components/admin/AdminHeader";
+import AdminShell from "@/components/admin/AdminShell";
 
 export default async function AdminProtectedLayout({
   children,
@@ -36,17 +35,17 @@ export default async function AdminProtectedLayout({
   });
 
   return (
-    <div className="flex min-h-[100dvh] bg-muted">
-      <AdminSidebar permisos={{ leads: !!puedeVerLeads }} esAdmin={esAdmin} />
-      <div className="flex flex-1 flex-col min-w-0">
-        <AdminHeader
-          nombre={perfil.nombre_completo}
-          email={perfil.email}
-          avatarUrl={perfil.avatar_url}
-          rol={rolInfo?.nombre ?? ""}
-        />
-        <main className="flex-1 p-6 md:p-8 overflow-auto">{children}</main>
-      </div>
-    </div>
+    <AdminShell
+      permisos={{ leads: !!puedeVerLeads }}
+      esAdmin={esAdmin}
+      usuario={{
+        nombre: perfil.nombre_completo,
+        email: perfil.email,
+        avatarUrl: perfil.avatar_url,
+        rol: rolInfo?.nombre ?? "",
+      }}
+    >
+      {children}
+    </AdminShell>
   );
 }

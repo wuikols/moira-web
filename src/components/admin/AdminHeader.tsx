@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { LogOut, ChevronDown } from "lucide-react";
+import { LogOut, ChevronDown, Menu } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
   DropdownMenu,
@@ -19,6 +19,7 @@ interface Props {
   email: string;
   avatarUrl: string | null;
   rol: string;
+  onMenuClick?: () => void;
 }
 
 function iniciales(nombre: string) {
@@ -30,7 +31,7 @@ function iniciales(nombre: string) {
     .join("");
 }
 
-export default function AdminHeader({ nombre, email, avatarUrl, rol }: Props) {
+export default function AdminHeader({ nombre, email, avatarUrl, rol, onMenuClick }: Props) {
   const router = useRouter();
 
   async function handleSignOut() {
@@ -40,7 +41,16 @@ export default function AdminHeader({ nombre, email, avatarUrl, rol }: Props) {
   }
 
   return (
-    <header className="h-16 shrink-0 border-b border-border bg-card px-6 flex items-center justify-end">
+    <header className="h-16 shrink-0 border-b border-border bg-card px-4 md:px-6 flex items-center justify-between md:justify-end gap-2">
+      <button
+        type="button"
+        onClick={onMenuClick}
+        aria-label="Abrir menú"
+        className="md:hidden p-2 -ml-2 rounded-lg text-foreground hover:bg-muted transition-colors"
+      >
+        <Menu className="h-5 w-5" />
+      </button>
+
       <DropdownMenu>
         <DropdownMenuTrigger className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 outline-none hover:bg-muted transition-colors">
           {avatarUrl ? (
