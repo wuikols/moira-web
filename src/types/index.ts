@@ -127,6 +127,7 @@ export interface Servicio {
   icono: string;
   features: string[];
   imagen_hero?: string;
+  faq: { pregunta: string; respuesta: string }[];
 }
 
 export type CotizadorDraft = Partial<{

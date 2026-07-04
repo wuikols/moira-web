@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Urbanist, Plus_Jakarta_Sans, Caveat } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import SileoToaster from "@/components/sileo-toaster";
+import StructuredData from "@/components/StructuredData";
 import "sileo/styles.css";
 import "./globals.css";
 
@@ -43,6 +44,17 @@ export const metadata: Metadata = {
     type: "website",
     locale: "es_CL",
     siteName: "Moiras Producciones",
+    images: [
+      {
+        url: "/images/cta-banner-v2.png",
+        width: 2048,
+        height: 1152,
+        alt: "Moiras Producciones — Bodas y eventos en Chile",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
   },
 };
 
@@ -56,6 +68,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
+        <StructuredData />
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           {children}
           <SileoToaster />

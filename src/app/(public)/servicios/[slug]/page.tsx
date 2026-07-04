@@ -17,24 +17,6 @@ import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import CTABanner from "@/components/home/CTABanner";
 import OtrosServiciosCarousel from "@/components/servicios/OtrosServiciosCarousel";
 
-const FAQ = [
-  {
-    pregunta: "¿Con cuánta anticipación debo reservar?",
-    respuesta:
-      "Recomendamos reservar con al menos 3 meses de anticipación para asegurar disponibilidad, aunque coordinamos fechas más próximas según el calendario del equipo.",
-  },
-  {
-    pregunta: "¿Cómo funciona el pago?",
-    respuesta:
-      "Solicitamos un abono para reservar la fecha y el saldo restante antes del día del evento. Los detalles se definen en tu propuesta personalizada.",
-  },
-  {
-    pregunta: "¿Trabajan fuera de Santiago?",
-    respuesta:
-      "Sí, cubrimos eventos en todo Chile. Los traslados fuera de la Región Metropolitana se cotizan por separado.",
-  },
-];
-
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateStaticParams() {
@@ -59,8 +41,25 @@ export default async function ServicioPage({ params }: Props) {
   const Icon = SERVICIO_ICON_MAP[servicio.icono] ?? Camera;
   const otrosServicios = SERVICIOS.filter((s) => s.slug !== slug);
 
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: servicio.faq.map((item) => ({
+      "@type": "Question",
+      name: item.pregunta,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.respuesta,
+      },
+    })),
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
       {/* Hero — sección con foto, siempre en tratamiento oscuro sin importar el tema del sitio */}
       <section className="relative -mt-16 md:-mt-[72px] pt-24 pb-24 md:pb-32 overflow-hidden bg-[#0B0B0D]">
         {servicio.imagen_hero && (
@@ -147,7 +146,7 @@ export default async function ServicioPage({ params }: Props) {
             Preguntas frecuentes
           </h2>
           <Accordion>
-            {FAQ.map((item) => (
+            {servicio.faq.map((item) => (
               <AccordionItem key={item.pregunta} value={item.pregunta}>
                 <AccordionTrigger>{item.pregunta}</AccordionTrigger>
                 <AccordionContent>{item.respuesta}</AccordionContent>

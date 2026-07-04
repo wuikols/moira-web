@@ -18,6 +18,23 @@ export const SERVICIOS: Servicio[] = [
       "Reuniones de seguimiento periódicas",
       "Presencia y dirección el día del evento",
     ],
+    faq: [
+      {
+        pregunta: "¿En qué momento debo contratar la planificación estratégica?",
+        respuesta:
+          "Idealmente antes de reservar el lugar y a los otros proveedores — así el plan maestro guía esas decisiones desde el principio, en vez de acomodarse después a compromisos ya tomados.",
+      },
+      {
+        pregunta: "¿Coordinan directamente con proveedores que yo ya contraté?",
+        respuesta:
+          "Sí, nos integramos al equipo completo (florista, banda, venue, etc.) bajo un mismo cronograma para que todos trabajen coordinados el día del evento, no en paralelo.",
+      },
+      {
+        pregunta: "¿Qué pasa si algo no sale según el plan el día del evento?",
+        respuesta:
+          "Cada plan incluye un protocolo de contingencia para los imprevistos más comunes, y nuestro equipo está presente el día del evento con autoridad para resolver sobre la marcha.",
+      },
+    ],
   },
   {
     slug: "decoracion-ambientacion",
@@ -35,6 +52,23 @@ export const SERVICIOS: Servicio[] = [
       "Montaje y desmontaje incluidos",
       "Visita previa al lugar",
       "Propuesta de ambientación a medida",
+    ],
+    faq: [
+      {
+        pregunta: "¿Puedo llevar mis propias flores o elementos decorativos?",
+        respuesta:
+          "Sí, los integramos al diseño general sin problema — muchas parejas y familias tienen piezas con valor sentimental que quieren incluir, y las incorporamos a la propuesta.",
+      },
+      {
+        pregunta: "¿Con cuánta anticipación necesitan ver el lugar del evento?",
+        respuesta:
+          "Recomendamos la visita al menos un mes antes, para medir espacios, revisar accesos y definir el montaje sin sorpresas el mismo día.",
+      },
+      {
+        pregunta: "¿El arriendo de mobiliario incluye montaje y retiro?",
+        respuesta:
+          "Sí, el precio del arriendo siempre incluye la instalación antes del evento y el retiro al finalizar — no tienes que coordinar nada de eso por tu cuenta.",
+      },
     ],
   },
   {
@@ -54,6 +88,23 @@ export const SERVICIOS: Servicio[] = [
       "Cuadrilla de montaje y desmontaje",
       "Cumplimiento de normativas de seguridad",
     ],
+    faq: [
+      {
+        pregunta: "¿Qué normativas de seguridad certifican sus estructuras?",
+        respuesta:
+          "Nuestros cálculos de carga y sistemas de rigging siguen las normativas chilenas de estructuras temporales, con cuadrillas certificadas que revisan cada montaje antes de habilitarlo.",
+      },
+      {
+        pregunta: "¿Cuánto tiempo antes del evento arman el escenario?",
+        respuesta:
+          "Depende de la escala, pero como referencia un escenario mediano se monta el día previo, dejando tiempo para pruebas técnicas de sonido e iluminación antes de que lleguen los invitados.",
+      },
+      {
+        pregunta: "¿Pueden montar en recintos al aire libre con viento o lluvia?",
+        respuesta:
+          "Sí, calculamos las estructuras considerando las condiciones climáticas del lugar y la época del año, incluyendo anclajes y coberturas cuando el recinto lo requiere.",
+      },
+    ],
   },
   {
     slug: "sonido-acustica",
@@ -71,6 +122,23 @@ export const SERVICIOS: Servicio[] = [
       "Tratamiento acústico del espacio",
       "Monitores de escenario para artistas",
       "Técnico de sonido durante todo el evento",
+    ],
+    faq: [
+      {
+        pregunta: "¿El sistema de sonido se adapta al tamaño del recinto?",
+        respuesta:
+          "Sí, diseñamos la configuración de parlantes y potencia según el espacio y la cantidad de invitados — no usamos el mismo equipo para una ceremonia íntima que para un salón de 300 personas.",
+      },
+      {
+        pregunta: "¿Incluyen micrófono para discursos o votos, además de la música?",
+        respuesta:
+          "Sí, la microfonía inalámbrica para discursos, votos o presentaciones va incluida junto con el sistema de música — se coordina el momento exacto en que cada uno entra en el programa.",
+      },
+      {
+        pregunta: "¿Qué pasa si el lugar tiene mala acústica (eco, techos altos)?",
+        respuesta:
+          "Hacemos tratamiento acústico del espacio antes del evento para corregir esos problemas, y ajustamos la ecualización en vivo durante la mezcla.",
+      },
     ],
   },
   {
@@ -90,6 +158,23 @@ export const SERVICIOS: Servicio[] = [
       "Programación a medida del evento",
       "Operador de iluminación en vivo",
     ],
+    faq: [
+      {
+        pregunta: "¿La iluminación se sincroniza con la música en tiempo real?",
+        respuesta:
+          "Programamos la mayoría de las escenas de antemano para los momentos clave (primer baile, torta, discursos), pero el operador ajusta en vivo según cómo se va dando la noche.",
+      },
+      {
+        pregunta: "¿Usan máquinas de humo incluso en espacios cerrados?",
+        respuesta:
+          "Sí, adaptamos el tipo y la cantidad de efecto según la ventilación del recinto y las normas del lugar, para que se vea bien sin activar alarmas ni incomodar a los invitados.",
+      },
+      {
+        pregunta: "¿Puedo pedir colores que combinen con la paleta de mi evento?",
+        respuesta:
+          "Sí, definimos la paleta de luces junto contigo o con quien esté a cargo de la decoración, para que todo el ambiente visual sea coherente.",
+      },
+    ],
   },
   {
     slug: "audiovisual-pantallas",
@@ -107,6 +192,23 @@ export const SERVICIOS: Servicio[] = [
       "Operación técnica durante el evento",
       "Integración con iluminación y sonido",
       "Repetidoras para recintos grandes",
+    ],
+    faq: [
+      {
+        pregunta: "¿Puedo transmitir mi evento en vivo para invitados que no asistan?",
+        respuesta:
+          "Sí, ofrecemos streaming privado para familiares o amigos que no puedan llegar, con un link que solo ellos reciben.",
+      },
+      {
+        pregunta: "¿Ustedes producen el contenido para las pantallas o debo entregarlo yo?",
+        respuesta:
+          "Podemos producirlo desde cero (video de bienvenida, línea de tiempo de fotos, etc.) o trabajar con material que ya tengas — lo definimos según tu presupuesto y tiempo disponible.",
+      },
+      {
+        pregunta: "¿Qué tan grandes pueden ser las pantallas LED según el recinto?",
+        respuesta:
+          "Calculamos el tamaño según la distancia de los invitados más lejanos al escenario, para que el contenido se vea nítido desde cualquier punto del salón.",
+      },
     ],
   },
   {
@@ -126,6 +228,23 @@ export const SERVICIOS: Servicio[] = [
       "Segundo fotógrafo disponible",
       "Entrega en 30 días hábiles",
     ],
+    faq: [
+      {
+        pregunta: "¿Cuántas fotos entregan de un evento completo?",
+        respuesta:
+          "En promedio entre 300 y 500 fotos editadas, dependiendo de la duración del evento y la cantidad de momentos a cubrir — suficiente para contar toda la historia sin repetir tomas.",
+      },
+      {
+        pregunta: "¿Puedo pedir una lista de tomas que no me quiera perder?",
+        respuesta:
+          "Sí, te pedimos justamente eso antes del evento: familiares clave, momentos específicos, detalles que te importan — así el fotógrafo llega con un mapa claro del día.",
+      },
+      {
+        pregunta: "¿Las fotos se entregan editadas o en bruto también?",
+        respuesta:
+          "La entrega final es la galería editada con estética editorial. Las fotos en bruto (sin editar) no se entregan, ya que forman parte del proceso de selección y curatoría.",
+      },
+    ],
   },
   {
     slug: "video-edicion",
@@ -143,6 +262,23 @@ export const SERVICIOS: Servicio[] = [
       "Corrección de color profesional",
       "Drone aéreo (sujeto a disponibilidad y permisos)",
       "Entrega en formato 4K",
+    ],
+    faq: [
+      {
+        pregunta: "¿Cuál es la diferencia entre el filme de highlights y el registro completo?",
+        respuesta:
+          "El filme de highlights es un resumen editado de 3 a 5 minutos con lo más emotivo del día, pensado para compartir. El registro completo es el evento entero, útil para revivir cada momento en detalle.",
+      },
+      {
+        pregunta: "¿Puedo elegir la música de fondo del video final?",
+        respuesta:
+          "Sí, podemos trabajar con canciones que tengan un significado para ti, respetando los límites de licencia de cada plataforma donde vayas a compartir el video.",
+      },
+      {
+        pregunta: "¿El drone se puede usar en cualquier recinto?",
+        respuesta:
+          "Depende de los permisos y restricciones de vuelo del lugar (cercanía a aeropuertos, espacios cerrados, etc.) — lo confirmamos como parte de la visita previa al recinto.",
+      },
     ],
   },
   {
@@ -162,6 +298,23 @@ export const SERVICIOS: Servicio[] = [
       "Degustación previa incluida",
       "Coordinación con el venue",
     ],
+    faq: [
+      {
+        pregunta: "¿Tienen opciones para vegetarianos, veganos o alergias?",
+        respuesta:
+          "Sí, diseñamos el menú considerando cualquier restricción alimentaria de tus invitados — solo necesitamos saber los casos con anticipación para planificarlos bien.",
+      },
+      {
+        pregunta: "¿La degustación previa tiene costo adicional?",
+        respuesta:
+          "No, la degustación va incluida en el servicio de banquetería — es tu oportunidad de ajustar el menú antes de confirmarlo definitivamente.",
+      },
+      {
+        pregunta: "¿El servicio incluye barra de tragos o solo la comida?",
+        respuesta:
+          "La barra de tragos y bartenders se cotiza como parte del servicio de banquetería si la necesitas — se define junto con el menú según el estilo de tu evento.",
+      },
+    ],
   },
   {
     slug: "espectaculo-talento",
@@ -179,6 +332,23 @@ export const SERVICIOS: Servicio[] = [
       "Gestión de rider técnico",
       "Coordinación de horarios en escena",
       "Producción integral del show",
+    ],
+    faq: [
+      {
+        pregunta: "¿Puedo elegir o sugerir el artista?",
+        respuesta:
+          "Sí, si ya tienes a alguien en mente coordinamos directamente con esa persona o banda. Si no, te proponemos opciones según tu presupuesto y el estilo de tu evento.",
+      },
+      {
+        pregunta: "¿Coordinan el horario del show con el resto del programa?",
+        respuesta:
+          "Sí, integramos el rider y los horarios del artista al cronograma general del evento, para que el show entre justo cuando corresponde entre cena, discursos y baile.",
+      },
+      {
+        pregunta: "¿Qué pasa si el artista necesita equipo técnico especial?",
+        respuesta:
+          "Gestionamos el rider técnico completo del artista (sonido, iluminación, escenario) como parte de la producción del show, coordinándolo con nuestros propios equipos técnicos.",
+      },
     ],
   },
 ];
