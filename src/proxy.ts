@@ -7,6 +7,7 @@ export async function proxy(request: NextRequest) {
   const isAdminRoute = pathname.startsWith("/admin");
   const isLoginPage = pathname === "/admin/login";
   const isRestablecerPage = pathname === "/admin/restablecer-contrasena";
+  const isAuthCallback = pathname === "/admin/auth/callback";
 
   // Only intercept admin routes — everything else passes through immediately
   if (!isAdminRoute) {
@@ -69,7 +70,9 @@ export async function proxy(request: NextRequest) {
   // recuperación de Supabase llega con el token en el fragmento (#) de la
   // URL, que nunca llega al servidor — solo el JS del cliente puede leerlo
   // y crear la sesión, así que esta página debe cargar sin sesión previa.
-  if (!isLoginPage && !isRestablecerPage && !autenticadoYActivo) {
+  // El callback de Google tampoco tiene sesión todavía — la crea él mismo
+  // al intercambiar el código que manda Supabase.
+  if (!isLoginPage && !isRestablecerPage && !isAuthCallback && !autenticadoYActivo) {
     const loginUrl = new URL("/admin/login", request.url);
     return NextResponse.redirect(loginUrl);
   }

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { loginConUsername, recuperarPasswordPorUsername } from "./actions";
+import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -11,14 +12,52 @@ import { Label } from "@/components/ui/label";
 import { Lock } from "lucide-react";
 import Logo from "@/components/layout/Logo";
 
+const ERROR_GOOGLE_NO_AUTORIZADO =
+  "Tu cuenta de Google no tiene acceso a este panel. Pide al administrador que te cree una cuenta.";
+const ERROR_GOOGLE_GENERICO =
+  "No pudimos iniciar sesión con Google. Intenta nuevamente.";
+
 export default function AdminLoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    const errorCode = new URLSearchParams(window.location.search).get("error");
+    if (errorCode === "no_autorizado") return ERROR_GOOGLE_NO_AUTORIZADO;
+    if (errorCode === "google") return ERROR_GOOGLE_GENERICO;
+    return null;
+  });
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [mode, setMode] = useState<"login" | "recover">("login");
   const [recoverSent, setRecoverSent] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    if (window.location.search.includes("error=")) {
+      window.history.replaceState(null, "", "/admin/login");
+    }
+  }, []);
+
+  async function handleGoogleLogin() {
+    setError(null);
+    setGoogleLoading(true);
+    const supabase = createClient();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/admin/auth/callback`,
+        queryParams: {
+          hd: "moirasproducciones.cl",
+          prompt: "select_account",
+        },
+      },
+    });
+    if (error) {
+      setError(ERROR_GOOGLE_GENERICO);
+      setGoogleLoading(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -133,6 +172,40 @@ export default function AdminLoginPage() {
                   {loading ? "Ingresando..." : "Ingresar"}
                 </Button>
               </form>
+
+              <div className="flex items-center gap-3 my-5">
+                <div className="h-px flex-1 bg-border" />
+                <span className="text-xs text-muted-foreground">o</span>
+                <div className="h-px flex-1 bg-border" />
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full gap-2.5"
+                disabled={googleLoading}
+                onClick={handleGoogleLogin}
+              >
+                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden>
+                  <path
+                    fill="#4285F4"
+                    d="M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.57-5.17 3.57-8.82Z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.88-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.26v3.09A11.998 11.998 0 0 0 12 24Z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.27 14.29a7.2 7.2 0 0 1 0-4.58V6.62H1.26a12 12 0 0 0 0 10.76l4.01-3.09Z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.69 1.26 6.62l4.01 3.09C6.22 6.86 8.87 4.75 12 4.75Z"
+                  />
+                </svg>
+                {googleLoading ? "Redirigiendo..." : "Continuar con Google"}
+              </Button>
             </>
           ) : (
             <>
