@@ -37,8 +37,20 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 ## ⚠️ Acción manual pendiente de tu parte
 - En el panel de Supabase → Authentication → Settings, desactivar **"Allow new users to sign up"**. Esto no se puede hacer por código — es un interruptor del dashboard. Sin esto, técnicamente alguien podría auto-registrarse aunque el login normal ya solo funcione con usuarios creados por el admin.
 
-## Fases siguientes (no empezar hasta cerrar Fase 1)
-- Fase 2 — Propuesta comercial y aprobación del cliente
+## Fase 2 — Propuesta comercial y aprobación del cliente — ✅ COMPLETA (código)
+
+| # | Tarea | Estado |
+|---|-------|--------|
+| 1 | Tablas `propuestas` (versionadas, con link único de aprobación) y `propuesta_items` (desglose) | ✅ Hecho |
+| 2 | Se corrigió un hallazgo real: la tabla de permisos (`rol_permisos`) estaba vacía desde la Fase 1 — la vendedora `mmartinez` no tenía acceso a nada del panel. Ya quedó con permisos de Ventas (leads, clientes, propuestas) | ✅ Hecho |
+| 3 | Panel admin: armar una propuesta con ítems y precios, enviarla por correo con un link único | ✅ Hecho |
+| 4 | PDF de la propuesta con desglose y términos (vigencia de 15 días) — primer borrador, pendiente de que un abogado lo revise, igual que los demás textos legales | ✅ Hecho |
+| 5 | Página pública donde el cliente ve el desglose y aprueba o rechaza (con motivo opcional) — decisión final, vence a los 15 días | ✅ Hecho |
+| 6 | Notificación en tiempo real en el panel cuando el cliente decide (misma notificación tipo WhatsApp Web ya usada para leads/mensajes) | ✅ Hecho |
+
+**Pendiente de tu parte:** probar el flujo completo con una cotización real (crear propuesta → recibir correo → aprobar/rechazar como si fueras el cliente) y avisarme si algo no se ve como esperabas antes de usarlo con clientes reales.
+
+## Fases siguientes (no empezar hasta cerrar Fase 2)
 - Fase 3 — Contrato, firma electrónica y apertura automática del proyecto
 - Fase 4 — Operaciones: OCI, proveedores, RFQs y OCs externas
 - Fase 5 — WhatsApp: inbox en el CRM y agente IA

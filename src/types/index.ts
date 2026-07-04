@@ -38,6 +38,37 @@ export interface Cotizacion {
   monto_cotizado?: number;
   archivo_pdf_url?: string;
   asignado_a?: string;
+  cliente_id?: string;
+  origen?: string;
+}
+
+export type PropuestaEstado = "enviada" | "vista" | "aprobada" | "rechazada";
+
+export interface PropuestaItem {
+  id: string;
+  propuesta_id: string;
+  descripcion: string;
+  cantidad: number;
+  precio_unitario: number;
+  orden: number;
+}
+
+export interface Propuesta {
+  id: string;
+  cotizacion_id: string;
+  numero_version: number;
+  token: string;
+  estado: PropuestaEstado;
+  monto_total: number;
+  mensaje_cliente?: string;
+  motivo_rechazo?: string;
+  enviada_en?: string;
+  vista_en?: string;
+  decidida_en?: string;
+  creada_por?: string;
+  created_at: string;
+  updated_at: string;
+  propuesta_items?: PropuestaItem[];
 }
 
 export interface Rol {

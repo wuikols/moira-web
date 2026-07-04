@@ -7,7 +7,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatDate, formatCLP } from "@/lib/utils";
 import CotizacionActions from "@/components/admin/CotizacionActions";
-import type { Cotizacion, UsuarioCrmBasico } from "@/types";
+import PropuestasHistorial from "@/components/admin/PropuestasHistorial";
+import PropuestaForm from "@/components/admin/PropuestaForm";
+import type { Cotizacion, Propuesta, UsuarioCrmBasico } from "@/types";
 
 export const revalidate = 0;
 
@@ -35,6 +37,12 @@ export default async function CotizacionDetailPage({ params }: Props) {
     .select("id, username, nombre_completo")
     .eq("activo", true)
     .order("nombre_completo");
+
+  const { data: propuestas } = await supabase
+    .from("propuestas")
+    .select("*, propuesta_items(*)")
+    .eq("cotizacion_id", id)
+    .order("numero_version", { ascending: false });
 
   return (
     <div className="max-w-4xl">
@@ -176,6 +184,9 @@ export default async function CotizacionDetailPage({ params }: Props) {
               </p>
             </div>
           )}
+
+          <PropuestasHistorial propuestas={(propuestas ?? []) as Propuesta[]} />
+          <PropuestaForm cotizacionId={id} />
         </div>
 
         {/* Panel de acciones */}
