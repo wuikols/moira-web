@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Image from "next/image";
 import { Download } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import Logo from "@/components/layout/Logo";
 import { formatCLP, formatDate } from "@/lib/utils";
 import PropuestaDecisionButtons from "@/components/PropuestaDecisionButtons";
 import type { Propuesta, PropuestaItem } from "@/types";
@@ -11,7 +11,7 @@ import type { Propuesta, PropuestaItem } from "@/types";
 const VIGENCIA_DIAS = 15;
 
 export const metadata: Metadata = {
-  title: "Tu propuesta | Moiras Producciones",
+  title: "Tu propuesta",
   robots: { index: false, follow: false },
 };
 
@@ -58,13 +58,7 @@ export default async function PropuestaDecisionPage({ params }: Props) {
     <div className="min-h-[100dvh] bg-muted flex flex-col items-center px-4 py-12">
       <div className="w-full max-w-2xl flex flex-col gap-6">
         <div className="flex justify-center">
-          <Image
-            src="/images/MoirasProducciones-logoLetraNegra.svg"
-            alt="Moiras Producciones"
-            width={200}
-            height={87}
-            className="h-14 w-auto"
-          />
+          <Logo className="h-14" priority />
         </div>
 
         <Card>
