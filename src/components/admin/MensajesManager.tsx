@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sileo } from "sileo";
 import { Mail, Send, Phone, CheckCircle2 } from "lucide-react";
@@ -28,6 +28,14 @@ export default function MensajesManager({
   const router = useRouter();
   const [mensajes, setMensajes] = useState(mensajesIniciales);
   const [abierto, setAbierto] = useState<string | null>(null);
+
+  // mensajesIniciales cambia cuando router.refresh() vuelve a pedir los
+  // datos al servidor (ej. al llegar una notificación en tiempo real) — sin
+  // este efecto, el estado local se quedaría pegado en los datos de la
+  // primera carga.
+  useEffect(() => {
+    setMensajes(mensajesIniciales);
+  }, [mensajesIniciales]);
   const [respuesta, setRespuesta] = useState("");
   const [enviando, setEnviando] = useState(false);
 
