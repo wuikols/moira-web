@@ -116,6 +116,25 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 
 ---
 
+# Roadmap de rediseño (D1–D7)
+
+Acordado el 2026-07-05: revisión UI/UX + rediseño SaaS del panel (inspirado en Twenty CRM, adoptando su diseño sin migrar) + módulos nuevos, **una etapa a la vez**: D1 Configuración de empresa y sitio → D2 Rediseño SaaS del panel + documentos → D3 Agenda + Google Calendar → D4 Bodega (inventario mixto con asignación a eventos) → D5 Portafolio multimedia + slider administrable → D6 Personal freelance → D7 Agente IA de respuestas (WhatsApp/correo, con horarios de atención: lu–ju 09:00–18:30, vi 09:00–18:00, eventos lunes a domingo).
+
+## Etapa D1 — Configuración de empresa y sitio — ✅ COMPLETA (probada en producción)
+
+| # | Entregado | Estado |
+|---|-----------|--------|
+| 1 | Pantalla Ajustes → Empresa y sitio (solo administrador) | ✅ Probada |
+| 2 | Logo cambiable en 2 versiones (fondo claro/oscuro) para logos estacionales, con restaurar original | ✅ Hecho (la subida real la pruebas tú cuando quieras) |
+| 3 | Paleta del sitio público: 16 presets (fuego, dorado, rosa, burdeo, corporativo, esmeralda, violeta, turquesa, navidad, fiestas patrias, halloween, verano, invierno, monocromo, amanecer, bosque) + ajuste fino con 3 selectores de color; contraste corregido automáticamente | ✅ Probada en vivo (esmeralda → sitio verde al instante → restaurado a fuego) |
+| 4 | Datos de empresa (razón social, RUT, dirección, teléfono, email) editables — alimentan el pie del sitio y los contratos/PDFs | ✅ Hecho |
+| 5 | Redes sociales configurables (Instagram, Facebook, TikTok, YouTube, LinkedIn) — el pie del sitio muestra solo las que tienen link | ✅ Probada (TikTok de prueba apareció y se quitó) |
+| 6 | Horarios de atención y tope de eventos por día guardados en la misma configuración (los usará la agenda D3 y el agente D7) | ✅ Hecho |
+
+**Siguiente: Etapa D2 — rediseño SaaS del panel** (búsqueda global, tablas con filtros/orden, kanban arrastrable, timeline de actividad, breadcrumbs, documentos PDF con identidad completa de la empresa).
+
+---
+
 ## Bitácora — ajustes post-Fase 1
 
 - **2026-07-04** — Se agregó "Continuar con Google" en `/admin/login`, como alternativa al login por usuario/contraseña (no lo reemplaza). Solo entra si el correo de Google ya tiene una cuenta activa creada por el administrador en "Usuarios y permisos" — nadie se autocrea cuenta, ni siquiera con correo @moirasproducciones.cl. **Pendiente de tu parte:** configurar el proveedor de Google en Google Cloud Console y en el dashboard de Supabase (ver instrucciones que te dio Claude en el chat) — sin eso el botón no funcionará todavía.
