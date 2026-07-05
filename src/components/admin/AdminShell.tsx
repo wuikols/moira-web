@@ -13,7 +13,7 @@ import {
 const COLLAPSE_STORAGE_KEY = "admin_sidebar_collapsed";
 
 interface Props {
-  permisos: { leads: boolean; proyectos: boolean; proveedores: boolean };
+  permisos: { leads: boolean; proyectos: boolean; proveedores: boolean; whatsapp: boolean };
   esAdmin: boolean;
   usuario: {
     nombre: string;
@@ -46,7 +46,9 @@ export default function AdminShell({ permisos, esAdmin, usuario, children }: Pro
 
   return (
     <div className="flex min-h-[100dvh] bg-muted">
-      {(permisos.leads || permisos.proyectos || permisos.proveedores) && <AdminRealtimeNotifier />}
+      {(permisos.leads || permisos.proyectos || permisos.proveedores || permisos.whatsapp) && (
+        <AdminRealtimeNotifier />
+      )}
 
       {/* Sidebar de escritorio: fijo, colapsable a solo iconos */}
       <div className="hidden md:block">

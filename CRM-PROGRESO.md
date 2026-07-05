@@ -87,8 +87,31 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 
 **Pendiente de tu parte:** probar el flujo con un proveedor real (o pedirme que lo pruebe de nuevo) antes de usarlo en operación real, y mandar la cláusula de penalización (`legal-drafts/clausula-penalizacion-oc.md`) a revisión de un abogado junto con los demás textos legales.
 
-## Fases siguientes (no empezar hasta cerrar Fase 4)
-- Fase 5 — WhatsApp: inbox en el CRM y agente IA
+## Fase 5a — WhatsApp: inbox en el CRM — ✅ CÓDIGO LISTO, ⚠️ SIN PROBAR (falta Meta)
+
+| # | Tarea | Estado |
+|---|-------|--------|
+| 1 | Tablas `whatsapp_conversaciones`, `whatsapp_mensajes` (idempotente por `wa_message_id`), `whatsapp_plantillas` | ✅ Hecho |
+| 2 | Webhook que recibe mensajes de Meta (`/api/webhooks/whatsapp`): valida la firma antes de confiar en cualquier dato, enlaza automáticamente con el cliente por teléfono si existe, descarga y guarda las imágenes/documentos/audios recibidos | ✅ Hecho |
+| 3 | Bandeja de entrada en el panel: listado de conversaciones + hilo de mensajes + responder, con "Asignado a" igual que leads/mensajes | ✅ Hecho |
+| 4 | Ventana de 24 horas de WhatsApp: si el cliente no ha escrito en las últimas 24h, el sistema exige elegir una plantilla aprobada en vez de dejar escribir texto libre (WhatsApp rechaza el texto libre fuera de esa ventana) | ✅ Hecho |
+| 5 | Pantalla para cargar a mano las plantillas ya aprobadas en Meta | ✅ Hecho |
+| 6 | Notificación en tiempo real cuando llega un mensaje nuevo | ✅ Hecho |
+
+**⚠️ No se pudo probar de punta a punta — te falta configurar WhatsApp Business en Meta.** Confirmaste que hoy no tienes ni número nuevo ni cuenta de Meta Business Manager. El código quedó lo más completo y correcto posible (verificado con `tsc`, `pnpm build`, y una prueba aislada de la validación de firma), pero sin credenciales reales no hay forma de mandar ni recibir un WhatsApp real.
+
+**Lo que necesitas hacer cuando quieras activarlo (te acompaño paso a paso):**
+1. Crear una cuenta de Meta Business Manager y verificar el negocio — esto puede tardar días.
+2. Crear una app en developers.facebook.com y agregar el producto WhatsApp.
+3. Conseguir un número de teléfono **nuevo**, dedicado solo a este sistema (no el que ya usas hoy).
+4. Configurar el webhook de Meta apuntando a `https://www.moirasproducciones.cl/api/webhooks/whatsapp`.
+5. Pedir aprobación de al menos una plantilla en Meta (necesaria para poder escribirle primero a un cliente o responder fuera de la ventana de 24h).
+6. Agregar en Vercel las 4 variables nuevas: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`.
+
+**Explícitamente fuera de esta fase:** el agente de IA (Fase 5b) y la recuperación de contraseña por WhatsApp — ambas dependen de que este inbox ya esté funcionando de verdad con tráfico real, así que no tenía sentido construirlas a ciegas todavía.
+
+## Fases siguientes (no empezar Fase 5b ni Fase 6 hasta tener Meta configurado y probado)
+- Fase 5b — Agente IA de WhatsApp (triaje, FAQs, creación de leads)
 - Fase 6 — Facturación DTE (SII directo) y ciclo de pagos
 
 ---

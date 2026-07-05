@@ -38,10 +38,25 @@ interface OrdenCompraRow {
   estado: "borrador" | "enviada" | "confirmada" | "cancelada";
 }
 
+interface WhatsappMensajeRow {
+  id: string;
+  conversacion_id: string;
+  direccion: "entrante" | "saliente";
+  tipo: string;
+  contenido?: string;
+}
+
 interface BroadcastChangePayload {
   payload: {
     table: string;
-    record: Cotizacion | MensajeContactoRow | PropuestaRow | ContratoRow | RfqRow | OrdenCompraRow;
+    record:
+      | Cotizacion
+      | MensajeContactoRow
+      | PropuestaRow
+      | ContratoRow
+      | RfqRow
+      | OrdenCompraRow
+      | WhatsappMensajeRow;
   };
 }
 
@@ -96,6 +111,20 @@ export default function AdminRealtimeNotifier() {
               button: {
                 title: "Ver",
                 onClick: () => routerRef.current.push(`/admin/mensajes`),
+              },
+            });
+          } else if (table === "whatsapp_mensajes") {
+            const w = record as WhatsappMensajeRow;
+            if (w.direccion !== "entrante") {
+              routerRef.current.refresh();
+              return;
+            }
+            sileo.info({
+              title: "Nuevo mensaje de WhatsApp",
+              description: w.contenido?.slice(0, 80) ?? `[${w.tipo}]`,
+              button: {
+                title: "Ver",
+                onClick: () => routerRef.current.push(`/admin/whatsapp/${w.conversacion_id}`),
               },
             });
           }

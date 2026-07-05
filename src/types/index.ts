@@ -348,3 +348,57 @@ export type CotizadorDraft = Partial<{
   presupuesto_estimado: string;
   consentimiento_aceptado: boolean;
 }>;
+
+export type WhatsappModo = "humano" | "agente_ia";
+
+export interface WhatsappConversacion {
+  id: string;
+  cliente_id?: string;
+  telefono_cliente: string;
+  nombre_contacto?: string;
+  modo: WhatsappModo;
+  ultima_entrada_cliente_en?: string;
+  asignado_a?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type WhatsappDireccion = "entrante" | "saliente";
+export type WhatsappTipoMensaje =
+  | "texto"
+  | "imagen"
+  | "documento"
+  | "audio"
+  | "video"
+  | "ubicacion"
+  | "plantilla"
+  | "otro";
+export type WhatsappEstadoEntrega = "enviado" | "entregado" | "leido" | "fallido";
+
+export interface WhatsappMensaje {
+  id: string;
+  conversacion_id: string;
+  wa_message_id?: string;
+  direccion: WhatsappDireccion;
+  tipo: WhatsappTipoMensaje;
+  contenido?: string;
+  media_path?: string;
+  media_mime_type?: string;
+  estado_entrega?: WhatsappEstadoEntrega;
+  enviado_por?: string;
+  created_at: string;
+}
+
+export type WhatsappPlantillaEstado = "pendiente" | "aprobada" | "rechazada";
+
+export interface WhatsappPlantilla {
+  id: string;
+  nombre: string;
+  idioma: string;
+  categoria?: string;
+  estado_aprobacion: WhatsappPlantillaEstado;
+  cuerpo: string;
+  variables: string[];
+  created_at: string;
+  updated_at: string;
+}

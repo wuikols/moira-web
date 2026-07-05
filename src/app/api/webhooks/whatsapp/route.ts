@@ -1,0 +1,203 @@
+import { NextResponse } from "next/server";
+import { createHmac, timingSafeEqual } from "crypto";
+import { createAdminClient } from "@/lib/supabase/server";
+
+const GRAPH_API_VERSION = "v21.0";
+
+function soloDigitos(valor: string): string {
+  return valor.replace(/\D/g, "");
+}
+
+function firmaValida(rawBody: string, header: string | null): boolean {
+  const appSecret = process.env.WHATSAPP_APP_SECRET;
+  if (!appSecret || !header) return false;
+
+  const esperada = createHmac("sha256", appSecret).update(rawBody).digest("hex");
+  const recibida = header.replace("sha256=", "");
+
+  if (esperada.length !== recibida.length) return false;
+  return timingSafeEqual(Buffer.from(esperada), Buffer.from(recibida));
+}
+
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const mode = url.searchParams.get("hub.mode");
+  const token = url.searchParams.get("hub.verify_token");
+  const challenge = url.searchParams.get("hub.challenge");
+
+  if (mode === "subscribe" && token === process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN && challenge) {
+    return new NextResponse(challenge, { status: 200 });
+  }
+
+  return new NextResponse("Verificación fallida", { status: 403 });
+}
+
+interface MetaMensaje {
+  from: string;
+  id: string;
+  timestamp: string;
+  type: string;
+  text?: { body: string };
+  image?: { id: string; mime_type: string; caption?: string };
+  document?: { id: string; mime_type: string; caption?: string; filename?: string };
+  audio?: { id: string; mime_type: string };
+  video?: { id: string; mime_type: string; caption?: string };
+  location?: { latitude: number; longitude: number; name?: string; address?: string };
+}
+
+interface MetaStatus {
+  id: string;
+  status: string;
+  recipient_id: string;
+}
+
+async function obtenerOCrearConversacion(
+  admin: ReturnType<typeof createAdminClient>,
+  telefono: string,
+  nombreContacto: string | undefined
+) {
+  const { data: existente } = await admin
+    .from("whatsapp_conversaciones")
+    .select("id")
+    .eq("telefono_cliente", telefono)
+    .maybeSingle();
+
+  if (existente) return existente.id as string;
+
+  let clienteId: string | null = null;
+  const { data: clientes } = await admin.from("clientes").select("id, telefono");
+  const match = clientes?.find((c) => c.telefono && soloDigitos(c.telefono).endsWith(telefono.slice(-9)));
+  if (match) clienteId = match.id;
+
+  const { data: nueva, error } = await admin
+    .from("whatsapp_conversaciones")
+    .insert({
+      telefono_cliente: telefono,
+      nombre_contacto: nombreContacto,
+      cliente_id: clienteId,
+    })
+    .select("id")
+    .single();
+
+  if (error || !nueva) throw new Error("No se pudo crear la conversación de WhatsApp");
+  return nueva.id as string;
+}
+
+async function descargarYGuardarMedia(
+  admin: ReturnType<typeof createAdminClient>,
+  conversacionId: string,
+  mediaId: string,
+  mimeType: string
+): Promise<string | null> {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN;
+  if (!token) return null;
+
+  try {
+    const metaRes = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${mediaId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!metaRes.ok) return null;
+    const meta = await metaRes.json();
+
+    const archivoRes = await fetch(meta.url, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!archivoRes.ok) return null;
+
+    const extension = mimeType.split("/")[1]?.split(";")[0] ?? "bin";
+    const path = `${conversacionId}/${mediaId}.${extension}`;
+
+    const { error } = await admin.storage
+      .from("whatsapp-media")
+      .upload(path, await archivoRes.arrayBuffer(), { contentType: mimeType });
+
+    return error ? null : path;
+  } catch (err) {
+    console.error("Error descargando media de WhatsApp:", err);
+    return null;
+  }
+}
+
+export async function POST(request: Request) {
+  const rawBody = await request.text();
+
+  if (!firmaValida(rawBody, request.headers.get("x-hub-signature-256"))) {
+    return new NextResponse("Firma inválida", { status: 401 });
+  }
+
+  const admin = createAdminClient();
+  const payload = JSON.parse(rawBody);
+
+  try {
+    for (const entry of payload.entry ?? []) {
+      for (const change of entry.changes ?? []) {
+        const value = change.value;
+
+        for (const mensaje of (value.messages ?? []) as MetaMensaje[]) {
+          const telefono = mensaje.from;
+          const nombreContacto = value.contacts?.[0]?.profile?.name;
+          const conversacionId = await obtenerOCrearConversacion(admin, telefono, nombreContacto);
+
+          let tipo = mensaje.type;
+          let contenido: string | undefined;
+          let mediaPath: string | null = null;
+          let mediaMime: string | undefined;
+
+          if (mensaje.type === "text") {
+            contenido = mensaje.text?.body;
+          } else if (mensaje.type === "image" && mensaje.image) {
+            contenido = mensaje.image.caption;
+            mediaMime = mensaje.image.mime_type;
+            mediaPath = await descargarYGuardarMedia(admin, conversacionId, mensaje.image.id, mensaje.image.mime_type);
+          } else if (mensaje.type === "document" && mensaje.document) {
+            contenido = mensaje.document.caption ?? mensaje.document.filename;
+            mediaMime = mensaje.document.mime_type;
+            mediaPath = await descargarYGuardarMedia(admin, conversacionId, mensaje.document.id, mensaje.document.mime_type);
+          } else if (mensaje.type === "audio" && mensaje.audio) {
+            mediaMime = mensaje.audio.mime_type;
+            mediaPath = await descargarYGuardarMedia(admin, conversacionId, mensaje.audio.id, mensaje.audio.mime_type);
+          } else if (mensaje.type === "video" && mensaje.video) {
+            contenido = mensaje.video.caption;
+            mediaMime = mensaje.video.mime_type;
+            mediaPath = await descargarYGuardarMedia(admin, conversacionId, mensaje.video.id, mensaje.video.mime_type);
+          } else if (mensaje.type === "location" && mensaje.location) {
+            tipo = "ubicacion";
+            contenido = mensaje.location.name ?? mensaje.location.address ?? `${mensaje.location.latitude},${mensaje.location.longitude}`;
+          } else {
+            tipo = "otro";
+          }
+
+          await admin.from("whatsapp_mensajes").insert({
+            conversacion_id: conversacionId,
+            wa_message_id: mensaje.id,
+            direccion: "entrante",
+            tipo,
+            contenido,
+            media_path: mediaPath,
+            media_mime_type: mediaMime,
+          });
+          // Los reintentos de Meta ante una respuesta lenta pueden repetir el mismo
+          // mensaje; el unique en wa_message_id descarta el duplicado silenciosamente.
+
+          await admin
+            .from("whatsapp_conversaciones")
+            .update({ ultima_entrada_cliente_en: new Date().toISOString() })
+            .eq("id", conversacionId);
+        }
+
+        for (const status of (value.statuses ?? []) as MetaStatus[]) {
+          if (!["delivered", "read", "failed"].includes(status.status)) continue;
+          const estado = status.status === "delivered" ? "entregado" : status.status === "read" ? "leido" : "fallido";
+          await admin
+            .from("whatsapp_mensajes")
+            .update({ estado_entrega: estado })
+            .eq("wa_message_id", status.id);
+        }
+      }
+    }
+  } catch (err) {
+    console.error("Error procesando webhook de WhatsApp:", err);
+  }
+
+  return new NextResponse("OK", { status: 200 });
+}
