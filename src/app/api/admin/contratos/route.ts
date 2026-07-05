@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/crm/auth";
+import { getDatosEmpresa } from "@/lib/config-sitio";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.moirasproducciones.cl";
 
@@ -30,10 +31,11 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!process.env.PRODUCTORA_RUT || !process.env.PRODUCTORA_RAZON_SOCIAL) {
-    console.error("Faltan PRODUCTORA_RUT / PRODUCTORA_RAZON_SOCIAL en las variables de entorno");
+  const empresa = await getDatosEmpresa();
+  if (!empresa) {
+    console.error("Faltan los datos legales de la empresa (Ajustes → Empresa y sitio, o env)");
     return NextResponse.json(
-      { error: "El sistema no tiene configurados los datos legales de la empresa. Contacta al administrador técnico." },
+      { error: "El sistema no tiene configurados los datos legales de la empresa. Complétalos en Ajustes → Empresa y sitio." },
       { status: 500 }
     );
   }

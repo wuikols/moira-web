@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { createElement } from "react";
 import ContratoPDF from "@/components/admin/ContratoPDF";
+import { getDatosEmpresa } from "@/lib/config-sitio";
 import type { Contrato, ContratoHito } from "@/types";
 
 type Params = { params: Promise<{ token: string }> };
@@ -51,6 +52,7 @@ export async function GET(_request: Request, { params }: Params) {
       hitos: contrato_hitos.sort((a, b) => a.orden - b.orden),
       cotizacion,
       rutCliente,
+      empresa: (await getDatosEmpresa()) ?? undefined,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     }) as any
   );

@@ -1,0 +1,392 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Image from "next/image";
+import { sileo } from "sileo";
+import { RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { PALETAS, PALETA_DEFAULT_SLUG, getPaleta, esHexValido } from "@/config/paletas";
+import type { LogosSitio } from "@/lib/config-sitio";
+import type { ConfiguracionSitio, RedesSociales } from "@/types";
+
+const REDES: { clave: keyof RedesSociales; label: string; placeholder: string }[] = [
+  { clave: "instagram", label: "Instagram", placeholder: "https://instagram.com/tu-cuenta" },
+  { clave: "facebook", label: "Facebook", placeholder: "https://facebook.com/tu-pagina" },
+  { clave: "tiktok", label: "TikTok", placeholder: "https://tiktok.com/@tu-cuenta" },
+  { clave: "youtube", label: "YouTube", placeholder: "https://youtube.com/@tu-canal" },
+  { clave: "linkedin", label: "LinkedIn", placeholder: "https://linkedin.com/company/tu-empresa" },
+];
+
+export default function ConfiguracionSitioManager({
+  config,
+  logos,
+}: {
+  config: ConfiguracionSitio;
+  logos: LogosSitio;
+}) {
+  const router = useRouter();
+
+  // Paleta
+  const [preset, setPreset] = useState(config.paleta_preset);
+  const [usarCustom, setUsarCustom] = useState(!!config.paleta_custom);
+  const [custom, setCustom] = useState(
+    config.paleta_custom ?? getPaleta(config.paleta_preset)?.claro ?? getPaleta(PALETA_DEFAULT_SLUG)!.claro
+  );
+
+  // Empresa
+  const [nombreComercial, setNombreComercial] = useState(config.nombre_comercial);
+  const [razonSocial, setRazonSocial] = useState(config.razon_social ?? "");
+  const [rut, setRut] = useState(config.rut ?? "");
+  const [direccion, setDireccion] = useState(config.direccion ?? "");
+  const [telefono, setTelefono] = useState(config.telefono ?? "");
+  const [email, setEmail] = useState(config.email_contacto ?? "");
+
+  // Redes
+  const [redes, setRedes] = useState<RedesSociales>(config.redes_sociales ?? {});
+
+  // Logos
+  const [logoClaro, setLogoClaro] = useState<File | null>(null);
+  const [logoOscuro, setLogoOscuro] = useState<File | null>(null);
+  const [subiendoLogo, setSubiendoLogo] = useState(false);
+
+  const [guardando, setGuardando] = useState(false);
+
+  async function handleGuardar() {
+    if (usarCustom && (!esHexValido(custom.primary) || !esHexValido(custom.secondary) || !esHexValido(custom.accent))) {
+      sileo.error({ title: "Los colores personalizados deben ser válidos (#RRGGBB)" });
+      return;
+    }
+
+    setGuardando(true);
+    try {
+      const res = await fetch("/api/admin/configuracion", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          paleta_preset: preset,
+          paleta_custom: usarCustom ? custom : null,
+          nombre_comercial: nombreComercial,
+          razon_social: razonSocial || undefined,
+          rut: rut || undefined,
+          direccion,
+          telefono,
+          email_contacto: email,
+          redes_sociales: redes,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Error al guardar");
+
+      sileo.success({ title: "Configuración guardada" });
+      router.refresh();
+    } catch (err) {
+      sileo.error({ title: err instanceof Error ? err.message : "No se pudo guardar" });
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  async function handleSubirLogos() {
+    if (!logoClaro || !logoOscuro) {
+      sileo.error({ title: "Sube ambas versiones del logo" });
+      return;
+    }
+
+    setSubiendoLogo(true);
+    try {
+      const formData = new FormData();
+      formData.set("logo_claro", logoClaro);
+      formData.set("logo_oscuro", logoOscuro);
+
+      const res = await fetch("/api/admin/configuracion/logo", { method: "POST", body: formData });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "No se pudieron subir los logos");
+
+      sileo.success({ title: "Logo actualizado" });
+      setLogoClaro(null);
+      setLogoOscuro(null);
+      router.refresh();
+    } catch (err) {
+      sileo.error({ title: err instanceof Error ? err.message : "No se pudo subir" });
+    } finally {
+      setSubiendoLogo(false);
+    }
+  }
+
+  async function handleRestaurarLogo() {
+    setSubiendoLogo(true);
+    try {
+      const res = await fetch("/api/admin/configuracion/logo", { method: "DELETE" });
+      if (!res.ok) throw new Error("No se pudo restaurar");
+      sileo.success({ title: "Logo original restaurado" });
+      router.refresh();
+    } catch {
+      sileo.error({ title: "No se pudo restaurar el logo" });
+    } finally {
+      setSubiendoLogo(false);
+    }
+  }
+
+  const paletaActiva = usarCustom ? custom : (getPaleta(preset)?.claro ?? custom);
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* ============ LOGO ============ */}
+      <section className="bg-card rounded-xl border border-border p-5 flex flex-col gap-4">
+        <div>
+          <h2 className="font-semibold text-foreground">Logo</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Sube las 2 versiones (para fondo claro y oscuro) — útil para logos estacionales como
+            navidad o fiestas patrias. Se aplica en el sitio y en los documentos.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="flex flex-col gap-2">
+            <Label className="text-xs">Versión para fondo claro</Label>
+            <div className="rounded-lg bg-[#F8F9FA] border border-border p-4 flex items-center justify-center h-24">
+              {logos.claro ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logos.claro} alt="Logo fondo claro" className="max-h-16 w-auto" />
+              ) : (
+                <Image
+                  src="/images/MoirasProducciones-logoLetraNegra.svg"
+                  alt="Logo original"
+                  width={1460}
+                  height={639}
+                  className="max-h-16 w-auto"
+                />
+              )}
+            </div>
+            <Input
+              key={logoClaro ? "claro-si" : "claro-no"}
+              type="file"
+              accept=".png,.svg,.webp,.jpg,.jpeg"
+              onChange={(e) => setLogoClaro(e.target.files?.[0] ?? null)}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label className="text-xs">Versión para fondo oscuro</Label>
+            <div className="rounded-lg bg-[#0B0B0D] border border-border p-4 flex items-center justify-center h-24">
+              {logos.oscuro ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logos.oscuro} alt="Logo fondo oscuro" className="max-h-16 w-auto" />
+              ) : (
+                <Image
+                  src="/images/MoirasProducciones-logoLetraBlanca.svg"
+                  alt="Logo original"
+                  width={1460}
+                  height={639}
+                  className="max-h-16 w-auto"
+                />
+              )}
+            </div>
+            <Input
+              key={logoOscuro ? "oscuro-si" : "oscuro-no"}
+              type="file"
+              accept=".png,.svg,.webp,.jpg,.jpeg"
+              onChange={(e) => setLogoOscuro(e.target.files?.[0] ?? null)}
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button onClick={handleSubirLogos} disabled={subiendoLogo} size="sm">
+            {subiendoLogo ? "Subiendo..." : "Subir logos nuevos"}
+          </Button>
+          {(logos.claro || logos.oscuro) && (
+            <Button
+              onClick={handleRestaurarLogo}
+              disabled={subiendoLogo}
+              size="sm"
+              variant="outline"
+              className="gap-1.5"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Restaurar original
+            </Button>
+          )}
+        </div>
+      </section>
+
+      {/* ============ PALETA ============ */}
+      <section className="bg-card rounded-xl border border-border p-5 flex flex-col gap-4">
+        <div>
+          <h2 className="font-semibold text-foreground">Paleta de colores</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Cambia los colores de acento del sitio público. Los fondos y textos se mantienen — los
+            contrastes se corrigen solos, ninguna combinación puede dejar el sitio ilegible.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          {PALETAS.map((p) => (
+            <button
+              key={p.slug}
+              type="button"
+              onClick={() => {
+                setPreset(p.slug);
+                setUsarCustom(false);
+                setCustom(p.claro);
+              }}
+              className={cn(
+                "rounded-lg border p-3 text-left transition-colors",
+                preset === p.slug && !usarCustom
+                  ? "border-primary ring-2 ring-primary/30"
+                  : "border-border hover:border-muted-foreground/40"
+              )}
+            >
+              <div className="flex gap-1.5 mb-2">
+                <span className="h-5 w-5 rounded-full" style={{ backgroundColor: p.claro.primary }} />
+                <span className="h-5 w-5 rounded-full" style={{ backgroundColor: p.claro.secondary }} />
+                <span className="h-5 w-5 rounded-full" style={{ backgroundColor: p.claro.accent }} />
+              </div>
+              <p className="text-xs font-medium text-foreground">{p.nombre}</p>
+              <p className="text-[10px] text-muted-foreground line-clamp-2">{p.descripcion}</p>
+            </button>
+          ))}
+        </div>
+
+        <div className="border-t border-border pt-4 flex flex-col gap-3">
+          <label className="flex items-center gap-2 text-sm cursor-pointer">
+            <input
+              type="checkbox"
+              checked={usarCustom}
+              onChange={(e) => setUsarCustom(e.target.checked)}
+              className="h-4 w-4 accent-[var(--primary)]"
+            />
+            Ajuste fino: definir mis propios colores
+          </label>
+
+          {usarCustom && (
+            <div className="grid grid-cols-3 gap-3">
+              {(
+                [
+                  ["primary", "Primario"],
+                  ["secondary", "Secundario"],
+                  ["accent", "Acento"],
+                ] as const
+              ).map(([clave, label]) => (
+                <div key={clave} className="flex flex-col gap-1.5">
+                  <Label className="text-xs">{label}</Label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={esHexValido(custom[clave]) ? custom[clave] : "#FF6A00"}
+                      onChange={(e) => setCustom((prev) => ({ ...prev, [clave]: e.target.value }))}
+                      className="h-9 w-9 rounded cursor-pointer border border-border bg-transparent"
+                    />
+                    <Input
+                      value={custom[clave]}
+                      onChange={(e) => setCustom((prev) => ({ ...prev, [clave]: e.target.value }))}
+                      className="font-mono text-xs"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Preview en vivo */}
+          <div className="rounded-lg border border-border p-4 flex items-center gap-3 flex-wrap">
+            <span className="text-xs text-muted-foreground">Vista previa:</span>
+            <span
+              className="px-4 py-1.5 rounded-full text-xs font-semibold"
+              style={{ backgroundColor: paletaActiva.primary, color: "#fff" }}
+            >
+              Botón primario
+            </span>
+            <span
+              className="px-4 py-1.5 rounded-full text-xs font-semibold"
+              style={{ backgroundColor: paletaActiva.secondary, color: "#1F1F23" }}
+            >
+              Secundario
+            </span>
+            <span className="text-sm font-semibold" style={{ color: paletaActiva.accent }}>
+              Texto de acento
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ EMPRESA ============ */}
+      <section className="bg-card rounded-xl border border-border p-5 flex flex-col gap-4">
+        <div>
+          <h2 className="font-semibold text-foreground">Datos de la empresa</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Aparecen en el pie del sitio y en los documentos legales (contratos, órdenes de compra).
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="nombre-comercial">Nombre comercial</Label>
+            <Input
+              id="nombre-comercial"
+              value={nombreComercial}
+              onChange={(e) => setNombreComercial(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="razon-social">Razón social</Label>
+            <Input id="razon-social" value={razonSocial} onChange={(e) => setRazonSocial(e.target.value)} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="rut-empresa">RUT</Label>
+            <Input id="rut-empresa" value={rut} onChange={(e) => setRut(e.target.value)} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="telefono-empresa">Teléfono</Label>
+            <Input id="telefono-empresa" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="email-empresa">Email de contacto</Label>
+            <Input
+              id="email-empresa"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="direccion-empresa">Dirección</Label>
+            <Input id="direccion-empresa" value={direccion} onChange={(e) => setDireccion(e.target.value)} />
+          </div>
+        </div>
+      </section>
+
+      {/* ============ REDES ============ */}
+      <section className="bg-card rounded-xl border border-border p-5 flex flex-col gap-4">
+        <div>
+          <h2 className="font-semibold text-foreground">Redes sociales</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Las que tengan link aparecen en el pie del sitio; las vacías se ocultan.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {REDES.map(({ clave, label, placeholder }) => (
+            <div key={clave} className="flex flex-col gap-1.5">
+              <Label htmlFor={`red-${clave}`}>{label}</Label>
+              <Input
+                id={`red-${clave}`}
+                placeholder={placeholder}
+                value={redes[clave] ?? ""}
+                onChange={(e) => setRedes((prev) => ({ ...prev, [clave]: e.target.value }))}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <Button onClick={handleGuardar} disabled={guardando} className="w-full">
+        {guardando ? "Guardando..." : "Guardar cambios"}
+      </Button>
+    </div>
+  );
+}

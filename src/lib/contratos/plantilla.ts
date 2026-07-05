@@ -17,6 +17,11 @@ export interface DatosContrato {
   montoTotal: number;
   hitos: Pick<ContratoHito, "descripcion" | "monto" | "fecha_vencimiento">[];
   politicaCancelacionCliente: string;
+  // Datos de la productora — vienen de la configuración del sitio
+  // (getDatosEmpresa), nunca se leen de env directamente acá.
+  razonSocialProductora: string;
+  rutProductora: string;
+  nombreComercialProductora: string;
 }
 
 /**
@@ -28,8 +33,7 @@ export interface DatosContrato {
  * interno para quien mantiene el código.
  */
 export function renderContratoHtml(datos: DatosContrato): string {
-  const razonSocialProductora = process.env.PRODUCTORA_RAZON_SOCIAL ?? "";
-  const rutProductora = process.env.PRODUCTORA_RUT ?? "";
+  const { razonSocialProductora, rutProductora } = datos;
 
   const filasHitos = datos.hitos
     .map(
@@ -46,7 +50,7 @@ export function renderContratoHtml(datos: DatosContrato): string {
     <h1>Contrato de Prestación de Servicios de Producción de Eventos</h1>
     <p>En Santiago de Chile, a ${formatDate(datos.fechaContrato)}, entre:</p>
     <p><strong>${escapeHtml(razonSocialProductora)}</strong>, RUT ${escapeHtml(rutProductora)},
-    que opera bajo el nombre comercial <strong>Moiras Producciones</strong>, en adelante
+    que opera bajo el nombre comercial <strong>${escapeHtml(datos.nombreComercialProductora)}</strong>, en adelante
     "la Productora"; y</p>
     <p><strong>${escapeHtml(datos.nombreCliente)}</strong>${datos.nombrePareja ? ` y <strong>${escapeHtml(datos.nombrePareja)}</strong>` : ""},
     RUT ${escapeHtml(datos.rutCliente)}, en adelante "el Cliente";</p>

@@ -256,7 +256,8 @@ export type RecursoCrm =
   | "facturacion"
   | "whatsapp"
   | "usuarios"
-  | "portafolio";
+  | "portafolio"
+  | "configuracion";
 
 export type AccionCrm = "read" | "create" | "edit" | "delete";
 
@@ -348,6 +349,37 @@ export type CotizadorDraft = Partial<{
   presupuesto_estimado: string;
   consentimiento_aceptado: boolean;
 }>;
+
+export interface RedesSociales {
+  instagram?: string;
+  facebook?: string;
+  tiktok?: string;
+  youtube?: string;
+  linkedin?: string;
+}
+
+export interface HorarioAtencion {
+  comercial: { dias: string; horario: string }[];
+  eventos: string;
+}
+
+export interface ConfiguracionSitio {
+  id: number;
+  logo_claro_path?: string;
+  logo_oscuro_path?: string;
+  paleta_preset: string;
+  paleta_custom?: { primary: string; secondary: string; accent: string } | null;
+  nombre_comercial: string;
+  razon_social?: string;
+  rut?: string;
+  direccion?: string;
+  telefono?: string;
+  email_contacto?: string;
+  redes_sociales: RedesSociales;
+  max_eventos_por_dia: number;
+  horario_atencion: HorarioAtencion;
+  updated_at: string;
+}
 
 export type WhatsappModo = "humano" | "agente_ia";
 

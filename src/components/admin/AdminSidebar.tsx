@@ -15,6 +15,7 @@ import {
   Briefcase,
   Truck,
   MessageCircle,
+  Palette,
   ChevronDown,
   ChevronsLeft,
   ChevronsRight,
@@ -39,6 +40,7 @@ const NAV_PRINCIPAL: {
 ];
 
 const NAV_AJUSTES = [
+  { href: "/admin/configuracion/sitio", label: "Empresa y sitio", icon: Palette },
   { href: "/admin/portafolio", label: "Portafolio", icon: ImageIcon },
   { href: "/admin/configuracion/usuarios", label: "Usuarios", icon: Users },
 ];

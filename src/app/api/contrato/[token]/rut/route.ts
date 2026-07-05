@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { excedeLimiteEnvios } from "@/lib/rate-limit";
 import { isValidRutCL, formatRutCL } from "@/lib/utils";
 import { renderContratoHtml, hashDocumento } from "@/lib/contratos/plantilla";
+import { getDatosEmpresa } from "@/lib/config-sitio";
 
 const rutSchema = z.object({
   rut: z.string().trim().min(1),
@@ -82,7 +83,16 @@ export async function POST(request: Request, { params }: Params) {
     .eq("contrato_id", contrato.id)
     .order("orden");
 
+  const empresa = await getDatosEmpresa();
+  if (!empresa) {
+    console.error("Faltan los datos legales de la empresa (configuración/env)");
+    return NextResponse.json({ error: "No se pudo generar el contrato" }, { status: 500 });
+  }
+
   const html = renderContratoHtml({
+    razonSocialProductora: empresa.razonSocial,
+    rutProductora: empresa.rut,
+    nombreComercialProductora: empresa.nombreComercial,
     fechaContrato: new Date().toISOString(),
     nombreCliente: cotizacion.nombre_cliente,
     nombrePareja: cotizacion.nombre_pareja ?? undefined,

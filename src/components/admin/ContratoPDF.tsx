@@ -81,11 +81,13 @@ interface Props {
     lugar_evento: string;
   };
   rutCliente?: string;
+  empresa?: { razonSocial: string; rut: string };
 }
 
-export default function ContratoPDF({ contrato, hitos, cotizacion: c, rutCliente }: Props) {
-  const razonSocialProductora = process.env.PRODUCTORA_RAZON_SOCIAL ?? "(pendiente)";
-  const rutProductora = process.env.PRODUCTORA_RUT ?? "(pendiente)";
+export default function ContratoPDF({ contrato, hitos, cotizacion: c, rutCliente, empresa }: Props) {
+  const razonSocialProductora =
+    empresa?.razonSocial ?? process.env.PRODUCTORA_RAZON_SOCIAL ?? "(pendiente)";
+  const rutProductora = empresa?.rut ?? process.env.PRODUCTORA_RUT ?? "(pendiente)";
 
   return (
     <Document>

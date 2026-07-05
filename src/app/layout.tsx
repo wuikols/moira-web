@@ -3,6 +3,8 @@ import { Urbanist, Plus_Jakarta_Sans, Caveat } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import SileoToaster from "@/components/sileo-toaster";
 import StructuredData from "@/components/StructuredData";
+import { getConfiguracionSitio } from "@/lib/config-sitio";
+import { getPaleta, cssParaPaleta, PALETA_DEFAULT_SLUG, esHexValido } from "@/config/paletas";
 import "sileo/styles.css";
 import "./globals.css";
 
@@ -58,9 +60,36 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+/**
+ * Overrides de paleta configurados desde el panel (Ajustes → Empresa y sitio).
+ * Solo genera CSS si la configuración difiere del preset por defecto — con la
+ * paleta original no se inyecta nada y el sitio usa los tokens de globals.css.
+ */
+async function cssPersonalizado(): Promise<string | null> {
+  const config = await getConfiguracionSitio();
+  if (!config) return null;
+
+  if (config.paleta_custom) {
+    const { primary, secondary, accent } = config.paleta_custom;
+    if (esHexValido(primary) && esHexValido(secondary) && esHexValido(accent)) {
+      const colores = { primary, secondary, accent };
+      return cssParaPaleta(colores, colores);
+    }
+  }
+
+  if (config.paleta_preset && config.paleta_preset !== PALETA_DEFAULT_SLUG) {
+    const preset = getPaleta(config.paleta_preset);
+    if (preset) return cssParaPaleta(preset.claro, preset.oscuro);
+  }
+
+  return null;
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const paletaCss = await cssPersonalizado();
+
   return (
     <html
       lang="es"
@@ -68,6 +97,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
+        {paletaCss && <style id="paleta-sitio">{paletaCss}</style>}
         <StructuredData />
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           {children}

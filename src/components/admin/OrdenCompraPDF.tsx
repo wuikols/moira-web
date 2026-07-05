@@ -74,11 +74,13 @@ interface Props {
   oc: OrdenCompra;
   items: OcItem[];
   proveedorNombre: string;
+  empresa?: { razonSocial: string; rut: string };
 }
 
-export default function OrdenCompraPDF({ oc, items, proveedorNombre }: Props) {
-  const razonSocialProductora = process.env.PRODUCTORA_RAZON_SOCIAL ?? "(pendiente)";
-  const rutProductora = process.env.PRODUCTORA_RUT ?? "(pendiente)";
+export default function OrdenCompraPDF({ oc, items, proveedorNombre, empresa }: Props) {
+  const razonSocialProductora =
+    empresa?.razonSocial ?? process.env.PRODUCTORA_RAZON_SOCIAL ?? "(pendiente)";
+  const rutProductora = empresa?.rut ?? process.env.PRODUCTORA_RUT ?? "(pendiente)";
 
   return (
     <Document>

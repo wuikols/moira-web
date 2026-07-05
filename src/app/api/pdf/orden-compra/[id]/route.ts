@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { createElement } from "react";
 import OrdenCompraPDF from "@/components/admin/OrdenCompraPDF";
+import { getDatosEmpresa } from "@/lib/config-sitio";
 import type { OrdenCompra, OcItem } from "@/types";
 
 type Params = { params: Promise<{ id: string }> };
@@ -36,6 +37,7 @@ export async function GET(_request: Request, { params }: Params) {
       oc: ocData,
       items: oc_items.sort((a, b) => a.orden - b.orden),
       proveedorNombre: proveedor.nombre,
+      empresa: (await getDatosEmpresa()) ?? undefined,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     }) as any
   );

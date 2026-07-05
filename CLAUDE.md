@@ -35,24 +35,37 @@ Next.js 16 App Router + TypeScript + Tailwind CSS v4 + shadcn/ui + Supabase (DB/
 
 ## Design System
 
-### Colores (tokens CSS en globals.css)
-- Primary: `#DB2777` — CTAs, links, acentos
-- Accent: `#A16207` — detalles dorados
-- Background: `#FDF2F8` — fondo general
-- Foreground: `#831843` — texto principal
-- Muted: `#F0EDF4` — fondos alternativos
-- Border: `#FBCFE8`
-- Destructive: `#DC2626`
+**Fuente de verdad: `src/app/globals.css`** (tokens CSS, modo claro/oscuro) — no esta sección.
+
+### Colores (tokens CSS en globals.css, ambos modos)
+- Primary: `#FF6A00` (naranja fuego) — CTAs, links, ring de foco
+- Secondary: `#FFB000` (amarillo dorado)
+- Accent: `#00A8BF` claro / `#00E5FF` oscuro (cian eléctrico)
+- Background: `#F8F9FA` claro / `#0B0B0D` oscuro; Card: `#FFFFFF` / `#1F1F23`
+- Destructive: `#DC2626`, Success: `#16A34A`
+- **Paleta configurable**: los 3 acentos de marca se pueden cambiar desde el panel
+  (Ajustes → Empresa y sitio) — presets en `src/config/paletas.ts`, aplicados como
+  overrides de variables CSS en `src/app/layout.tsx` vía `configuracion_sitio` (DB).
+  Los fondos/textos neutros nunca cambian por configuración.
 
 ### Tipografía
-- Headings (H1-H3): Playfair Display 700 — variable `--font-playfair`
-- Body y UI: Plus Jakarta Sans 400/600 — variable `--font-jakarta`
-- Decorativa: Great Vibes 400 — solo tagline logo — variable `--font-great-vibes`
+- Headings (H1-H3): Urbanist — variable `--font-urbanist` (`font-heading`)
+- Body y UI: Plus Jakarta Sans — variable `--font-jakarta`
+- Script decorativa: Caveat — variable `--font-script` (una línea por sección máx.)
 
 ### Layout
-- Max width: `max-w-7xl` (1280px) con `mx-auto px-6`
-- Border radius: `rounded-lg` (8px) default, `rounded-xl` (12px) para cards
-- Sombras: `shadow-sm` default, `shadow-md` en hover
+- Max width: `.container-site` (`max-w-7xl px-6 md:px-12`)
+- Radios: botones = pill (`rounded-full`); cards/inputs = `rounded-lg`/`rounded-xl`
+- Logo: componente `src/components/layout/Logo.tsx` — apunta a `/api/logo/[variante]`,
+  que sirve el logo configurado desde el panel (2 variantes claro/oscuro) o el original
+
+### Configuración del sitio (tabla `configuracion_sitio`, fila única)
+Editable en Ajustes → Empresa y sitio (solo admin): logo (2 variantes), paleta,
+datos de empresa (razón social, RUT — usados por contratos y PDFs vía
+`getDatosEmpresa()` en `src/lib/config-sitio.ts`, con fallback a env), redes
+sociales (Footer), horarios de atención, tope de eventos por día.
+Cacheada con tag `config-sitio` — mutar SIEMPRE vía las rutas
+`/api/admin/configuracion*` que llaman `revalidateTag`.
 
 ## Variables de Entorno
 
