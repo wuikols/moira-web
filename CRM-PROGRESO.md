@@ -69,8 +69,25 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 - Probar el flujo completo con una cotización real antes de usarlo con clientes.
 - El texto legal del contrato (`legal-drafts/plantilla-contrato-servicios.md` y su versión en código) sigue siendo un primer borrador mío, pendiente de que un abogado lo revise — mismo criterio que el resto de los textos legales del proyecto.
 
-## Fases siguientes (no empezar hasta cerrar Fase 3)
-- Fase 4 — Operaciones: OCI, proveedores, RFQs y OCs externas
+## Fase 4 — Operaciones: proveedores, RFQ y órdenes de compra — ✅ COMPLETA (código)
+
+| # | Tarea | Estado |
+|---|-------|--------|
+| 1 | Tablas `proveedores` + `proveedor_documentos` (DPA, resolución sanitaria, etc., con fecha de vencimiento), `rfqs` + `rfq_items`, `ordenes_compra` + `oc_items` | ✅ Hecho |
+| 2 | Documentos de proveedor en un bucket de Storage privado (no público como el del portafolio) — subida y visualización siempre con chequeo de permiso, URL firmada de 60 segundos, nunca un link público guardado | ✅ Hecho |
+| 3 | Badge de estado de vencimiento (vigente / por vencer / vencido) en proveedores, con advertencia (no bloqueo duro) al pedir cotización u orden de compra a un proveedor sin DPA vigente | ✅ Hecho |
+| 4 | Desde el detalle de un proyecto: elegir ítems de la ficha técnica y pedir cotización a un proveedor por correo (RFQ); registrar manualmente la respuesta (precio por ítem) — no hay portal de autoservicio para proveedores en esta fase | ✅ Hecho |
+| 5 | Generar orden de compra (prellenada desde una cotización respondida, o manual) con cronograma de acceso y cláusula de penalización por retraso — primer borrador legal, pendiente de abogado como el resto de los textos legales | ✅ Hecho |
+| 6 | Envío de la orden de compra por correo con link de solo lectura al PDF (sin ninguna acción del proveedor); el equipo marca manualmente confirmada o cancelada | ✅ Hecho |
+| 7 | Notificación en tiempo real cuando se responde una RFQ o cambia el estado de una orden de compra | ✅ Hecho |
+
+**Se encontraron y corrigieron dos hallazgos reales al probar esta fase:**
+- Varios selectores del panel (Asignado a, Productor, Coordinador, Rol de usuario, y ahora Proveedor) mostraban el identificador interno en vez del nombre legible — pasaba desapercibido porque en las pruebas anteriores el valor "sin asignar" coincidía por casualidad con su propio texto. Ya corregido en los 8 selectores afectados.
+- La política de seguridad del canal de notificaciones en tiempo real exigía permiso de "leads" para recibir cualquier evento, dejando a Producción y Finanzas sin notificaciones de contratos, proyectos, RFQs u órdenes de compra pese a que ya les correspondía verlas. Ya ampliada a cualquier usuario activo del CRM.
+
+**Pendiente de tu parte:** probar el flujo con un proveedor real (o pedirme que lo pruebe de nuevo) antes de usarlo en operación real, y mandar la cláusula de penalización (`legal-drafts/clausula-penalizacion-oc.md`) a revisión de un abogado junto con los demás textos legales.
+
+## Fases siguientes (no empezar hasta cerrar Fase 4)
 - Fase 5 — WhatsApp: inbox en el CRM y agente IA
 - Fase 6 — Facturación DTE (SII directo) y ciclo de pagos
 
