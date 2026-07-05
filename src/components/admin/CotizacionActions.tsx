@@ -100,7 +100,13 @@ export default function CotizacionActions({
         <Label>Asignado a</Label>
         <Select value={asignadoA} onValueChange={(v) => setAsignadoA(v ?? SIN_ASIGNAR)}>
           <SelectTrigger>
-            <SelectValue placeholder="Sin asignar" />
+            <SelectValue placeholder="Sin asignar">
+              {(v: string) =>
+                v === SIN_ASIGNAR
+                  ? "Sin asignar"
+                  : (usuarios.find((u) => u.id === v)?.nombre_completo ?? "Sin asignar")
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={SIN_ASIGNAR}>Sin asignar</SelectItem>

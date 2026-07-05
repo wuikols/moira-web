@@ -348,7 +348,9 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
               <Label>Rol</Label>
               <Select value={rolId} onValueChange={(v) => setRolId(v ?? "")}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Selecciona un rol" />
+                  <SelectValue placeholder="Selecciona un rol">
+                    {(v: string) => roles.find((r) => r.id === v)?.nombre}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {roles.map((r) => (
@@ -466,7 +468,9 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
                   <td className="px-4 py-3">
                     <Select value={u.rol_id} onValueChange={(v) => v && handleCambiarRol(u.id, v)}>
                       <SelectTrigger size="sm">
-                        <SelectValue />
+                        <SelectValue>
+                          {(v: string) => roles.find((r) => r.id === v)?.nombre}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {roles.map((r) => (
@@ -628,7 +632,7 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
               <Label>Rol</Label>
               <Select value={editRolId} onValueChange={(v) => v && setEditRolId(v)}>
                 <SelectTrigger>
-                  <SelectValue />
+                  <SelectValue>{(v: string) => roles.find((r) => r.id === v)?.nombre}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {roles.map((r) => (

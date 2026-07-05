@@ -82,7 +82,13 @@ export default function ProyectoActions({
         <Label>Productor</Label>
         <Select value={productorId} onValueChange={(v) => setProductorId(v ?? SIN_ASIGNAR)}>
           <SelectTrigger>
-            <SelectValue placeholder="Sin asignar" />
+            <SelectValue placeholder="Sin asignar">
+              {(v: string) =>
+                v === SIN_ASIGNAR
+                  ? "Sin asignar"
+                  : (usuarios.find((u) => u.id === v)?.nombre_completo ?? "Sin asignar")
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={SIN_ASIGNAR}>Sin asignar</SelectItem>
@@ -99,7 +105,13 @@ export default function ProyectoActions({
         <Label>Coordinador</Label>
         <Select value={coordinadorId} onValueChange={(v) => setCoordinadorId(v ?? SIN_ASIGNAR)}>
           <SelectTrigger>
-            <SelectValue placeholder="Sin asignar" />
+            <SelectValue placeholder="Sin asignar">
+              {(v: string) =>
+                v === SIN_ASIGNAR
+                  ? "Sin asignar"
+                  : (usuarios.find((u) => u.id === v)?.nombre_completo ?? "Sin asignar")
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={SIN_ASIGNAR}>Sin asignar</SelectItem>

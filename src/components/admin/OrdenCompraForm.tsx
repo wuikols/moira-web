@@ -144,7 +144,9 @@ export default function OrdenCompraForm({
         <Label>Proveedor</Label>
         <Select value={proveedorId} onValueChange={(v) => setProveedorId(v ?? "")}>
           <SelectTrigger>
-            <SelectValue placeholder="Selecciona un proveedor" />
+            <SelectValue placeholder="Selecciona un proveedor">
+              {() => proveedores.find((p) => p.id === proveedorId)?.nombre}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {proveedores.map((p) => (

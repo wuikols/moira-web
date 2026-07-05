@@ -122,7 +122,9 @@ export default function PortafolioManager({ items }: { items: PortafolioItem[] }
               onValueChange={(v) => setTipoEvento(v as EventoTipo)}
             >
               <SelectTrigger>
-                <SelectValue />
+                <SelectValue>
+                  {(v: EventoTipo) => TIPOS.find((t) => t.valor === v)?.label}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {TIPOS.map((t) => (

@@ -170,7 +170,7 @@ export default function ProveedorDocumentos({
         <Label>Agregar documento</Label>
         <Select value={tipo} onValueChange={(v) => setTipo(v as ProveedorDocumentoTipo)}>
           <SelectTrigger>
-            <SelectValue />
+            <SelectValue>{() => TIPO_LABELS[tipo]}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             {Object.entries(TIPO_LABELS).map(([valor, label]) => (
