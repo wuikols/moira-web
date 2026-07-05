@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sileo } from "sileo";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,16 @@ export default function CotizacionActions({
   const [asignadoA, setAsignadoA] = useState(cotizacion.asignado_a ?? SIN_ASIGNAR);
   const [guardando, setGuardando] = useState(false);
   const [saved, setSaved] = useState(false);
+
+  // La cotización puede cambiar de estado sola (ej. a "ganada" al firmarse
+  // un contrato) — sin esto, el panel se quedaría mostrando el estado
+  // viejo hasta recargar la página a mano.
+  useEffect(() => {
+    setEstado(cotizacion.estado);
+    setNotas(cotizacion.notas_internas ?? "");
+    setMonto(cotizacion.monto_cotizado?.toString() ?? "");
+    setAsignadoA(cotizacion.asignado_a ?? SIN_ASIGNAR);
+  }, [cotizacion]);
 
   async function handleSave() {
     setGuardando(true);
