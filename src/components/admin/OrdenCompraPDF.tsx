@@ -1,5 +1,7 @@
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { formatCLP, formatDate } from "@/lib/utils";
+import PdfHeaderEmpresa from "./PdfHeaderEmpresa";
+import type { DatosEmpresa } from "@/lib/config-sitio";
 import type { OrdenCompra, OcItem } from "@/types";
 
 const styles = StyleSheet.create({
@@ -74,7 +76,7 @@ interface Props {
   oc: OrdenCompra;
   items: OcItem[];
   proveedorNombre: string;
-  empresa?: { razonSocial: string; rut: string };
+  empresa?: DatosEmpresa;
 }
 
 export default function OrdenCompraPDF({ oc, items, proveedorNombre, empresa }: Props) {
@@ -85,10 +87,7 @@ export default function OrdenCompraPDF({ oc, items, proveedorNombre, empresa }: 
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        <View style={styles.header}>
-          <Text style={styles.brand}>Moiras</Text>
-          <Text style={styles.brandSub}>Producciones</Text>
-        </View>
+        <PdfHeaderEmpresa empresa={empresa} numeroDocumento={`OC-${oc.id.slice(0, 8).toUpperCase()}`} />
 
         <Text style={styles.title}>Orden de Compra</Text>
 

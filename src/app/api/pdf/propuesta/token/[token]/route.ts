@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { createElement } from "react";
 import PropuestaPDF from "@/components/admin/PropuestaPDF";
+import { getDatosEmpresa } from "@/lib/config-sitio";
 import type { Propuesta, PropuestaItem } from "@/types";
 
 type Params = { params: Promise<{ token: string }> };
@@ -33,6 +34,7 @@ export async function GET(_request: Request, { params }: Params) {
 
   const buffer = await renderToBuffer(
     createElement(PropuestaPDF, {
+      empresa: (await getDatosEmpresa()) ?? undefined,
       propuesta: propuestaData,
       items: propuesta_items,
       cotizacion,

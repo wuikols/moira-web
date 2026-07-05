@@ -6,6 +6,8 @@ import {
   StyleSheet,
 } from "@react-pdf/renderer";
 import type { Cotizacion } from "@/types";
+import PdfHeaderEmpresa from "./PdfHeaderEmpresa";
+import type { DatosEmpresa } from "@/lib/config-sitio";
 
 const styles = StyleSheet.create({
   page: {
@@ -75,15 +77,12 @@ const styles = StyleSheet.create({
   },
 });
 
-export default function CotizacionPDF({ cotizacion: c }: { cotizacion: Cotizacion }) {
+export default function CotizacionPDF({ cotizacion: c, empresa }: { cotizacion: Cotizacion; empresa?: DatosEmpresa }) {
   return (
     <Document>
       <Page size="A4" style={styles.page}>
         {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.brand}>Moiras</Text>
-          <Text style={styles.brandSub}>Producciones</Text>
-        </View>
+        <PdfHeaderEmpresa empresa={empresa} numeroDocumento={`Solicitud ${c.id.slice(0, 8).toUpperCase()}`} />
 
         <Text style={styles.title}>Presupuesto de Evento</Text>
 

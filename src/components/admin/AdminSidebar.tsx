@@ -23,6 +23,7 @@ import {
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import Logo from "@/components/layout/Logo";
 
 const NAV_PRINCIPAL: {
   href: string;
@@ -87,14 +88,14 @@ export default function AdminSidebar({
   return (
     <aside
       className={cn(
-        "flex flex-col min-h-[100dvh] bg-[#0B0B0D] text-[#F8F9FA] shrink-0 transition-[width] duration-200",
+        "flex flex-col min-h-[100dvh] bg-card text-card-foreground border-r border-border shrink-0 transition-[width] duration-200",
         collapsed ? "w-[68px]" : "w-56"
       )}
     >
       {/* Logo + toggle de colapsar (solo escritorio) */}
       <div
         className={cn(
-          "flex items-center border-b border-white/10 py-6",
+          "flex items-center border-b border-border py-6",
           collapsed ? "justify-center px-2" : "justify-between px-6"
         )}
       >
@@ -108,13 +109,7 @@ export default function AdminSidebar({
               className="h-8 w-8"
             />
           ) : (
-            <Image
-              src="/images/MoirasProducciones-logoLetraBlanca.svg"
-              alt="Moiras Producciones"
-              width={1460}
-              height={639}
-              className="h-16 w-auto"
-            />
+            <Logo className="h-16" />
           )}
         </Link>
         {onToggleCollapse && !collapsed && (
@@ -122,7 +117,7 @@ export default function AdminSidebar({
             type="button"
             onClick={onToggleCollapse}
             title="Contraer menú"
-            className="p-1.5 rounded-lg text-white/40 hover:bg-white/10 hover:text-white transition-colors shrink-0"
+            className="p-1.5 rounded-lg text-muted-foreground/70 hover:bg-muted hover:text-foreground transition-colors shrink-0"
           >
             <ChevronsLeft className="h-4 w-4" />
           </button>
@@ -134,7 +129,7 @@ export default function AdminSidebar({
           type="button"
           onClick={onToggleCollapse}
           title="Expandir menú"
-          className="mx-auto mt-3 p-1.5 rounded-lg text-white/40 hover:bg-white/10 hover:text-white transition-colors"
+          className="mx-auto mt-3 p-1.5 rounded-lg text-muted-foreground/70 hover:bg-muted hover:text-foreground transition-colors"
         >
           <ChevronsRight className="h-4 w-4" />
         </button>
@@ -160,7 +155,7 @@ export default function AdminSidebar({
                 collapsed && "justify-center px-0",
                 isActive
                   ? "bg-primary/20 text-primary"
-                  : "text-white/60 hover:bg-white/10 hover:text-white"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
             >
               <Icon className="h-4 w-4 shrink-0" />
@@ -178,7 +173,7 @@ export default function AdminSidebar({
                 "flex w-full items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
                 ajustesActivos
                   ? "text-primary"
-                  : "text-white/60 hover:bg-white/10 hover:text-white"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
             >
               <Settings className="h-4 w-4 shrink-0" />
@@ -192,7 +187,7 @@ export default function AdminSidebar({
             </button>
 
             {ajustesAbierto && (
-              <div className="mt-1 ml-4 flex flex-col gap-0.5 border-l border-white/10 pl-3">
+              <div className="mt-1 ml-4 flex flex-col gap-0.5 border-l border-border pl-3">
                 {NAV_AJUSTES.map(({ href, label, icon: Icon }) => {
                   const isActive = pathname.startsWith(href);
                   return (
@@ -204,7 +199,7 @@ export default function AdminSidebar({
                         "flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
                         isActive
                           ? "bg-primary/20 text-primary"
-                          : "text-white/50 hover:bg-white/10 hover:text-white"
+                          : "text-muted-foreground/80 hover:bg-muted hover:text-foreground"
                       )}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -231,7 +226,7 @@ export default function AdminSidebar({
                     "flex items-center justify-center px-0 py-2.5 rounded-lg text-sm font-medium transition-colors",
                     isActive
                       ? "bg-primary/20 text-primary"
-                      : "text-white/60 hover:bg-white/10 hover:text-white"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   )}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
@@ -243,13 +238,13 @@ export default function AdminSidebar({
       </nav>
 
       {/* Footer */}
-      <div className="px-3 py-4 border-t border-white/10 flex flex-col gap-2">
+      <div className="px-3 py-4 border-t border-border flex flex-col gap-2">
         <Link
           href="/"
           target="_blank"
           title={collapsed ? "Ver sitio" : undefined}
           className={cn(
-            "flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-white/40 hover:text-white/70 transition-colors",
+            "flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted-foreground/70 hover:text-foreground transition-colors",
             collapsed && "justify-center px-0"
           )}
         >
@@ -260,7 +255,7 @@ export default function AdminSidebar({
           onClick={handleSignOut}
           title={collapsed ? "Cerrar sesión" : undefined}
           className={cn(
-            "flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-white/40 hover:text-destructive transition-colors",
+            "flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted-foreground/70 hover:text-destructive transition-colors",
             collapsed && "justify-center px-0"
           )}
         >

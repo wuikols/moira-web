@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { createElement } from "react";
 import CotizacionPDF from "@/components/admin/CotizacionPDF";
+import { getDatosEmpresa } from "@/lib/config-sitio";
 import type { Cotizacion } from "@/types";
 
 type Params = { params: Promise<{ id: string }> };
@@ -27,7 +28,8 @@ export async function GET(_request: Request, { params }: Params) {
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const buffer = await renderToBuffer(createElement(CotizacionPDF, { cotizacion: c }) as any);
+  const buffer = await renderToBuffer(createElement(CotizacionPDF, {
+      empresa: (await getDatosEmpresa()) ?? undefined, cotizacion: c }) as any);
 
   return new NextResponse(new Uint8Array(buffer), {
     headers: {

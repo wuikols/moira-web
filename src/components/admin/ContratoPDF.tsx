@@ -1,5 +1,7 @@
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { formatCLP, formatDate } from "@/lib/utils";
+import PdfHeaderEmpresa from "./PdfHeaderEmpresa";
+import type { DatosEmpresa } from "@/lib/config-sitio";
 import type { Contrato, ContratoHito } from "@/types";
 
 const styles = StyleSheet.create({
@@ -81,7 +83,7 @@ interface Props {
     lugar_evento: string;
   };
   rutCliente?: string;
-  empresa?: { razonSocial: string; rut: string };
+  empresa?: DatosEmpresa;
 }
 
 export default function ContratoPDF({ contrato, hitos, cotizacion: c, rutCliente, empresa }: Props) {
@@ -92,10 +94,7 @@ export default function ContratoPDF({ contrato, hitos, cotizacion: c, rutCliente
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        <View style={styles.header}>
-          <Text style={styles.brand}>Moiras</Text>
-          <Text style={styles.brandSub}>Producciones</Text>
-        </View>
+        <PdfHeaderEmpresa empresa={empresa} numeroDocumento={`Contrato v${contrato.numero_version}`} />
 
         <Text style={styles.title}>Contrato de Prestación de Servicios de Producción de Eventos</Text>
 

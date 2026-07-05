@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ArrowLeft, Download, Phone, Mail } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { formatDate, formatCLP } from "@/lib/utils";
 import CotizacionActions from "@/components/admin/CotizacionActions";
@@ -11,6 +12,7 @@ import PropuestasHistorial from "@/components/admin/PropuestasHistorial";
 import PropuestaForm from "@/components/admin/PropuestaForm";
 import ContratosHistorial from "@/components/admin/ContratosHistorial";
 import ContratoForm from "@/components/admin/ContratoForm";
+import ActividadTimeline, { type Actividad } from "@/components/admin/ActividadTimeline";
 import type { Cotizacion, Contrato, Propuesta, UsuarioCrmBasico } from "@/types";
 
 export const revalidate = 0;
@@ -56,6 +58,18 @@ export default async function CotizacionDetailPage({ params }: Props) {
     (p) => p.estado === "aprobada" && !contratos?.some((c) => c.propuesta_id === p.id)
   );
 
+  // Actividad de la cotización + de sus propuestas y contratos
+  const idsRelacionados = [
+    id,
+    ...(propuestas ?? []).map((p) => p.id),
+    ...(contratos ?? []).map((ct) => ct.id),
+  ];
+  const { data: actividades } = await supabase
+    .from("actividades")
+    .select("id, tipo, actor_tipo, datos, created_at")
+    .in("entidad_id", idsRelacionados)
+    .order("created_at", { ascending: false });
+
   return (
     <div className="max-w-4xl">
       {/* Header */}
@@ -88,125 +102,139 @@ export default async function CotizacionDetailPage({ params }: Props) {
       </div>
 
       <div className="grid md:grid-cols-3 gap-6">
-        {/* Detalle principal */}
-        <div className="md:col-span-2 flex flex-col gap-6">
-          {/* Contacto */}
-          <div className="bg-card rounded-xl border border-border p-5">
-            <h2 className="font-semibold text-foreground mb-4">Contacto</h2>
-            <div className="flex flex-col gap-3">
-              <a
-                href={`mailto:${c.email}`}
-                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors"
-              >
-                <Mail className="h-4 w-4" />
-                {c.email}
-              </a>
-              <a
-                href={`https://wa.me/${c.telefono.replace(/\D/g, "")}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors"
-              >
-                <Phone className="h-4 w-4" />
-                {c.telefono}
-              </a>
-            </div>
-          </div>
+        {/* Contenido principal en tabs */}
+        <div className="md:col-span-2 min-w-0">
+          <Tabs defaultValue="resumen">
+            <TabsList className="mb-4">
+              <TabsTrigger value="resumen">Resumen</TabsTrigger>
+              <TabsTrigger value="propuestas">
+                Propuestas{propuestas?.length ? ` (${propuestas.length})` : ""}
+              </TabsTrigger>
+              <TabsTrigger value="contratos">
+                Contratos{contratos?.length ? ` (${contratos.length})` : ""}
+              </TabsTrigger>
+              <TabsTrigger value="actividad">Actividad</TabsTrigger>
+            </TabsList>
 
-          {/* Detalles del evento */}
-          <div className="bg-card rounded-xl border border-border p-5">
-            <h2 className="font-semibold text-foreground mb-4">Detalles del evento</h2>
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <div>
-                <p className="text-muted-foreground text-xs uppercase tracking-wider mb-1">
-                  Tipo
-                </p>
-                <p className="font-medium capitalize">{c.tipo_evento}</p>
+            <TabsContent value="resumen" className="flex flex-col gap-6">
+              {/* Contacto */}
+              <div className="bg-card rounded-xl border border-border p-5">
+                <h2 className="font-semibold text-foreground mb-4">Contacto</h2>
+                <div className="flex flex-col gap-3">
+                  <a
+                    href={`mailto:${c.email}`}
+                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors"
+                  >
+                    <Mail className="h-4 w-4" />
+                    {c.email}
+                  </a>
+                  <a
+                    href={`https://wa.me/${c.telefono.replace(/\D/g, "")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors"
+                  >
+                    <Phone className="h-4 w-4" />
+                    {c.telefono}
+                  </a>
+                </div>
               </div>
-              <div>
-                <p className="text-muted-foreground text-xs uppercase tracking-wider mb-1">
-                  Fecha
-                </p>
-                <p className="font-medium">{c.fecha_evento}</p>
+
+              {/* Detalles del evento */}
+              <div className="bg-card rounded-xl border border-border p-5">
+                <h2 className="font-semibold text-foreground mb-4">Detalles del evento</h2>
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <p className="text-muted-foreground text-xs uppercase tracking-wider mb-1">Tipo</p>
+                    <p className="font-medium capitalize">{c.tipo_evento}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground text-xs uppercase tracking-wider mb-1">Fecha</p>
+                    <p className="font-medium">{c.fecha_evento}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground text-xs uppercase tracking-wider mb-1">Lugar</p>
+                    <p className="font-medium">{c.lugar_evento}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground text-xs uppercase tracking-wider mb-1">Región</p>
+                    <p className="font-medium">{c.region}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground text-xs uppercase tracking-wider mb-1">Invitados</p>
+                    <p className="font-medium">{c.num_invitados}</p>
+                  </div>
+                  {c.presupuesto_estimado && (
+                    <div>
+                      <p className="text-muted-foreground text-xs uppercase tracking-wider mb-1">Presupuesto</p>
+                      <p className="font-medium">{c.presupuesto_estimado}</p>
+                    </div>
+                  )}
+                </div>
+
+                {c.servicios?.length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-border">
+                    <p className="text-muted-foreground text-xs uppercase tracking-wider mb-2">
+                      Servicios solicitados
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {c.servicios.map((s: string) => (
+                        <span
+                          key={s}
+                          className="px-2.5 py-1 bg-primary/10 text-primary rounded-full text-xs font-medium"
+                        >
+                          {s}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {c.descripcion && (
+                  <div className="mt-4 pt-4 border-t border-border">
+                    <p className="text-muted-foreground text-xs uppercase tracking-wider mb-2">
+                      Descripción
+                    </p>
+                    <p className="text-sm text-foreground leading-relaxed">{c.descripcion}</p>
+                  </div>
+                )}
               </div>
-              <div>
-                <p className="text-muted-foreground text-xs uppercase tracking-wider mb-1">
-                  Lugar
-                </p>
-                <p className="font-medium">{c.lugar_evento}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground text-xs uppercase tracking-wider mb-1">
-                  Región
-                </p>
-                <p className="font-medium">{c.region}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground text-xs uppercase tracking-wider mb-1">
-                  Invitados
-                </p>
-                <p className="font-medium">{c.num_invitados}</p>
-              </div>
-              {c.presupuesto_estimado && (
-                <div>
-                  <p className="text-muted-foreground text-xs uppercase tracking-wider mb-1">
-                    Presupuesto
-                  </p>
-                  <p className="font-medium">{c.presupuesto_estimado}</p>
+
+              {c.monto_cotizado && (
+                <div className="bg-card rounded-xl border border-border p-5">
+                  <h2 className="font-semibold text-foreground mb-2">Monto cotizado</h2>
+                  <p className="text-2xl font-bold text-primary">{formatCLP(c.monto_cotizado)}</p>
                 </div>
               )}
-            </div>
+            </TabsContent>
 
-            {c.servicios?.length > 0 && (
-              <div className="mt-4 pt-4 border-t border-border">
-                <p className="text-muted-foreground text-xs uppercase tracking-wider mb-2">
-                  Servicios solicitados
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {c.servicios.map((s: string) => (
-                    <span
-                      key={s}
-                      className="px-2.5 py-1 bg-primary/10 text-primary rounded-full text-xs font-medium"
-                    >
-                      {s}
-                    </span>
-                  ))}
-                </div>
+            <TabsContent value="propuestas" className="flex flex-col gap-6">
+              <PropuestasHistorial propuestas={(propuestas ?? []) as Propuesta[]} />
+              <PropuestaForm cotizacionId={id} />
+            </TabsContent>
+
+            <TabsContent value="contratos" className="flex flex-col gap-6">
+              <ContratosHistorial contratos={(contratos ?? []) as Contrato[]} />
+              {propuestaAprobadaSinContrato ? (
+                <ContratoForm
+                  propuestaId={propuestaAprobadaSinContrato.id}
+                  montoTotal={propuestaAprobadaSinContrato.monto_total}
+                />
+              ) : (
+                !contratos?.length && (
+                  <p className="text-sm text-muted-foreground py-8 text-center">
+                    El contrato se puede generar cuando el cliente apruebe una propuesta.
+                  </p>
+                )
+              )}
+            </TabsContent>
+
+            <TabsContent value="actividad">
+              <div className="bg-card rounded-xl border border-border p-5">
+                <ActividadTimeline actividades={(actividades ?? []) as Actividad[]} />
               </div>
-            )}
-
-            {c.descripcion && (
-              <div className="mt-4 pt-4 border-t border-border">
-                <p className="text-muted-foreground text-xs uppercase tracking-wider mb-2">
-                  Descripción
-                </p>
-                <p className="text-sm text-foreground leading-relaxed">
-                  {c.descripcion}
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Monto cotizado */}
-          {c.monto_cotizado && (
-            <div className="bg-card rounded-xl border border-border p-5">
-              <h2 className="font-semibold text-foreground mb-2">Monto cotizado</h2>
-              <p className="text-2xl font-bold text-primary">
-                {formatCLP(c.monto_cotizado)}
-              </p>
-            </div>
-          )}
-
-          <PropuestasHistorial propuestas={(propuestas ?? []) as Propuesta[]} />
-          <PropuestaForm cotizacionId={id} />
-
-          <ContratosHistorial contratos={(contratos ?? []) as Contrato[]} />
-          {propuestaAprobadaSinContrato && (
-            <ContratoForm
-              propuestaId={propuestaAprobadaSinContrato.id}
-              montoTotal={propuestaAprobadaSinContrato.monto_total}
-            />
-          )}
+            </TabsContent>
+          </Tabs>
         </div>
 
         {/* Panel de acciones */}

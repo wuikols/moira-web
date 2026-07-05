@@ -13,6 +13,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import AdminBreadcrumbs from "./AdminBreadcrumbs";
+import BusquedaGlobal from "./BusquedaGlobal";
+import ThemeToggle from "@/components/layout/ThemeToggle";
 
 interface Props {
   nombre: string;
@@ -41,7 +44,7 @@ export default function AdminHeader({ nombre, email, avatarUrl, rol, onMenuClick
   }
 
   return (
-    <header className="h-16 shrink-0 border-b border-border bg-card px-4 md:px-6 flex items-center justify-between md:justify-end gap-2">
+    <header className="h-16 shrink-0 border-b border-border bg-card px-4 md:px-6 flex items-center gap-2">
       <button
         type="button"
         onClick={onMenuClick}
@@ -50,6 +53,13 @@ export default function AdminHeader({ nombre, email, avatarUrl, rol, onMenuClick
       >
         <Menu className="h-5 w-5" />
       </button>
+
+      <AdminBreadcrumbs />
+
+      <div className="flex-1" />
+
+      <BusquedaGlobal />
+      <ThemeToggle />
 
       <DropdownMenu>
         <DropdownMenuTrigger className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 outline-none hover:bg-muted transition-colors">

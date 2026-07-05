@@ -62,7 +62,7 @@ export default function AdminShell({ permisos, esAdmin, usuario, children }: Pro
 
       {/* Sidebar móvil: panel deslizable controlado por el botón del header */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="w-64 border-none bg-[#0B0B0D] p-0">
+        <SheetContent side="left" className="w-64 border-none bg-card p-0">
           <SheetTitle className="sr-only">Menú de navegación</SheetTitle>
           <AdminSidebar
             permisos={permisos}

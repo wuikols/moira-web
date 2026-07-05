@@ -1,6 +1,8 @@
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { formatCLP } from "@/lib/utils";
 import type { Propuesta, PropuestaItem } from "@/types";
+import PdfHeaderEmpresa from "./PdfHeaderEmpresa";
+import type { DatosEmpresa } from "@/lib/config-sitio";
 
 const VIGENCIA_DIAS = 15;
 
@@ -118,16 +120,14 @@ interface Props {
     tipo_evento: string;
     fecha_evento: string;
   };
+  empresa?: DatosEmpresa;
 }
 
-export default function PropuestaPDF({ propuesta, items, cotizacion: c }: Props) {
+export default function PropuestaPDF({ propuesta, items, cotizacion: c, empresa }: Props) {
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        <View style={styles.header}>
-          <Text style={styles.brand}>Moiras</Text>
-          <Text style={styles.brandSub}>Producciones</Text>
-        </View>
+        <PdfHeaderEmpresa empresa={empresa} numeroDocumento={`Propuesta v${propuesta.numero_version}`} />
 
         <Text style={styles.title}>
           Propuesta comercial — Versión {propuesta.numero_version}
