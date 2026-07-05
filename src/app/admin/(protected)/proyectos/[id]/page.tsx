@@ -5,7 +5,11 @@ import { ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatCLP } from "@/lib/utils";
 import ProyectoActions from "@/components/admin/ProyectoActions";
-import type { Proyecto, OciItem, UsuarioCrmBasico } from "@/types";
+import RfqForm from "@/components/admin/RfqForm";
+import RfqsHistorial from "@/components/admin/RfqsHistorial";
+import OrdenCompraForm from "@/components/admin/OrdenCompraForm";
+import OrdenesCompraHistorial from "@/components/admin/OrdenesCompraHistorial";
+import type { Proyecto, OciItem, UsuarioCrmBasico, Proveedor, Rfq, OrdenCompra } from "@/types";
 
 export const revalidate = 0;
 
@@ -41,6 +45,28 @@ export default async function ProyectoDetailPage({ params }: Props) {
     .select("id, username, nombre_completo")
     .eq("activo", true)
     .order("nombre_completo");
+
+  const { data: proveedores } = await supabase
+    .from("proveedores")
+    .select("*, proveedor_documentos(*)")
+    .eq("activo", true)
+    .order("nombre");
+
+  const { data: rfqs } = await supabase
+    .from("rfqs")
+    .select("*, rfq_items(*), proveedor:proveedores(nombre)")
+    .eq("proyecto_id", id)
+    .order("created_at", { ascending: false });
+
+  const { data: ordenesCompra } = await supabase
+    .from("ordenes_compra")
+    .select("*, oc_items(*), proveedor:proveedores(nombre)")
+    .eq("proyecto_id", id)
+    .order("created_at", { ascending: false });
+
+  const rfqsRespondidas = ((rfqs ?? []) as Rfq[]).filter(
+    (r) => r.estado === "respondida" && !(ordenesCompra ?? []).some((oc) => oc.rfq_id === r.id)
+  );
 
   return (
     <div className="max-w-4xl">
@@ -82,6 +108,20 @@ export default async function ProyectoDetailPage({ params }: Props) {
               </div>
             )}
           </div>
+
+          <RfqsHistorial rfqs={(rfqs ?? []) as Rfq[]} />
+          <RfqForm
+            proyectoId={id}
+            ociItems={ociItems}
+            proveedores={(proveedores ?? []) as Proveedor[]}
+          />
+
+          <OrdenesCompraHistorial ordenes={(ordenesCompra ?? []) as OrdenCompra[]} />
+          <OrdenCompraForm
+            proyectoId={id}
+            proveedores={(proveedores ?? []) as Proveedor[]}
+            rfqsRespondidas={rfqsRespondidas}
+          />
         </div>
 
         <div className="flex flex-col gap-4">

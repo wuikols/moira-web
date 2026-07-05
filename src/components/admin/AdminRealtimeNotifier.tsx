@@ -26,10 +26,22 @@ interface ContratoRow {
   estado: "generado" | "firmado";
 }
 
+interface RfqRow {
+  id: string;
+  proyecto_id: string;
+  estado: "borrador" | "enviada" | "respondida" | "cerrada";
+}
+
+interface OrdenCompraRow {
+  id: string;
+  proyecto_id: string;
+  estado: "borrador" | "enviada" | "confirmada" | "cancelada";
+}
+
 interface BroadcastChangePayload {
   payload: {
     table: string;
-    record: Cotizacion | MensajeContactoRow | PropuestaRow | ContratoRow;
+    record: Cotizacion | MensajeContactoRow | PropuestaRow | ContratoRow | RfqRow | OrdenCompraRow;
   };
 }
 
@@ -116,6 +128,30 @@ export default function AdminRealtimeNotifier() {
               button: {
                 title: "Ver",
                 onClick: () => routerRef.current.push(`/admin/cotizaciones/${c.cotizacion_id}`),
+              },
+            });
+            routerRef.current.refresh();
+          } else if (table === "rfqs") {
+            const r = record as RfqRow;
+            if (r.estado !== "respondida") return;
+
+            sileo.info({
+              title: "Proveedor respondió una cotización",
+              button: {
+                title: "Ver",
+                onClick: () => routerRef.current.push(`/admin/proyectos/${r.proyecto_id}`),
+              },
+            });
+            routerRef.current.refresh();
+          } else if (table === "ordenes_compra") {
+            const oc = record as OrdenCompraRow;
+            if (oc.estado !== "confirmada" && oc.estado !== "cancelada") return;
+
+            sileo[oc.estado === "confirmada" ? "success" : "warning"]({
+              title: oc.estado === "confirmada" ? "Orden de compra confirmada" : "Orden de compra cancelada",
+              button: {
+                title: "Ver",
+                onClick: () => routerRef.current.push(`/admin/proyectos/${oc.proyecto_id}`),
               },
             });
             routerRef.current.refresh();

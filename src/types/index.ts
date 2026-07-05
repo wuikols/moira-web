@@ -149,6 +149,94 @@ export interface Oci {
   oci_items?: OciItem[];
 }
 
+export type ProveedorDocumentoTipo =
+  | "dpa"
+  | "resolucion_sanitaria"
+  | "autorizacion_sec"
+  | "otro";
+
+export interface ProveedorDocumento {
+  id: string;
+  proveedor_id: string;
+  tipo: ProveedorDocumentoTipo;
+  archivo_path: string;
+  fecha_emision?: string;
+  fecha_vencimiento?: string;
+  created_at: string;
+}
+
+export interface Proveedor {
+  id: string;
+  nombre: string;
+  rut?: string;
+  rubro?: string;
+  contacto_nombre?: string;
+  email?: string;
+  telefono?: string;
+  direccion?: string;
+  notas?: string;
+  activo: boolean;
+  created_at: string;
+  updated_at: string;
+  proveedor_documentos?: ProveedorDocumento[];
+}
+
+export type RfqEstado = "borrador" | "enviada" | "respondida" | "cerrada";
+
+export interface RfqItem {
+  id: string;
+  rfq_id: string;
+  oci_item_id: string;
+  descripcion: string;
+  cantidad: number;
+  precio_cotizado?: number;
+  orden: number;
+}
+
+export interface Rfq {
+  id: string;
+  proyecto_id: string;
+  proveedor_id: string;
+  estado: RfqEstado;
+  mensaje?: string;
+  enviada_en?: string;
+  respondida_en?: string;
+  notas_respuesta?: string;
+  created_at: string;
+  updated_at: string;
+  rfq_items?: RfqItem[];
+  proveedor?: Proveedor;
+}
+
+export type OrdenCompraEstado = "borrador" | "enviada" | "confirmada" | "cancelada";
+
+export interface OcItem {
+  id: string;
+  oc_id: string;
+  descripcion: string;
+  cantidad: number;
+  precio_unitario: number;
+  orden: number;
+}
+
+export interface OrdenCompra {
+  id: string;
+  proyecto_id: string;
+  proveedor_id: string;
+  rfq_id?: string;
+  token: string;
+  estado: OrdenCompraEstado;
+  monto_total: number;
+  cronograma_acceso?: string;
+  clausula_penalizacion?: string;
+  enviada_en?: string;
+  confirmada_en?: string;
+  created_at: string;
+  updated_at: string;
+  oc_items?: OcItem[];
+  proveedor?: Proveedor;
+}
+
 export interface Rol {
   id: string;
   nombre: string;
@@ -163,7 +251,8 @@ export type RecursoCrm =
   | "contratos"
   | "proyectos"
   | "proveedores"
-  | "ordenes"
+  | "rfqs"
+  | "ordenes_compra"
   | "facturacion"
   | "whatsapp"
   | "usuarios"

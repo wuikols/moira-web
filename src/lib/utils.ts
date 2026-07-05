@@ -89,3 +89,14 @@ export function formatRutCL(value: string): string {
   const cuerpoFormateado = cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   return `${cuerpoFormateado}-${dv}`;
 }
+
+export type EstadoVencimiento = "sin_fecha" | "vigente" | "por_vencer" | "vencido";
+
+/** Estado de vencimiento de un documento, para mostrar como badge. "Por vencer" = vence en 30 días o menos. */
+export function estadoVencimiento(fechaVencimiento?: string | null): EstadoVencimiento {
+  if (!fechaVencimiento) return "sin_fecha";
+  const dias = (new Date(fechaVencimiento).getTime() - Date.now()) / (1000 * 60 * 60 * 24);
+  if (dias < 0) return "vencido";
+  if (dias <= 30) return "por_vencer";
+  return "vigente";
+}

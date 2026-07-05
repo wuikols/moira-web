@@ -1,0 +1,138 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { sileo } from "sileo";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import type { Proveedor } from "@/types";
+
+export default function ProveedorForm({ proveedor }: { proveedor?: Proveedor }) {
+  const router = useRouter();
+  const esEdicion = !!proveedor;
+
+  const [nombre, setNombre] = useState(proveedor?.nombre ?? "");
+  const [rut, setRut] = useState(proveedor?.rut ?? "");
+  const [rubro, setRubro] = useState(proveedor?.rubro ?? "");
+  const [contactoNombre, setContactoNombre] = useState(proveedor?.contacto_nombre ?? "");
+  const [email, setEmail] = useState(proveedor?.email ?? "");
+  const [telefono, setTelefono] = useState(proveedor?.telefono ?? "");
+  const [direccion, setDireccion] = useState(proveedor?.direccion ?? "");
+  const [notas, setNotas] = useState(proveedor?.notas ?? "");
+  const [guardando, setGuardando] = useState(false);
+
+  async function handleGuardar() {
+    if (!nombre.trim()) {
+      sileo.error({ title: "El nombre es obligatorio" });
+      return;
+    }
+
+    setGuardando(true);
+    try {
+      const body = {
+        nombre,
+        rut: rut || undefined,
+        rubro: rubro || undefined,
+        contacto_nombre: contactoNombre || undefined,
+        email: email || undefined,
+        telefono: telefono || undefined,
+        direccion: direccion || undefined,
+        notas: notas || undefined,
+      };
+
+      const res = await fetch(
+        esEdicion ? `/api/admin/proveedores/${proveedor.id}` : "/api/admin/proveedores",
+        {
+          method: esEdicion ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }
+      );
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Error al guardar");
+
+      sileo.success({ title: esEdicion ? "Proveedor actualizado" : "Proveedor creado" });
+
+      if (esEdicion) {
+        router.refresh();
+      } else {
+        router.push(`/admin/proveedores/${data.id}`);
+      }
+    } catch (err) {
+      sileo.error({ title: err instanceof Error ? err.message : "No se pudo guardar" });
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <div className="bg-card rounded-xl border border-border p-5 flex flex-col gap-4">
+      <h2 className="font-semibold text-foreground">
+        {esEdicion ? "Editar proveedor" : "Nuevo proveedor"}
+      </h2>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="nombre">Nombre / razón social</Label>
+        <Input id="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="rut">RUT</Label>
+          <Input id="rut" value={rut} onChange={(e) => setRut(e.target.value)} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="rubro">Rubro</Label>
+          <Input
+            id="rubro"
+            placeholder="Ej: catering, sonido, decoración"
+            value={rubro}
+            onChange={(e) => setRubro(e.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="contacto">Persona de contacto</Label>
+          <Input
+            id="contacto"
+            value={contactoNombre}
+            onChange={(e) => setContactoNombre(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="telefono">Teléfono</Label>
+          <Input id="telefono" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="email">Email</Label>
+        <Input
+          id="email"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="direccion">Dirección</Label>
+        <Input id="direccion" value={direccion} onChange={(e) => setDireccion(e.target.value)} />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="notas">Notas</Label>
+        <Textarea id="notas" rows={3} value={notas} onChange={(e) => setNotas(e.target.value)} />
+      </div>
+
+      <Button onClick={handleGuardar} disabled={guardando} className="w-full">
+        {guardando ? "Guardando..." : esEdicion ? "Guardar cambios" : "Crear proveedor"}
+      </Button>
+    </div>
+  );
+}

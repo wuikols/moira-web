@@ -39,9 +39,18 @@ export default async function AdminProtectedLayout({
     p_accion: "read",
   });
 
+  const { data: puedeVerProveedores } = await supabase.rpc("has_permission", {
+    p_recurso: "proveedores",
+    p_accion: "read",
+  });
+
   return (
     <AdminShell
-      permisos={{ leads: !!puedeVerLeads, proyectos: !!puedeVerProyectos }}
+      permisos={{
+        leads: !!puedeVerLeads,
+        proyectos: !!puedeVerProyectos,
+        proveedores: !!puedeVerProveedores,
+      }}
       esAdmin={esAdmin}
       usuario={{
         nombre: perfil.nombre_completo,
