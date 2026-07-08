@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Resend } from "resend";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/crm/auth";
+import { buildBaseEmail } from "@/lib/email-templates";
 
 const responderSchema = z.object({
   respuesta: z.string().trim().min(1, "Escribe una respuesta"),
@@ -51,20 +52,24 @@ export async function POST(request: Request, { params }: Params) {
     const resend = new Resend(process.env.RESEND_API_KEY);
     const from = process.env.RESEND_FROM_EMAIL ?? "noreply@moirasproducciones.cl";
 
+    const htmlBody = await buildBaseEmail({
+      title: "Respuesta a tu mensaje — Moiras Producciones",
+      contentHtml: `
+        <p style="margin: 0 0 16px;">Hola <strong>${mensaje.nombre}</strong>,</p>
+        <p style="margin: 0 0 24px;">${parsed.data.respuesta.replace(/\n/g, "<br>")}</p>
+        <hr style="border:none;border-top:1px solid #E5E7EB;margin:24px 0">
+        <p style="color:#6B7280;font-size:13px;margin:0 0 8px;">Tu mensaje original:</p>
+        <div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; padding: 16px; border-radius: 4px;">
+          <p style="color:#6B7280;font-size:13px;font-style:italic;margin:0;">${mensaje.mensaje.replace(/\n/g, "<br>")}</p>
+        </div>
+      `,
+    });
+
     await resend.emails.send({
       from,
       to: mensaje.email,
       subject: "Respuesta a tu mensaje — Moiras Producciones",
-      html: `
-        <div style="font-family:sans-serif;max-width:600px;margin:0 auto">
-          <h1 style="color:#FF6A00">Moiras Producciones</h1>
-          <p>Hola <strong>${mensaje.nombre}</strong>,</p>
-          <p>${parsed.data.respuesta.replace(/\n/g, "<br>")}</p>
-          <hr style="border:none;border-top:1px solid #eee;margin:24px 0">
-          <p style="color:#888;font-size:13px">Tu mensaje original:</p>
-          <p style="color:#888;font-size:13px;font-style:italic">${mensaje.mensaje.replace(/\n/g, "<br>")}</p>
-        </div>
-      `,
+      html: htmlBody,
     });
   } catch (err) {
     console.error("Resend error:", err);

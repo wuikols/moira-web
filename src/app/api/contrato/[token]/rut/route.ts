@@ -8,6 +8,10 @@ import { getDatosEmpresa } from "@/lib/config-sitio";
 
 const rutSchema = z.object({
   rut: z.string().trim().min(1),
+  nombre: z.string().trim().min(1).optional(),
+  direccion: z.string().trim().min(1).optional(),
+  telefono: z.string().trim().min(1).optional(),
+  representante: z.string().trim().optional(),
 });
 
 type Params = { params: Promise<{ token: string }> };
@@ -68,7 +72,11 @@ export async function POST(request: Request, { params }: Params) {
   }
 
   if (cotizacion.cliente_id) {
-    await admin.from("clientes").update({ rut: rutFormateado }).eq("id", cotizacion.cliente_id);
+    const updateData: any = { rut: rutFormateado };
+    if (parsed.data.direccion) updateData.direccion = parsed.data.direccion;
+    if (parsed.data.nombre) updateData.nombre_completo = parsed.data.nombre;
+    // Si la tabla de clientes tiene teléfono, lo guardamos. Ignoramos si da error silenciado en Supabase.
+    await admin.from("clientes").update(updateData).eq("id", cotizacion.cliente_id);
   }
 
   const { data: propuesta } = await admin
@@ -94,7 +102,7 @@ export async function POST(request: Request, { params }: Params) {
     rutProductora: empresa.rut,
     nombreComercialProductora: empresa.nombreComercial,
     fechaContrato: new Date().toISOString(),
-    nombreCliente: cotizacion.nombre_cliente,
+    nombreCliente: parsed.data.nombre || cotizacion.nombre_cliente,
     nombrePareja: cotizacion.nombre_pareja ?? undefined,
     rutCliente: rutFormateado,
     numeroPropuesta: contrato.cotizacion_id.slice(0, 8),

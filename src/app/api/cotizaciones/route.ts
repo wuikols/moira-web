@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { Resend } from "resend";
 import { excedeLimiteEnvios } from "@/lib/rate-limit";
 import { verificarTurnstile } from "@/lib/turnstile";
+import { buildBaseEmail, getEmailDesignTokens } from "@/lib/email-templates";
 
 // Subir esta versión si cambia el texto de la cláusula de consentimiento
 // mostrada en el Paso 8 del cotizador (Ley 21.719).
@@ -162,14 +163,14 @@ export async function POST(request: Request) {
       from,
       to: equipo,
       subject: `Nueva cotización: ${data.tipo_evento} de ${data.nombre_cliente}`,
-      html: buildEmailEquipo(data, cotizacionId),
+      html: await buildEmailEquipo(data, cotizacionId),
     });
 
     await resend.emails.send({
       from,
       to: data.email,
-      subject: "Recibimos tu solicitud, Moiras Producciones",
-      html: buildEmailCliente(data),
+      subject: "Recibimos tu solicitud — Moiras Producciones",
+      html: await buildEmailCliente(data),
     });
   } catch (err) {
     console.error("Resend error:", err);
@@ -181,36 +182,49 @@ export async function POST(request: Request) {
   );
 }
 
-function buildEmailEquipo(data: Omit<z.infer<typeof cotizacionSchema>, "consentimiento_aceptado">, id: string) {
-  return `
-    <h2>Nueva cotización recibida</h2>
-    <p><strong>ID:</strong> ${id}</p>
-    <table cellpadding="6" style="border-collapse:collapse">
-      <tr><td><strong>Cliente</strong></td><td>${data.nombre_cliente}${data.nombre_pareja ? ` & ${data.nombre_pareja}` : ""}</td></tr>
-      <tr><td><strong>Email</strong></td><td>${data.email}</td></tr>
-      <tr><td><strong>Teléfono</strong></td><td>${data.telefono}</td></tr>
-      <tr><td><strong>Evento</strong></td><td>${data.tipo_evento}</td></tr>
-      <tr><td><strong>Fecha</strong></td><td>${data.fecha_evento}</td></tr>
-      <tr><td><strong>Lugar</strong></td><td>${data.lugar_evento}, ${data.region}</td></tr>
-      <tr><td><strong>Invitados</strong></td><td>${data.num_invitados}</td></tr>
-      <tr><td><strong>Servicios</strong></td><td>${data.servicios.join(", ")}</td></tr>
-      ${data.presupuesto_estimado ? `<tr><td><strong>Presupuesto</strong></td><td>${data.presupuesto_estimado}</td></tr>` : ""}
-      ${data.descripcion ? `<tr><td><strong>Descripción</strong></td><td>${data.descripcion}</td></tr>` : ""}
-      ${data.como_conocio ? `<tr><td><strong>Fuente</strong></td><td>${data.como_conocio}</td></tr>` : ""}
+async function buildEmailEquipo(data: Omit<z.infer<typeof cotizacionSchema>, "consentimiento_aceptado">, id: string) {
+  const { primaryColor } = await getEmailDesignTokens();
+  const contentHtml = `
+    <h2 style="color: ${primaryColor}; margin-top: 0; margin-bottom: 24px;">Nueva cotización recibida</h2>
+    <p style="margin: 0 0 16px;"><strong>ID del Lead:</strong> ${id}</p>
+    <table width="100%" cellpadding="8" cellspacing="0" style="border-collapse: collapse; margin-bottom: 24px;">
+      <tr><td style="border-bottom: 1px solid #E5E7EB; width: 30%;"><strong>Cliente</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.nombre_cliente}${data.nombre_pareja ? ` & ${data.nombre_pareja}` : ""}</td></tr>
+      <tr><td style="border-bottom: 1px solid #E5E7EB;"><strong>Email</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.email}</td></tr>
+      <tr><td style="border-bottom: 1px solid #E5E7EB;"><strong>Teléfono</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.telefono}</td></tr>
+      <tr><td style="border-bottom: 1px solid #E5E7EB;"><strong>Evento</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.tipo_evento}</td></tr>
+      <tr><td style="border-bottom: 1px solid #E5E7EB;"><strong>Fecha</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.fecha_evento}</td></tr>
+      <tr><td style="border-bottom: 1px solid #E5E7EB;"><strong>Lugar</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.lugar_evento}, ${data.region}</td></tr>
+      <tr><td style="border-bottom: 1px solid #E5E7EB;"><strong>Invitados</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.num_invitados}</td></tr>
+      <tr><td style="border-bottom: 1px solid #E5E7EB;"><strong>Servicios</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.servicios.join(", ")}</td></tr>
+      ${data.presupuesto_estimado ? `<tr><td style="border-bottom: 1px solid #E5E7EB;"><strong>Presupuesto</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.presupuesto_estimado}</td></tr>` : ""}
+      ${data.descripcion ? `<tr><td style="border-bottom: 1px solid #E5E7EB;"><strong>Descripción</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.descripcion}</td></tr>` : ""}
+      ${data.como_conocio ? `<tr><td style="border-bottom: 1px solid #E5E7EB;"><strong>Fuente</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.como_conocio}</td></tr>` : ""}
     </table>
+    <p style="color:#6B7280; font-size:12px; margin: 0;">Revisa este lead en la sección de Cotizaciones del panel.</p>
   `;
+
+  return buildBaseEmail({
+    title: `Nueva cotización: ${data.tipo_evento}`,
+    contentHtml,
+  });
 }
 
-function buildEmailCliente(data: Omit<z.infer<typeof cotizacionSchema>, "consentimiento_aceptado">) {
-  return `
-    <div style="font-family:sans-serif;max-width:600px;margin:0 auto">
-      <h1 style="color:#DB2777">Moiras Producciones</h1>
-      <p>Hola <strong>${data.nombre_cliente}</strong>,</p>
-      <p>Hemos recibido tu solicitud de cotización para tu <strong>${data.tipo_evento}</strong> el <strong>${data.fecha_evento}</strong> en ${data.lugar_evento}.</p>
-      <p>Nuestro equipo la revisará y te enviará una propuesta personalizada en <strong>menos de 24 horas</strong>.</p>
-      <p>Si tienes alguna pregunta urgente, escríbenos por WhatsApp.</p>
-      <br>
-      <p>Con cariño,<br><strong>Equipo Moiras Producciones</strong></p>
+async function buildEmailCliente(data: Omit<z.infer<typeof cotizacionSchema>, "consentimiento_aceptado">) {
+  const { primaryColor } = await getEmailDesignTokens();
+  const contentHtml = `
+    <h1 style="color: ${primaryColor}; margin-top: 0; margin-bottom: 24px; font-size: 24px;">¡Hemos recibido tu solicitud!</h1>
+    <p style="margin: 0 0 16px;">Hola <strong>${data.nombre_cliente}</strong>,</p>
+    <p style="margin: 0 0 16px;">Gracias por cotizar con nosotros. Hemos recibido tu solicitud para tu <strong>${data.tipo_evento}</strong> el día <strong>${data.fecha_evento}</strong> en ${data.lugar_evento}.</p>
+    <div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 4px; padding: 16px; margin-bottom: 24px;">
+      <p style="margin: 0;">Nuestro equipo ya está revisando los detalles y te enviaremos una propuesta formal y personalizada <strong>dentro de las próximas 24 horas</strong>.</p>
     </div>
+    <p style="margin: 0 0 24px;">Si tienes alguna pregunta urgente o necesitas agregar más información, puedes responder directamente a este correo o contactarnos por nuestro canal oficial de WhatsApp.</p>
+    <p style="margin: 0;">Con cariño,<br><strong>Equipo Moiras Producciones</strong></p>
   `;
+
+  return buildBaseEmail({
+    title: "Recibimos tu solicitud — Moiras Producciones",
+    preheader: "Tu cotización ya está en nuestras manos.",
+    contentHtml,
+  });
 }

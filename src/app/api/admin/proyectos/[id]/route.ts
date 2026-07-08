@@ -45,5 +45,31 @@ export async function PATCH(request: Request, { params }: Params) {
     return NextResponse.json({ error: "No se pudo guardar" }, { status: 500 });
   }
 
+  // Sincronización Google Calendar
+  try {
+    const { syncProyectoToGoogleCalendar, deleteProyectoFromGoogleCalendar } = await import("@/lib/google-calendar");
+    if (parsed.data.estado === "cancelado") {
+      await deleteProyectoFromGoogleCalendar(id);
+    } else {
+      const { data: proyecto } = await admin
+        .from("proyectos")
+        .select("id, nombre, fecha_evento, lugar_evento, tipo_evento")
+        .eq("id", id)
+        .single();
+      
+      if (proyecto && proyecto.fecha_evento) {
+        await syncProyectoToGoogleCalendar({
+          id: proyecto.id,
+          nombre: proyecto.nombre,
+          fecha_evento: proyecto.fecha_evento,
+          lugar_evento: proyecto.lugar_evento ?? "",
+          tipo_evento: proyecto.tipo_evento,
+        });
+      }
+    }
+  } catch (err) {
+    console.error("Error al sincronizar Google Calendar en PATCH proyecto:", err);
+  }
+
   return NextResponse.json({ success: true });
 }

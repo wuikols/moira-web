@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/server";
-import { excedeLimiteEnvios } from "@/lib/rate-limit";
 import { verificarTurnstile } from "@/lib/turnstile";
+import { excedeLimiteEnvios } from "@/lib/rate-limit";
+import { buildBaseEmail, getEmailDesignTokens } from "@/lib/email-templates";
 
 const TELEFONO_CL_REGEX = /^\+56 \d{1,2} \d{4} \d{4}$/;
 
@@ -116,19 +117,29 @@ export async function POST(request: Request) {
     const from = process.env.RESEND_FROM_EMAIL ?? "noreply@moirasproducciones.cl";
     const equipo = process.env.EMAIL_EQUIPO ?? "ventas@moirasproducciones.cl";
 
+    const { primaryColor } = await getEmailDesignTokens();
+    const htmlBody = await buildBaseEmail({
+      title: `Nuevo mensaje de ${nombre}`,
+      contentHtml: `
+        <h2 style="color: ${primaryColor}; margin-top: 0; margin-bottom: 24px;">Nuevo mensaje de contacto</h2>
+        <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 24px;">
+          <tr><td style="padding: 8px 0; border-bottom: 1px solid #E5E7EB;"><strong>Nombre:</strong> ${nombre}</td></tr>
+          <tr><td style="padding: 8px 0; border-bottom: 1px solid #E5E7EB;"><strong>Email:</strong> ${email}</td></tr>
+          ${telefono ? `<tr><td style="padding: 8px 0; border-bottom: 1px solid #E5E7EB;"><strong>Teléfono:</strong> ${telefono}</td></tr>` : ""}
+        </table>
+        <p style="margin: 0 0 8px; font-weight: 600;">Mensaje:</p>
+        <div style="background-color: #F9FAFB; padding: 16px; border-radius: 8px; border: 1px solid #E5E7EB;">
+          <p style="margin: 0; font-style: italic;">${mensaje.replace(/\n/g, "<br>")}</p>
+        </div>
+        <p style="color:#6B7280; font-size:12px; margin-top: 24px;">Responde a este cliente desde el panel de administración para que el historial de comunicación quede registrado en el CRM.</p>
+      `,
+    });
+
     await resend.emails.send({
       from,
       to: equipo,
       subject: `Mensaje de contacto de ${nombre}`,
-      html: `
-        <h2>Nuevo mensaje de contacto</h2>
-        <p><strong>Nombre:</strong> ${nombre}</p>
-        <p><strong>Email:</strong> ${email}</p>
-        ${telefono ? `<p><strong>Teléfono:</strong> ${telefono}</p>` : ""}
-        <p><strong>Mensaje:</strong></p>
-        <p>${mensaje.replace(/\n/g, "<br>")}</p>
-        <p style="color:#888;font-size:12px">Responde desde el panel de administración para que la respuesta quede registrada en el CRM.</p>
-      `,
+      html: htmlBody,
       replyTo: email,
     });
   } catch (err) {

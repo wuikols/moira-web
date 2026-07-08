@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/crm/auth";
+import { buildBaseEmail, buildEmailButton, getEmailDesignTokens } from "@/lib/email-templates";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.moirasproducciones.cl";
 
@@ -114,21 +115,22 @@ export async function POST(request: Request) {
       const resend = new Resend(process.env.RESEND_API_KEY);
       const from = process.env.RESEND_FROM_EMAIL ?? "noreply@moirasproducciones.cl";
 
+      const { primaryColor, textColor } = await getEmailDesignTokens();
+      const htmlBody = await buildBaseEmail({
+        title: "Orden de compra — Moiras Producciones",
+        contentHtml: `
+          <p style="margin: 0 0 16px;">Hola <strong>${proveedor.nombre}</strong>,</p>
+          <p style="margin: 0 0 24px;">Te enviamos la orden de compra confirmada para el servicio acordado. Puedes descargar el documento formal en PDF desde el siguiente enlace:</p>
+          ${buildEmailButton("Ver orden de compra (PDF)", pdfLink, primaryColor, textColor)}
+          <p style="margin: 24px 0 0;">Saludos,<br><strong>Equipo Moiras Producciones</strong></p>
+        `,
+      });
+
       await resend.emails.send({
         from,
         to: proveedor.email,
         subject: "Orden de compra — Moiras Producciones",
-        html: `
-          <div style="font-family:sans-serif;max-width:600px;margin:0 auto">
-            <h1 style="color:#DB2777">Moiras Producciones</h1>
-            <p>Hola ${proveedor.nombre},</p>
-            <p>Te enviamos la orden de compra para el servicio acordado.</p>
-            <p style="text-align:center;margin:32px 0">
-              <a href="${pdfLink}" style="background:#DB2777;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600">Ver orden de compra (PDF)</a>
-            </p>
-            <br><p>Saludos,<br><strong>Equipo Moiras Producciones</strong></p>
-          </div>
-        `,
+        html: htmlBody,
       });
     } catch (err) {
       console.error("Error enviando correo de orden de compra:", err);

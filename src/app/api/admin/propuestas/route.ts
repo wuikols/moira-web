@@ -4,6 +4,7 @@ import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/crm/auth";
 import { formatCLP } from "@/lib/utils";
+import { buildBaseEmail, buildEmailButton, getEmailDesignTokens } from "@/lib/email-templates";
 
 const VIGENCIA_DIAS = 15;
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.moirasproducciones.cl";
@@ -120,17 +121,19 @@ export async function POST(request: Request) {
     const from = process.env.RESEND_FROM_EMAIL ?? "noreply@moirasproducciones.cl";
     const link = `${SITE_URL}/propuesta/${propuesta.token}`;
 
+    const htmlBody = await buildEmailPropuesta({
+      nombreCliente: cotizacion.nombre_cliente,
+      nombrePareja: cotizacion.nombre_pareja,
+      montoTotal,
+      mensajeCliente: mensaje_cliente,
+      link,
+    });
+
     await resend.emails.send({
       from,
       to: cotizacion.email,
       subject: `Tu propuesta para tu ${cotizacion.tipo_evento} — Moiras Producciones`,
-      html: buildEmailPropuesta({
-        nombreCliente: cotizacion.nombre_cliente,
-        nombrePareja: cotizacion.nombre_pareja,
-        montoTotal,
-        mensajeCliente: mensaje_cliente,
-        link,
-      }),
+      html: htmlBody,
     });
   } catch (err) {
     console.error("Resend error:", err);
@@ -139,7 +142,7 @@ export async function POST(request: Request) {
   return NextResponse.json({ success: true, id: propuesta.id, token: propuesta.token });
 }
 
-function buildEmailPropuesta({
+async function buildEmailPropuesta({
   nombreCliente,
   nombrePareja,
   montoTotal,
@@ -152,19 +155,22 @@ function buildEmailPropuesta({
   mensajeCliente?: string;
   link: string;
 }) {
-  return `
-    <div style="font-family:sans-serif;max-width:600px;margin:0 auto">
-      <h1 style="color:#DB2777">Moiras Producciones</h1>
-      <p>Hola <strong>${nombreCliente}${nombrePareja ? ` & ${nombrePareja}` : ""}</strong>,</p>
-      <p>Ya tenemos lista tu propuesta. El total es <strong>${formatCLP(montoTotal)}</strong>.</p>
-      ${mensajeCliente ? `<p style="background:#FDF2F8;padding:12px 16px;border-radius:8px">${mensajeCliente.replace(/\n/g, "<br>")}</p>` : ""}
-      <p>Revisa el detalle completo y apruébala o recházala desde este link:</p>
-      <p style="text-align:center;margin:32px 0">
-        <a href="${link}" style="background:#DB2777;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:bold">Ver propuesta</a>
-      </p>
-      <p style="color:#888;font-size:13px">Esta propuesta tiene una vigencia de ${VIGENCIA_DIAS} días desde su envío.</p>
-      <br>
-      <p>Con cariño,<br><strong>Equipo Moiras Producciones</strong></p>
-    </div>
+  const { primaryColor, textColor } = await getEmailDesignTokens();
+  
+  const contentHtml = `
+    <h1 style="color: ${primaryColor}; margin-top: 0; margin-bottom: 24px; font-size: 24px;">¡Ya tenemos tu propuesta!</h1>
+    <p style="margin: 0 0 16px;">Hola <strong>${nombreCliente}${nombrePareja ? ` & ${nombrePareja}` : ""}</strong>,</p>
+    <p style="margin: 0 0 24px;">Hemos preparado con mucho cariño el detalle de tu propuesta. El total estimado es de <strong>${formatCLP(montoTotal)}</strong>.</p>
+    ${mensajeCliente ? `<div style="background-color: #FDF2F8; border-left: 4px solid ${primaryColor}; padding: 16px; border-radius: 4px; margin-bottom: 24px;"><p style="margin: 0; font-style: italic;">${mensajeCliente.replace(/\n/g, "<br>")}</p></div>` : ""}
+    <p style="margin: 0 0 16px;">Puedes revisar el detalle completo, incluyendo todos los servicios, y aprobarla o rechazarla directamente desde el siguiente enlace:</p>
+    ${buildEmailButton("Ver propuesta completa", link, primaryColor, textColor)}
+    <p style="margin: 0 0 24px; color: #6B7280; font-size: 14px;">Esta propuesta tiene una vigencia de ${VIGENCIA_DIAS} días desde su envío.</p>
+    <p style="margin: 0;">Con cariño,<br><strong>Equipo Moiras Producciones</strong></p>
   `;
+
+  return buildBaseEmail({
+    title: "Tu propuesta — Moiras Producciones",
+    preheader: "Revisa el detalle y presupuesto para tu evento.",
+    contentHtml,
+  });
 }

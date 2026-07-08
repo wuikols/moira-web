@@ -20,7 +20,7 @@ export async function GET(_request: Request, { params }: Params) {
   const { data: contrato, error } = await supabase
     .from("contratos")
     .select(
-      "*, contrato_hitos(*), cotizaciones(nombre_cliente, nombre_pareja, tipo_evento, fecha_evento, lugar_evento, cliente_id)"
+      "*, contrato_hitos(*), cotizaciones(nombre_cliente, nombre_pareja, email, tipo_evento, fecha_evento, lugar_evento, cliente_id)"
     )
     .eq("id", id)
     .single();
@@ -34,6 +34,7 @@ export async function GET(_request: Request, { params }: Params) {
     cotizaciones: {
       nombre_cliente: string;
       nombre_pareja?: string;
+      email?: string;
       tipo_evento: string;
       fecha_evento: string;
       lugar_evento: string;

@@ -4,6 +4,7 @@ import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/crm/auth";
 import { getDatosEmpresa } from "@/lib/config-sitio";
+import { buildBaseEmail, buildEmailButton, getEmailDesignTokens } from "@/lib/email-templates";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.moirasproducciones.cl";
 
@@ -145,16 +146,18 @@ export async function POST(request: Request) {
     const from = process.env.RESEND_FROM_EMAIL ?? "noreply@moirasproducciones.cl";
     const link = `${SITE_URL}/contrato/${contrato.token}`;
 
+    const htmlBody = await buildEmailContrato({
+      nombreCliente: cotizacion.nombre_cliente,
+      nombrePareja: cotizacion.nombre_pareja,
+      mensajeCliente: mensaje_cliente,
+      link,
+    });
+
     await resend.emails.send({
       from,
       to: cotizacion.email,
       subject: `Tu contrato para tu ${cotizacion.tipo_evento} — Moiras Producciones`,
-      html: buildEmailContrato({
-        nombreCliente: cotizacion.nombre_cliente,
-        nombrePareja: cotizacion.nombre_pareja,
-        mensajeCliente: mensaje_cliente,
-        link,
-      }),
+      html: htmlBody,
     });
   } catch (err) {
     console.error("Resend error:", err);
@@ -163,7 +166,7 @@ export async function POST(request: Request) {
   return NextResponse.json({ success: true, id: contrato.id, token: contrato.token });
 }
 
-function buildEmailContrato({
+async function buildEmailContrato({
   nombreCliente,
   nombrePareja,
   mensajeCliente,
@@ -174,18 +177,21 @@ function buildEmailContrato({
   mensajeCliente?: string;
   link: string;
 }) {
-  return `
-    <div style="font-family:sans-serif;max-width:600px;margin:0 auto">
-      <h1 style="color:#DB2777">Moiras Producciones</h1>
-      <p>Hola <strong>${nombreCliente}${nombrePareja ? ` & ${nombrePareja}` : ""}</strong>,</p>
-      <p>Ya está listo tu contrato de servicios. Puedes revisarlo y firmarlo electrónicamente desde este link.</p>
-      ${mensajeCliente ? `<p style="background:#FDF2F8;padding:12px 16px;border-radius:8px">${mensajeCliente.replace(/\n/g, "<br>")}</p>` : ""}
-      <p style="text-align:center;margin:32px 0">
-        <a href="${link}" style="background:#DB2777;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:bold">Ver y firmar contrato</a>
-      </p>
-      <p style="color:#888;font-size:13px">Para firmar, te vamos a pedir tu RUT y un código de verificación que llegará a este mismo correo.</p>
-      <br>
-      <p>Con cariño,<br><strong>Equipo Moiras Producciones</strong></p>
-    </div>
+  const { primaryColor, textColor } = await getEmailDesignTokens();
+
+  const contentHtml = `
+    <h1 style="color: ${primaryColor}; margin-top: 0; margin-bottom: 24px; font-size: 24px;">¡Tu contrato está listo!</h1>
+    <p style="margin: 0 0 16px;">Hola <strong>${nombreCliente}${nombrePareja ? ` & ${nombrePareja}` : ""}</strong>,</p>
+    <p style="margin: 0 0 24px;">Ya hemos generado tu contrato de servicios. Puedes revisarlo con calma y firmarlo electrónicamente de manera 100% segura desde el siguiente enlace.</p>
+    ${mensajeCliente ? `<div style="background-color: #FDF2F8; border-left: 4px solid ${primaryColor}; padding: 16px; border-radius: 4px; margin-bottom: 24px;"><p style="margin: 0; font-style: italic;">${mensajeCliente.replace(/\n/g, "<br>")}</p></div>` : ""}
+    ${buildEmailButton("Ver y firmar contrato", link, primaryColor, textColor)}
+    <p style="margin: 0 0 24px; color: #6B7280; font-size: 14px;">Para firmar, te pediremos tu RUT y un código de verificación que llegará a este mismo correo electrónico para validar tu identidad.</p>
+    <p style="margin: 0;">Con cariño,<br><strong>Equipo Moiras Producciones</strong></p>
   `;
+
+  return buildBaseEmail({
+    title: "Tu contrato de servicios — Moiras Producciones",
+    preheader: "Revisa y firma tu contrato electrónicamente.",
+    contentHtml,
+  });
 }

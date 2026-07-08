@@ -3,6 +3,7 @@ import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/server";
 import { excedeLimiteEnvios } from "@/lib/rate-limit";
 import { generarCodigoOtp, hashCodigoOtp, OTP_EXPIRA_MINUTOS } from "@/lib/contratos/otp";
+import { buildBaseEmail, getEmailDesignTokens } from "@/lib/email-templates";
 
 type Params = { params: Promise<{ token: string }> };
 
@@ -77,21 +78,25 @@ export async function POST(request: Request, { params }: Params) {
     const resend = new Resend(process.env.RESEND_API_KEY);
     const from = process.env.RESEND_FROM_EMAIL ?? "noreply@moirasproducciones.cl";
 
+    const { primaryColor } = await getEmailDesignTokens();
+    const htmlBody = await buildBaseEmail({
+      title: "Tu código para firmar el contrato — Moiras Producciones",
+      contentHtml: `
+        <h1 style="color: ${primaryColor}; margin-top: 0; margin-bottom: 24px; font-size: 24px;">Código de verificación</h1>
+        <p style="margin: 0 0 16px;">Hola <strong>${cotizacion.nombre_cliente}</strong>,</p>
+        <p style="margin: 0 0 24px;">Tu código de un solo uso para firmar electrónicamente tu contrato es:</p>
+        <div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 8px; padding: 24px; text-align: center; margin-bottom: 24px;">
+          <span style="font-size:36px; font-weight:bold; letter-spacing:12px; color: ${primaryColor};">${codigo}</span>
+        </div>
+        <p style="color:#6B7280; font-size:14px; margin: 0;">Este código vence en ${OTP_EXPIRA_MINUTOS} minutos. Si no fuiste tú quien lo solicitó, puedes ignorar este correo de forma segura.</p>
+      `,
+    });
+
     await resend.emails.send({
       from,
       to: cotizacion.email,
       subject: "Tu código para firmar el contrato — Moiras Producciones",
-      html: `
-        <div style="font-family:sans-serif;max-width:600px;margin:0 auto">
-          <h1 style="color:#DB2777">Moiras Producciones</h1>
-          <p>Hola <strong>${cotizacion.nombre_cliente}</strong>,</p>
-          <p>Tu código para firmar el contrato es:</p>
-          <p style="text-align:center;margin:24px 0">
-            <span style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#DB2777">${codigo}</span>
-          </p>
-          <p style="color:#888;font-size:13px">Este código vence en ${OTP_EXPIRA_MINUTOS} minutos. Si no fuiste tú quien lo solicitó, ignora este correo.</p>
-        </div>
-      `,
+      html: htmlBody,
     });
   } catch (err) {
     console.error("Resend error:", err);

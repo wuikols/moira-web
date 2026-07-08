@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/crm/auth";
+import { buildBaseEmail } from "@/lib/email-templates";
 
 const rfqSchema = z.object({
   proyecto_id: z.string().uuid(),
@@ -114,22 +115,26 @@ export async function POST(request: Request) {
         .map((item) => `<li>${item.descripcion} — cantidad: ${item.cantidad}</li>`)
         .join("");
 
+      const htmlBody = await buildBaseEmail({
+        title: `Solicitud de cotización — ${proyecto.nombre}`,
+        contentHtml: `
+          <p style="margin: 0 0 16px;">Hola <strong>${proveedor.nombre}</strong>,</p>
+          <p style="margin: 0 0 16px;">Nos gustaría solicitar una cotización para el evento <strong>${proyecto.tipo_evento}</strong>, que se realizará el día <strong>${proyecto.fecha_evento}</strong>.</p>
+          <p style="margin: 0 0 8px; font-weight: 600;">Ítems a cotizar:</p>
+          <ul style="margin: 0 0 24px; padding-left: 20px;">
+            ${itemsHtml}
+          </ul>
+          ${parsed.data.mensaje ? `<div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 4px; padding: 16px; margin-bottom: 24px;"><p style="margin: 0; font-style: italic;">${parsed.data.mensaje}</p></div>` : ""}
+          <p style="margin: 0 0 24px;">Quedamos atentos a tu pronta respuesta con precios y disponibilidad.</p>
+          <p style="margin: 0;">Saludos,<br><strong>Equipo Moiras Producciones</strong></p>
+        `,
+      });
+
       await resend.emails.send({
         from,
         to: proveedor.email,
         subject: `Solicitud de cotización — ${proyecto.nombre}`,
-        html: `
-          <div style="font-family:sans-serif;max-width:600px;margin:0 auto">
-            <h1 style="color:#DB2777">Moiras Producciones</h1>
-            <p>Hola ${proveedor.nombre},</p>
-            <p>Nos gustaría solicitar una cotización para el siguiente evento: <strong>${proyecto.tipo_evento}</strong>, el día <strong>${proyecto.fecha_evento}</strong>.</p>
-            <p>Ítems a cotizar:</p>
-            <ul>${itemsHtml}</ul>
-            ${parsed.data.mensaje ? `<p style="background:#FDF2F8;padding:12px;border-radius:8px">${parsed.data.mensaje}</p>` : ""}
-            <p>Quedamos atentos a tu respuesta con precios y disponibilidad.</p>
-            <br><p>Saludos,<br><strong>Equipo Moiras Producciones</strong></p>
-          </div>
-        `,
+        html: htmlBody,
       });
     } catch (err) {
       console.error("Error enviando correo de RFQ:", err);
