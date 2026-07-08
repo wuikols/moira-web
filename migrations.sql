@@ -264,3 +264,38 @@ INSERT INTO rol_permisos (rol_id, recurso, accion)
 SELECT r.id, 'personal', 'read'
 FROM roles r
 WHERE r.nombre = 'Finanzas';
+
+-- ---------------------------------------------
+-- Etapa D8a — Roles y permisos (endurecer RLS + preparar leads:delete)
+-- ---------------------------------------------
+
+-- Endurecer RLS de roles y rol_permisos: solo es_admin puede escribir,
+-- no cualquiera con 'usuarios:edit' (cierra una brecha real: esas policies
+-- ya existían desde antes de esta etapa con ese criterio más permisivo).
+CREATE OR REPLACE FUNCTION es_admin_actual()
+RETURNS boolean
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path = public
+AS $$
+  select coalesce(
+    (select r.es_admin
+     from usuarios_crm u join roles r on r.id = u.rol_id
+     where u.id = auth.uid() and u.activo = true),
+    false
+  );
+$$;
+
+DROP POLICY "roles write" ON roles;
+CREATE POLICY "roles write" ON roles FOR ALL
+  TO authenticated USING (es_admin_actual()) WITH CHECK (es_admin_actual());
+
+DROP POLICY "rol_permisos write" ON rol_permisos;
+CREATE POLICY "rol_permisos write" ON rol_permisos FOR ALL
+  TO authenticated USING (es_admin_actual()) WITH CHECK (es_admin_actual());
+
+-- Deja preparado (sin efecto hasta que exista UI) el permiso de eliminar
+-- cotizaciones para Ventas, para cuando se construya D8b.
+INSERT INTO rol_permisos (rol_id, recurso, accion)
+SELECT id, 'leads', 'delete' FROM roles WHERE nombre = 'Ventas'
+ON CONFLICT (rol_id, recurso, accion) DO NOTHING;

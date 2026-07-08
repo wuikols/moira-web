@@ -232,7 +232,7 @@ Acordado el 2026-07-05: revisión UI/UX + rediseño SaaS del panel (inspirado en
 **Pendiente de tu parte:**
 - Cargar a tu equipo de freelancers reales (hoy está vacío).
 
-## Etapa D8 — Roles y permisos granulares + gestión completa de cotizaciones — 🔜 EN COLA (diseño acordado 2026-07-08, sin construir)
+## Etapa D8 — Roles y permisos granulares + gestión completa de cotizaciones — 🟡 EN CURSO (D8a completa, D8b en cola)
 
 **Origen:** hoy los roles (Administrador, Ventas, Producción, Finanzas) y sus permisos solo se pueden crear o editar por SQL directo — no existe ninguna pantalla para que el administrador lo haga solo. Tampoco existe forma de editar una cotización completa, eliminarla, o crearla manualmente desde el panel. Diseño cerrado con `/grill-me` antes de poner esto en cola, para no construir algo a medias.
 
@@ -252,7 +252,19 @@ Acordado el 2026-07-05: revisión UI/UX + rediseño SaaS del panel (inspirado en
 
 **Pantalla nueva prevista:** Ajustes → "Roles y permisos" — lista de roles + botón "Crear rol", y al entrar a un rol, una matriz de todos los módulos/sub-secciones con interruptores Ver/Crear/Editar/Eliminar.
 
-**Antes de construir esta etapa:** usar el agente/skill de arquitectura (Software Architect o Plan) para diseñar la implementación técnica en detalle — modelo de datos exacto para sub-recursos, cómo se conecta con `has_permission()` y el sidebar dinámico, y las rutas nuevas de cotizaciones (editar completo, eliminar con las reglas de la decisión #7, crear manual) — antes de tocar código.
+### D8a — Roles y permisos (pantalla de administración) — ✅ COMPLETA (2026-07-08)
+
+Se construyó la pantalla nueva en Ajustes → "Roles y permisos": tabla de roles con cantidad de usuarios asignados, crear rol, editar nombre/descripción, eliminar (bloqueado si tiene usuarios asignados o si es el rol Administrador), y una matriz de permisos por rol (módulo × Ver/Crear/Editar/Eliminar) agrupada visualmente por área. El rol Administrador se muestra de solo lectura, sin opción de editar ni eliminar.
+
+Un hallazgo real de seguridad se encontró y se corrigió durante el diseño técnico (revisado con el agente de arquitectura antes de construir, como pedía este mismo documento): la base de datos ya tenía reglas de seguridad (RLS) en las tablas de roles y permisos, pero eran más permisivas de lo acordado — cualquier rol con el permiso "usuarios: editar" podía escribir directamente ahí, saltándose la pantalla nueva y potencialmente auto-otorgarse más acceso. Se corrigió para que solo el rol Administrador pueda modificar roles y permisos, tanto desde la pantalla como directamente contra la base de datos.
+
+Todo cambio de rol o de permisos queda registrado en el historial de actividades (quién y cuándo), como pedía la decisión #9.
+
+**Probado de punta a punta en el navegador (local):** se creó un rol de prueba, se le activaron y desactivaron permisos (confirmado en la base de datos que coincidía exactamente), se verificó que el rol Administrador aparece protegido, y se eliminó el rol de prueba — todo funcionando. El dato de prueba ya se limpió de la base de datos real.
+
+### D8b — Cotizaciones: editar completo, eliminar, crear manual — 🔜 EN COLA (sin construir)
+
+**Antes de construir esta etapa:** usar el agente/skill de arquitectura (Software Architect o Plan) para diseñar la implementación técnica en detalle — las rutas nuevas de cotizaciones (editar completo, eliminar con las reglas de la decisión #7, crear manual) y cómo se conectan con los permisos ya construidos en D8a — antes de tocar código. Un detalle a confirmar contigo cuando se retome: casi ninguna cotización que llegó por el cotizador web va a poder eliminarse de verdad (solo marcarse "perdida"), porque cada una tiene registrado el consentimiento legal del cliente y ese registro no se puede borrar — solo las cotizaciones creadas manualmente (sin ese consentimiento web) podrán eliminarse de verdad si nunca avanzaron.
 
 ---
 
@@ -271,6 +283,7 @@ Acordado el 2026-07-05: revisión UI/UX + rediseño SaaS del panel (inspirado en
 - **2026-07-04** — Notificaciones en tiempo real en el panel admin: cuando llega una cotización o un mensaje de contacto nuevo, a cualquiera con permiso de ver leads que tenga el panel abierto le aparece una notificación tipo WhatsApp Web (con botón "Ver" directo al registro) y la lista se actualiza sola, sin recargar la página. Técnicamente corregimos la política de seguridad del sitio (CSP) para permitir la conexión en tiempo real, y usamos el mecanismo de "Broadcast" de Supabase en vez de "Postgres Changes" (que en las pruebas no entregaba los eventos de forma confiable).
 - **2026-07-04** — Contador de visitantes en el Dashboard del admin: muestra cuántas personas están navegando el sitio ahora mismo (en vivo), cuántas visitaron hoy, y qué porcentaje de esas visitas terminó en una cotización o mensaje ("conversión hoy"). Se guarda solo un identificador aleatorio por sesión de navegador, sin IP ni ningún otro dato personal — pensado para cumplir con la ley de protección de datos sin complicaciones. El contador no es visible en el sitio público, solo en el panel admin.
 - **2026-07-04** — Auditoría de SEO y primeras correcciones: (1) se corrigió que el mapa del sitio (`sitemap.xml`) y `robots.txt` apuntaban al dominio temporal de pruebas en Vercel en vez de `www.moirasproducciones.cl` — una variable de entorno mal configurada que podía confundir a Google sobre cuál es el sitio "oficial"; (2) se agregaron datos estructurados (Schema.org) para que Google entienda que el sitio es una empresa de organización de eventos, con contacto y redes sociales; (3) se agregó una imagen para cuando el sitio se comparte en WhatsApp/redes; (4) las preguntas frecuentes de las 10 páginas de servicio, que antes eran idénticas copiadas y pegadas (Google penaliza el contenido duplicado), ahora son específicas a cada servicio. **Pendiente para más adelante:** un blog con contenido que la gente busca antes de decidir contratar (ej. "cuánto cuesta un matrimonio en Chile"), páginas por región además de Santiago, y verificar la ficha de Google Business Profile.
+- **2026-07-08** — Etapa D8a completa: pantalla nueva "Roles y permisos" en Ajustes (crear/editar/eliminar roles, matriz de permisos por módulo). Se corrigió un hallazgo real de seguridad encontrado durante el diseño técnico: las reglas de la base de datos para las tablas de roles y permisos eran más permisivas de lo acordado, y se endurecieron para que solo el rol Administrador pueda modificarlas. Probado de punta a punta en el navegador con datos de prueba, ya limpiados. Queda en cola la Etapa D8b (edición completa, eliminación y creación manual de cotizaciones), documentada arriba con el detalle de qué falta.
 
 ## Bitácora
 

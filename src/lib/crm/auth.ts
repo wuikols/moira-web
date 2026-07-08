@@ -36,6 +36,38 @@ export async function requirePermission(
   return { ok: true, userId: user.id };
 }
 
+/**
+ * Chequeo de administrador puro (es_admin=true), sin pasar por has_permission()
+ * ni rol_permisos. Usado exclusivamente para la pantalla de Roles y Permisos:
+ * si esa pantalla se protegiera con un permiso de rol_permisos como cualquier
+ * otro recurso, un rol con ese permiso podría auto-otorgarse más permisos
+ * editando su propia matriz — por eso queda fuera del sistema normal.
+ */
+export async function requireAdmin(): Promise<PermissionCheck> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, status: 401 };
+  }
+
+  const { data: perfil } = await supabase
+    .from("usuarios_crm")
+    .select("rol:roles(es_admin)")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const esAdmin = !!(perfil?.rol as { es_admin?: boolean } | null)?.es_admin;
+
+  if (!esAdmin) {
+    return { ok: false, status: 403 };
+  }
+
+  return { ok: true, userId: user.id };
+}
+
 export function generarPasswordTemporal(): string {
   const alfabeto =
     "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";

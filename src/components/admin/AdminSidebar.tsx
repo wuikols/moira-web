@@ -23,6 +23,7 @@ import {
   Package,
   GalleryHorizontal,
   Users2,
+  ShieldCheck,
 } from "lucide-react";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
@@ -52,6 +53,7 @@ const NAV_AJUSTES = [
   { href: "/admin/portafolio", label: "Portafolio", icon: ImageIcon },
   { href: "/admin/slider", label: "Slider de inicio", icon: GalleryHorizontal },
   { href: "/admin/configuracion/usuarios", label: "Usuarios", icon: Users },
+  { href: "/admin/configuracion/roles", label: "Roles y permisos", icon: ShieldCheck },
 ];
 
 interface Props {
