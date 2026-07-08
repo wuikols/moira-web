@@ -116,7 +116,7 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 
 ---
 
-# Roadmap de rediseño (D1–D7)
+# Roadmap de rediseño (D1–D7, + D8 agregada el 2026-07-08)
 
 Acordado el 2026-07-05: revisión UI/UX + rediseño SaaS del panel (inspirado en Twenty CRM, adoptando su diseño sin migrar) + módulos nuevos, **una etapa a la vez**: D1 Configuración de empresa y sitio → D2 Rediseño SaaS del panel + documentos → D3 Agenda + Google Calendar → D4 Bodega (inventario mixto con asignación a eventos) → D5 Portafolio multimedia + slider administrable → D6 Personal freelance → D7 Agente IA de respuestas (WhatsApp/correo, con horarios de atención: lu–ju 09:00–18:30, vi 09:00–18:00, eventos lunes a domingo).
 
@@ -231,6 +231,28 @@ Acordado el 2026-07-05: revisión UI/UX + rediseño SaaS del panel (inspirado en
 
 **Pendiente de tu parte:**
 - Cargar a tu equipo de freelancers reales (hoy está vacío).
+
+## Etapa D8 — Roles y permisos granulares + gestión completa de cotizaciones — 🔜 EN COLA (diseño acordado 2026-07-08, sin construir)
+
+**Origen:** hoy los roles (Administrador, Ventas, Producción, Finanzas) y sus permisos solo se pueden crear o editar por SQL directo — no existe ninguna pantalla para que el administrador lo haga solo. Tampoco existe forma de editar una cotización completa, eliminarla, o crearla manualmente desde el panel. Diseño cerrado con `/grill-me` antes de poner esto en cola, para no construir algo a medias.
+
+**Decisiones acordadas (no volver a preguntar):**
+
+| # | Decisión | Detalle |
+|---|----------|---------|
+| 1 | Permisos por **rol**, no por persona individual | Se mantiene el modelo actual (varias personas comparten un rol). Se descartó permisos únicos por persona (como en la imagen de referencia que trajo el cliente) por la misma razón que se descartó en la Fase 1: en un equipo chico nadie mantiene bien esas excepciones caso a caso. |
+| 2 | Granularidad **"Nivel A"**: por módulo/función, no campo por campo | La matriz sigue siendo rol × módulo × acción (ver/crear/editar/eliminar), pero un módulo se puede dividir en sub-secciones cuando haga falta más precisión (ej. "Cotizaciones — gestión" vs "Cotizaciones — datos del evento" como dos filas separadas). Se descartó permiso campo-por-campo (ej. "puede editar el teléfono pero no la fecha") — el cliente no tenía un caso real que lo necesitara, y el costo de mantenimiento es mucho mayor (cada campo nuevo de cualquier formulario a futuro necesitaría su propio permiso). Ojo: la imagen de referencia que trajo el cliente, revisada de nuevo, es en realidad Nivel A (permisos por función completa como "E alta", "E modif", "Correo"), no campo por campo. |
+| 3 | Los **módulos los sigue creando el desarrollador**, no el admin | El admin decide qué rol ve qué módulos/funciones **ya existentes**. No puede inventar un módulo nuevo desde esa pantalla — eso sigue siendo trabajo de desarrollo. |
+| 4 | Rol **Administrador** protegido | No se puede editar ni eliminar desde la pantalla nueva (se ve, de solo lectura, con todo activado) — evita quedarse sin nadie con acceso total por un error de configuración. |
+| 5 | No se puede eliminar un rol con usuarios asignados | El sistema avisa y bloquea el borrado hasta reasignar a esas personas a otro rol — se descartó la reasignación automática por ser más riesgosa (le cambia permisos a alguien sin que quede claro qué pasó). |
+| 6 | Editar cotización completa: todo menos el consentimiento legal | Todos los campos del evento (nombre, fecha, lugar, teléfono, invitados, servicios, etc.) quedan editables para quien tenga el permiso. El campo `consentimiento_aceptado` (evidencia legal Ley 21.719 de que el cliente aceptó) **nunca** es editable — perdería su valor como prueba. |
+| 7 | Eliminar cotización: solo si nunca avanzó | Se puede eliminar de verdad únicamente si sigue en estado "nueva" y no tiene propuesta, contrato ni proyecto asociado. Si ya avanzó, no se deja eliminar — se marca como "perdida" en su lugar, para no romper el rastro de algo con valor legal o comercial encadenado. |
+| 8 | Crear cotización manualmente (ej. cliente llamó por teléfono): sin fingir consentimiento web | Queda marcada como creada internamente, sin el consentimiento web que solo existe cuando el cliente mismo llena el formulario público. El consentimiento real se resuelve más adelante, idealmente al firmar el contrato (que ya tiene su propio flujo de firma electrónica) — no se inventa un mecanismo de consentimiento nuevo para este caso. |
+| 9 | Auditoría de cambios de permisos | Cada cambio a un rol (crear, modificar permisos, eliminar) queda registrado en la tabla `actividades` ya existente — quién lo hizo y cuándo, mismo mecanismo que ya usa el resto del CRM. |
+
+**Pantalla nueva prevista:** Ajustes → "Roles y permisos" — lista de roles + botón "Crear rol", y al entrar a un rol, una matriz de todos los módulos/sub-secciones con interruptores Ver/Crear/Editar/Eliminar.
+
+**Antes de construir esta etapa:** usar el agente/skill de arquitectura (Software Architect o Plan) para diseñar la implementación técnica en detalle — modelo de datos exacto para sub-recursos, cómo se conecta con `has_permission()` y el sidebar dinámico, y las rutas nuevas de cotizaciones (editar completo, eliminar con las reglas de la decisión #7, crear manual) — antes de tocar código.
 
 ---
 
