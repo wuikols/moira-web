@@ -131,7 +131,49 @@ Acordado el 2026-07-05: revisión UI/UX + rediseño SaaS del panel (inspirado en
 | 5 | Redes sociales configurables (Instagram, Facebook, TikTok, YouTube, LinkedIn) — el pie del sitio muestra solo las que tienen link | ✅ Probada (TikTok de prueba apareció y se quitó) |
 | 6 | Horarios de atención y tope de eventos por día guardados en la misma configuración (los usará la agenda D3 y el agente D7) | ✅ Hecho |
 
-**Siguiente: Etapa D2 — rediseño SaaS del panel** (búsqueda global, tablas con filtros/orden, kanban arrastrable, timeline de actividad, breadcrumbs, documentos PDF con identidad completa de la empresa).
+## Etapa D2 — Rediseño SaaS del panel — ✅ COMPLETA (probada en producción)
+
+| # | Entregado | Estado |
+|---|-----------|--------|
+| 1 | Header nuevo: migas de pan (Dashboard → sección → registro), búsqueda global Ctrl+K sobre cotizaciones/clientes/proyectos/proveedores/WhatsApp, y botón de tema claro/oscuro en el panel | ✅ Probado (la búsqueda encontró y navegó a un registro real) |
+| 2 | Menú lateral que respeta el tema claro/oscuro (estaba fijo en negro) y usa el logo configurable | ✅ Probado en ambos temas |
+| 3 | Tablas nuevas en cotizaciones, proyectos y proveedores: búsqueda, filtros por estado, orden por columna al hacer clic, paginación, y adaptación a móvil | ✅ Probadas (filtro y orden verificados en vivo) |
+| 4 | Kanban de cotizaciones arrastrable: soltar una tarjeta en otra columna cambia el estado al instante | ✅ Código verificado (el cambio de estado por la vía del kanban quedó confirmado contra la base de datos; el gesto de arrastre en sí no se pudo simular con el mouse sintético de la prueba — pruébalo tú con el mouse real) |
+| 5 | Detalle de cotización en pestañas (Resumen / Propuestas / Contratos / Actividad) | ✅ Probado |
+| 6 | Pestaña "Actividad": línea de tiempo del historial real (cotización recibida, propuestas, contratos, RFQs, órdenes) que el sistema venía registrando desde la Fase 2 y recién ahora se muestra | ✅ Probada con datos reales |
+| 7 | Los 4 documentos PDF (solicitud, propuesta, contrato, orden de compra) ahora llevan el encabezado completo de la empresa (razón social, RUT, dirección, teléfono, email desde Ajustes → Empresa y sitio) + número de documento | ✅ Verificado campo por campo en un PDF real |
+
+
+## Etapa D3 — Agenda de eventos + Google Calendar — ✅ COMPLETA (código)
+
+| # | Entregado | Estado |
+|---|-----------|--------|
+| 1 | Tabla SQL `dias_bloqueados` + RLS para gestionar disponibilidad del equipo | ✅ Creada (script listo en `migrations.sql`) |
+| 2 | Vista de Agenda en el panel (`/admin/agenda`) con selector de vistas: Mensual, Semanal y Lista Cronológica | ✅ Hecho |
+| 3 | Visualización de eventos confirmados (proyectos) y tentativos (cotizaciones con fecha activa) | ✅ Hecho |
+| 4 | Gestión interactiva de días bloqueados directamente desde el calendario (bloquear/desbloquear con motivo) | ✅ Hecho |
+| 5 | Alertas por choque de fechas: aviso si se supera el tope de eventos configurado por día o si el día está bloqueado | ✅ Hecho |
+| 6 | Sincronización automática de proyectos con Google Calendar (creación, edición y eliminación de eventos en tiempo real) | ✅ Hecho (utiliza `googleapis` de forma determinista y segura) |
+
+## Etapa D4 — Bodega (inventario mixto) — 🚧 EN CONSTRUCCIÓN
+
+**Diseño acordado el 2026-07-07:**
+
+| # | Decisión | Detalle |
+|---|----------|---------|
+| 1 | Ubicaciones | Una sola bodega física en V1 |
+| 2 | Sobre-reserva | Solo avisa, no bloquea (mismo criterio que la Agenda D3) |
+| 3 | Retorno de ítems | Se registra condición (bueno/dañado/perdido); si hay daño o pérdida el stock disponible baja solo |
+| 4 | Origen de la asignación | Se vincula desde la Ficha Técnica (OCI) ya existente — cada línea de `oci_items` puede apuntar a un ítem real de bodega en vez de solo texto libre |
+
+**Modelo de datos:**
+- `bodega_items` — catálogo: nombre, categoría, tipo (`activo` reutilizable / `consumible`), stock_total, stock_minimo (alerta), sku, foto, notas
+- `bodega_movimientos` — bitácora inmutable de entradas/salidas/ajustes/daños/pérdidas, con usuario y proyecto asociado
+- `oci_items` (existente) — se agregan `bodega_item_id` (nullable), `fecha_retiro`, `fecha_devolucion`, `estado_devolucion`
+
+**Reglas:** stock disponible = total − reservado en fechas activas − dado de baja por daño/pérdida. Alerta de stock bajo cuando el disponible cae bajo `stock_minimo`.
+
+**Pantallas:** `/admin/bodega` (listado + alertas), `/admin/bodega/[id]` (detalle + historial), integración en la Ficha Técnica del proyecto para vincular cada línea a un ítem de bodega.
 
 ---
 
