@@ -57,6 +57,8 @@ export interface DatosEmpresa {
   direccion?: string;
   telefono?: string;
   email?: string;
+  colores?: { primary: string; secondary: string; accent: string } | null;
+  logoUrl?: string;
 }
 
 /**
@@ -79,5 +81,7 @@ export async function getDatosEmpresa(): Promise<DatosEmpresa | null> {
     direccion: config?.direccion ?? undefined,
     telefono: config?.telefono ?? undefined,
     email: config?.email_contacto ?? undefined,
+    colores: config?.paleta_custom ?? null,
+    logoUrl: config?.logo_claro_path ? urlPublicaImagen(config.logo_claro_path) : undefined,
   };
 }

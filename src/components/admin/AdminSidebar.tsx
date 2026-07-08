@@ -19,6 +19,7 @@ import {
   ChevronDown,
   ChevronsLeft,
   ChevronsRight,
+  Calendar,
 } from "lucide-react";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
@@ -33,6 +34,7 @@ const NAV_PRINCIPAL: {
   recurso: "leads" | "proyectos" | "proveedores" | "whatsapp" | null;
 }[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true, recurso: null },
+  { href: "/admin/agenda", label: "Agenda", icon: Calendar, recurso: "proyectos" },
   { href: "/admin/cotizaciones", label: "Cotizaciones", icon: FileText, recurso: "leads" },
   { href: "/admin/mensajes", label: "Mensajes", icon: Mail, recurso: "leads" },
   { href: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle, recurso: "whatsapp" },

@@ -53,6 +53,22 @@ export async function crearProyectoYOciDesdeContrato(
     throw new Error("No se pudo crear el proyecto");
   }
 
+  // Sincronizar con Google Calendar si está configurado
+  if (cotizacion.fecha_evento) {
+    try {
+      const { syncProyectoToGoogleCalendar } = await import("@/lib/google-calendar");
+      await syncProyectoToGoogleCalendar({
+        id: proyecto.id,
+        nombre: nombreProyecto,
+        fecha_evento: cotizacion.fecha_evento,
+        lugar_evento: cotizacion.lugar_evento ?? "",
+        tipo_evento: cotizacion.tipo_evento,
+      });
+    } catch (err) {
+      console.error("Error al sincronizar con Google Calendar en automatización:", err);
+    }
+  }
+
   const { data: oci, error: ociError } = await admin
     .from("oci")
     .insert({ proyecto_id: proyecto.id })

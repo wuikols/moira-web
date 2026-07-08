@@ -1,114 +1,208 @@
-import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet, Font, Image } from "@react-pdf/renderer";
 import { formatCLP } from "@/lib/utils";
 import type { Propuesta, PropuestaItem } from "@/types";
-import PdfHeaderEmpresa from "./PdfHeaderEmpresa";
 import type { DatosEmpresa } from "@/lib/config-sitio";
 
-const VIGENCIA_DIAS = 15;
+Font.register({
+  family: 'Inter',
+  fonts: [
+    { src: 'https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-regular.ttf', fontWeight: 400 },
+    { src: 'https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-italic.ttf', fontWeight: 400, fontStyle: 'italic' },
+    { src: 'https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-600.ttf', fontWeight: 600 },
+    { src: 'https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-700.ttf', fontWeight: 700 }
+  ]
+});
 
 const styles = StyleSheet.create({
   page: {
+    backgroundColor: "#FFFFFF",
+    fontFamily: "Inter",
+    color: "#1E293B",
+  },
+  topBar: {
+    height: 8,
+    width: "100%",
+  },
+  container: {
     padding: 48,
-    fontSize: 11,
-    fontFamily: "Helvetica",
-    color: "#1a1a1a",
   },
   header: {
-    marginBottom: 32,
-    borderBottomWidth: 2,
-    borderBottomColor: "#DB2777",
-    paddingBottom: 16,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 40,
   },
-  brand: {
-    fontSize: 28,
-    color: "#DB2777",
-    marginBottom: 2,
+  logoContainer: {
+    marginBottom: 12,
   },
-  brandSub: {
+  logoImage: {
+    width: 140,
+    height: 45,
+    objectFit: "contain",
+  },
+  companyName: {
+    fontSize: 20,
+    fontWeight: 700,
+    color: "#0F172A",
+    marginBottom: 4,
+  },
+  companyInfo: {
     fontSize: 9,
-    color: "#A16207",
-    letterSpacing: 2,
-    textTransform: "uppercase",
+    color: "#64748B",
+    lineHeight: 1.5,
   },
-  title: {
-    fontSize: 18,
-    fontFamily: "Helvetica-Bold",
-    marginBottom: 8,
-    marginTop: 24,
+  docTitleBlock: {
+    alignItems: "flex-end",
   },
-  section: {
-    marginBottom: 20,
-  },
-  sectionTitle: {
-    fontSize: 10,
-    fontFamily: "Helvetica-Bold",
-    color: "#9D6A7A",
+  docTitle: {
+    fontSize: 28,
+    fontWeight: 700,
+    color: "#E2E8F0",
     textTransform: "uppercase",
     letterSpacing: 1,
     marginBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: "#FBCFE8",
-    paddingBottom: 4,
   },
-  row: {
+  docMetaLine: {
     flexDirection: "row",
     marginBottom: 4,
   },
-  label: {
-    width: 140,
-    color: "#9D6A7A",
-    fontSize: 10,
+  docMetaLabel: {
+    fontSize: 9,
+    fontWeight: 600,
+    color: "#475569",
+    marginRight: 4,
   },
-  value: {
+  docMetaValue: {
+    fontSize: 9,
+    color: "#475569",
+  },
+  infoGrid: {
+    flexDirection: "row",
+    backgroundColor: "#F8FAFC",
+    borderRadius: 12,
+    padding: 24,
+    borderWidth: 1,
+    borderColor: "#F1F5F9",
+    marginBottom: 32,
+  },
+  infoCol: {
     flex: 1,
-    fontSize: 10,
+  },
+  infoHeading: {
+    fontSize: 8,
+    fontWeight: 700,
+    color: "#94A3B8",
+    textTransform: "uppercase",
+    letterSpacing: 1,
+    marginBottom: 10,
+  },
+  infoTextBold: {
+    fontSize: 11,
+    fontWeight: 700,
+    color: "#0F172A",
+    marginBottom: 4,
+  },
+  infoText: {
+    fontSize: 9,
+    color: "#475569",
+    marginBottom: 4,
+  },
+  table: {
+    marginBottom: 32,
   },
   tableHeader: {
     flexDirection: "row",
-    borderBottomWidth: 1,
-    borderBottomColor: "#DB2777",
-    paddingBottom: 6,
-    marginBottom: 6,
+    borderBottomWidth: 2,
+    borderBottomColor: "#E2E8F0",
+    paddingBottom: 8,
   },
+  thDesc: { flex: 2, fontSize: 8, fontWeight: 700, color: "#64748B", textTransform: "uppercase" },
+  thCant: { flex: 0.5, fontSize: 8, fontWeight: 700, color: "#64748B", textTransform: "uppercase", textAlign: "center" },
+  thPrecio: { flex: 1, fontSize: 8, fontWeight: 700, color: "#64748B", textTransform: "uppercase", textAlign: "right" },
+  thTotal: { flex: 1, fontSize: 8, fontWeight: 700, color: "#64748B", textTransform: "uppercase", textAlign: "right" },
   tableRow: {
     flexDirection: "row",
-    paddingVertical: 5,
     borderBottomWidth: 1,
-    borderBottomColor: "#FBCFE8",
+    borderBottomColor: "#F1F5F9",
+    paddingVertical: 12,
   },
-  colDescripcion: { flex: 3, fontSize: 10 },
-  colCantidad: { flex: 1, fontSize: 10, textAlign: "center" },
-  colPrecio: { flex: 1.4, fontSize: 10, textAlign: "right" },
-  colSubtotal: { flex: 1.4, fontSize: 10, textAlign: "right" },
-  colHeaderText: {
-    fontSize: 9,
-    fontFamily: "Helvetica-Bold",
-    color: "#9D6A7A",
-    textTransform: "uppercase",
+  tdDescTitle: { fontSize: 9, fontWeight: 700, color: "#0F172A" },
+  tdCant: { 
+    fontSize: 9, 
+    color: "#334155",
+    backgroundColor: "#F1F5F9",
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 4,
+    alignSelf: "center",
   },
-  totalRow: {
+  tdPrecio: { fontSize: 9, color: "#475569", textAlign: "right" },
+  tdTotal: { fontSize: 9, fontWeight: 700, color: "#0F172A", textAlign: "right" },
+  bottomSection: {
     flexDirection: "row",
-    justifyContent: "flex-end",
-    marginTop: 12,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: "#DB2777",
+    justifyContent: "space-between",
+    marginBottom: 32,
   },
-  disclaimer: {
-    marginTop: 28,
+  termsBlock: {
+    flex: 1.2,
+    paddingRight: 32,
+  },
+  termsHeading: {
     fontSize: 9,
-    color: "#9D6A7A",
+    fontWeight: 700,
+    color: "#0F172A",
+    marginBottom: 8,
+  },
+  termItem: {
+    fontSize: 9,
+    color: "#64748B",
+    marginBottom: 4,
     lineHeight: 1.5,
   },
-  footer: {
-    marginTop: "auto",
-    paddingTop: 20,
-    borderTopWidth: 1,
-    borderTopColor: "#FBCFE8",
-    fontSize: 9,
-    color: "#9D6A7A",
-    textAlign: "center",
+  totalsBlock: {
+    flex: 0.8,
+    backgroundColor: "#F8FAFC",
+    borderRadius: 12,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: "#F1F5F9",
   },
+  finalTotalRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-end",
+    marginBottom: 4,
+  },
+  finalTotalLabel: {
+    fontSize: 10,
+    fontWeight: 700,
+    color: "#0F172A",
+  },
+  finalTotalValue: {
+    fontSize: 18,
+    fontWeight: 700,
+  },
+  totalsSubtext: {
+    fontSize: 8,
+    color: "#64748B",
+    textAlign: "right",
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: "#E2E8F0",
+  },
+  footerDivider: {
+    borderTopWidth: 1,
+    borderTopColor: "#F1F5F9",
+    marginBottom: 20,
+  },
+  footer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  footerText: {
+    fontSize: 9,
+    color: "#64748B",
+  }
 });
 
 interface Props {
@@ -124,76 +218,108 @@ interface Props {
 }
 
 export default function PropuestaPDF({ propuesta, items, cotizacion: c, empresa }: Props) {
+  const brandColor = empresa?.colores?.primary || "#3B82F6";
+  const razonSocial = empresa?.razonSocial || "Moiras Producciones";
+  const direccion = empresa?.direccion || "Santiago, Chile";
+  
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+  const logoPath = empresa?.logoUrl || "/images/Logo PNG.png";
+  const logo = logoPath.startsWith("http") ? logoPath : `${baseUrl}${logoPath.replace(/ /g, "%20")}`;
+
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        <PdfHeaderEmpresa empresa={empresa} numeroDocumento={`Propuesta v${propuesta.numero_version}`} />
+        <View style={[styles.topBar, { backgroundColor: brandColor }]} />
 
-        <Text style={styles.title}>
-          Propuesta comercial — Versión {propuesta.numero_version}
-        </Text>
+        <View style={styles.container}>
+          <View style={styles.header}>
+            <View>
+              <View style={styles.logoContainer}>
+                {logo ? (
+                  <Image src={logo} style={styles.logoImage} />
+                ) : (
+                  <Text style={styles.companyName}>{razonSocial}</Text>
+                )}
+              </View>
+              <Text style={styles.companyInfo}>{razonSocial}</Text>
+              <Text style={styles.companyInfo}>{direccion}</Text>
+              <Text style={styles.companyInfo}>ventas@moirasproducciones.cl</Text>
+            </View>
+            <View style={styles.docTitleBlock}>
+              <Text style={styles.docTitle}>Propuesta</Text>
+              <View style={styles.docMetaLine}>
+                <Text style={styles.docMetaLabel}>Versión:</Text>
+                <Text style={styles.docMetaValue}>v{propuesta.numero_version}</Text>
+              </View>
+              <View style={styles.docMetaLine}>
+                <Text style={styles.docMetaLabel}>Fecha Evento:</Text>
+                <Text style={styles.docMetaValue}>{c.fecha_evento}</Text>
+              </View>
+            </View>
+          </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Datos del cliente</Text>
-          <View style={styles.row}>
-            <Text style={styles.label}>Nombre</Text>
-            <Text style={styles.value}>
-              {c.nombre_cliente}
-              {c.nombre_pareja ? ` & ${c.nombre_pareja}` : ""}
-            </Text>
-          </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>Evento</Text>
-            <Text style={styles.value}>
-              {c.tipo_evento} — {c.fecha_evento}
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Detalle</Text>
-          <View style={styles.tableHeader}>
-            <Text style={[styles.colDescripcion, styles.colHeaderText]}>Descripción</Text>
-            <Text style={[styles.colCantidad, styles.colHeaderText]}>Cant.</Text>
-            <Text style={[styles.colPrecio, styles.colHeaderText]}>Precio unit.</Text>
-            <Text style={[styles.colSubtotal, styles.colHeaderText]}>Subtotal</Text>
-          </View>
-          {items.map((it) => (
-            <View key={it.id} style={styles.tableRow}>
-              <Text style={styles.colDescripcion}>{it.descripcion}</Text>
-              <Text style={styles.colCantidad}>{it.cantidad}</Text>
-              <Text style={styles.colPrecio}>{formatCLP(it.precio_unitario)}</Text>
-              <Text style={styles.colSubtotal}>
-                {formatCLP(it.cantidad * it.precio_unitario)}
+          <View style={styles.infoGrid}>
+            <View style={styles.infoCol}>
+              <Text style={styles.infoHeading}>Preparado para:</Text>
+              <Text style={styles.infoTextBold}>
+                {c.nombre_cliente} {c.nombre_pareja ? `& ${c.nombre_pareja}` : ""}
               </Text>
             </View>
-          ))}
-          <View style={styles.totalRow}>
-            <Text style={{ fontSize: 14, fontFamily: "Helvetica-Bold", color: "#DB2777" }}>
-              Total: {formatCLP(propuesta.monto_total)}
-            </Text>
+            <View style={styles.infoCol}>
+              <Text style={styles.infoHeading}>Tipo de Evento:</Text>
+              <Text style={styles.infoTextBold}>{c.tipo_evento}</Text>
+            </View>
+          </View>
+
+          <View style={styles.table}>
+            <View style={styles.tableHeader}>
+              <Text style={styles.thDesc}>Descripción del Servicio / Producto</Text>
+              <Text style={styles.thCant}>Cant.</Text>
+              <Text style={styles.thPrecio}>Precio Unit.</Text>
+              <Text style={styles.thTotal}>Total</Text>
+            </View>
+            {items.map((it) => (
+              <View key={it.id} style={styles.tableRow}>
+                <View style={{ flex: 2 }}>
+                  <Text style={styles.tdDescTitle}>{it.descripcion}</Text>
+                </View>
+                <View style={{ flex: 0.5, alignItems: "center", justifyContent: "center" }}>
+                  <Text style={styles.tdCant}>{it.cantidad}</Text>
+                </View>
+                <Text style={styles.tdPrecio}>{formatCLP(it.precio_unitario)}</Text>
+                <Text style={styles.tdTotal}>{formatCLP(it.cantidad * it.precio_unitario)}</Text>
+              </View>
+            ))}
+          </View>
+
+          <View style={styles.bottomSection}>
+            <View style={styles.termsBlock}>
+              <Text style={styles.termsHeading}>Términos y Condiciones</Text>
+              <Text style={styles.termItem}>• Esta propuesta tiene una vigencia de 15 días.</Text>
+              <Text style={styles.termItem}>• Los valores expresados están en Pesos Chilenos (CLP).</Text>
+              {propuesta.mensaje_cliente && (
+                <Text style={[styles.termItem, { marginTop: 8, fontStyle: "italic" }]}>
+                  {propuesta.mensaje_cliente}
+                </Text>
+              )}
+            </View>
+            <View style={styles.totalsBlock}>
+              <View style={styles.finalTotalRow}>
+                <Text style={styles.finalTotalLabel}>Total a Pagar</Text>
+                <Text style={[styles.finalTotalValue, { color: brandColor }]}>
+                  {formatCLP(propuesta.monto_total)}
+                </Text>
+              </View>
+              <Text style={styles.totalsSubtext}>*Los precios mostrados ya incluyen IVA si aplica.</Text>
+            </View>
+          </View>
+
+          <View style={styles.footerDivider} />
+          
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>¿Preguntas? Llámanos o escríbenos a ventas@moirasproducciones.cl</Text>
           </View>
         </View>
-
-        {propuesta.mensaje_cliente && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Mensaje</Text>
-            <Text style={{ fontSize: 10, lineHeight: 1.5 }}>{propuesta.mensaje_cliente}</Text>
-          </View>
-        )}
-
-        <Text style={styles.disclaimer}>
-          Esta propuesta tiene una vigencia de {VIGENCIA_DIAS} días a partir de su fecha de
-          envío; pasado ese plazo, los precios y condiciones descritos pueden ajustarse según
-          disponibilidad. Los valores indicados no incluyen gastos de traslado fuera de la
-          Región Metropolitana ni imprevistos no contemplados en este detalle. Al aprobar esta
-          propuesta, usted acepta los términos y montos aquí descritos como base de la
-          contratación del servicio.
-        </Text>
-
-        <Text style={styles.footer}>
-          Moiras Producciones • ventas@moirasproducciones.cl
-        </Text>
       </Page>
     </Document>
   );

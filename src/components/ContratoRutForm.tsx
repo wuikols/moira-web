@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { isValidRutCL } from "@/lib/utils";
+import { isValidRutCL, formatRutCL } from "@/lib/utils";
 
 export default function ContratoRutForm({
   token,
@@ -17,14 +17,33 @@ export default function ContratoRutForm({
   rutInicial?: string;
 }) {
   const router = useRouter();
-  const [rut, setRut] = useState(rutInicial ?? "");
+  const [formData, setFormData] = useState({
+    rut: rutInicial ?? "",
+    nombre: "",
+    direccion: "",
+    telefono: "",
+    representante: "",
+  });
   const [enviando, setEnviando] = useState(false);
 
-  const rutValido = rut.trim().length > 0 && isValidRutCL(rut);
+  // Autoformato del RUT al escribir
+  const handleRutChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let raw = e.target.value.replace(/[^0-9Kk]/g, "");
+    if (raw.length > 1) {
+      const dv = raw.slice(-1);
+      let num = raw.slice(0, -1);
+      num = num.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      raw = `${num}-${dv}`.toUpperCase();
+    }
+    setFormData((prev) => ({ ...prev, rut: raw }));
+  };
+
+  const rutValido = formData.rut.trim().length > 0 && isValidRutCL(formData.rut);
+  const formValido = rutValido && formData.nombre.trim() !== "" && formData.direccion.trim() !== "" && formData.telefono.trim() !== "";
 
   async function handleContinuar() {
-    if (!isValidRutCL(rut)) {
-      sileo.error({ title: "Ingresa un RUT válido" });
+    if (!formValido) {
+      sileo.error({ title: "Por favor, completa todos los campos obligatorios correctamente." });
       return;
     }
 
@@ -33,7 +52,13 @@ export default function ContratoRutForm({
       const res = await fetch(`/api/contrato/${token}/rut`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rut }),
+        body: JSON.stringify({ 
+          rut: formData.rut,
+          nombre: formData.nombre,
+          direccion: formData.direccion,
+          telefono: formData.telefono,
+          representante: formData.representante 
+        }),
       });
 
       const data = await res.json().catch(() => ({}));
@@ -51,25 +76,71 @@ export default function ContratoRutForm({
   }
 
   return (
-    <Card>
+    <Card className="w-full max-w-lg mx-auto">
       <CardHeader>
-        <CardTitle className="text-lg">Antes de continuar</CardTitle>
+        <CardTitle className="text-xl">Datos para tu Contrato</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Necesitamos tu RUT para incluirlo en el contrato.
+          Por favor, completa los siguientes datos para poder generar tu contrato formal de servicios.
         </p>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+      <CardContent className="flex flex-col gap-4">
+        
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="rut">Tu RUT</Label>
+          <Label htmlFor="nombre">Nombre Completo o Razón Social *</Label>
+          <Input
+            id="nombre"
+            placeholder="Ej. Juan Pérez o Productora Spa"
+            value={formData.nombre}
+            onChange={(e) => setFormData(prev => ({ ...prev, nombre: e.target.value }))}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="rut">RUT *</Label>
           <Input
             id="rut"
             placeholder="12.345.678-9"
-            value={rut}
-            onChange={(e) => setRut(e.target.value)}
+            value={formData.rut}
+            onChange={handleRutChange}
+          />
+          {formData.rut.length > 3 && !isValidRutCL(formData.rut) && (
+            <span className="text-xs text-destructive">El RUT ingresado no es válido.</span>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="direccion">Dirección *</Label>
+          <Input
+            id="direccion"
+            placeholder="Av. Providencia 1234, Santiago"
+            value={formData.direccion}
+            onChange={(e) => setFormData(prev => ({ ...prev, direccion: e.target.value }))}
           />
         </div>
-        <Button onClick={handleContinuar} disabled={enviando || !rutValido}>
-          {enviando ? "Guardando..." : "Continuar"}
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="telefono">Teléfono de contacto *</Label>
+          <Input
+            id="telefono"
+            placeholder="+56 9 1234 5678"
+            value={formData.telefono}
+            onChange={(e) => setFormData(prev => ({ ...prev, telefono: e.target.value }))}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="representante">Representante Legal (Opcional)</Label>
+          <Input
+            id="representante"
+            placeholder="Nombre del representante legal (si aplica)"
+            value={formData.representante}
+            onChange={(e) => setFormData(prev => ({ ...prev, representante: e.target.value }))}
+          />
+          <span className="text-xs text-muted-foreground">Solo si eres empresa y el contrato lo firma un representante.</span>
+        </div>
+
+        <Button className="mt-4" onClick={handleContinuar} disabled={enviando || !formValido}>
+          {enviando ? "Guardando y Generando..." : "Generar Contrato"}
         </Button>
       </CardContent>
     </Card>

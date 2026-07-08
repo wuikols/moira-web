@@ -434,3 +434,12 @@ export interface WhatsappPlantilla {
   created_at: string;
   updated_at: string;
 }
+
+export interface DiaBloqueado {
+  id: string;
+  fecha: string; // ISO date string (YYYY-MM-DD)
+  motivo?: string;
+  created_at: string;
+  created_by?: string;
+}
+
