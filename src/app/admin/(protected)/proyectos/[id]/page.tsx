@@ -9,6 +9,7 @@ import RfqsHistorial from "@/components/admin/RfqsHistorial";
 import OrdenCompraForm from "@/components/admin/OrdenCompraForm";
 import OrdenesCompraHistorial from "@/components/admin/OrdenesCompraHistorial";
 import FichaTecnica from "@/components/admin/FichaTecnica";
+import EquipoEvento from "@/components/admin/EquipoEvento";
 import type {
   Proyecto,
   OciItem,
@@ -17,6 +18,8 @@ import type {
   Rfq,
   OrdenCompra,
   BodegaItem,
+  PersonalFreelance,
+  ProyectoPersonal,
 } from "@/types";
 
 export const revalidate = 0;
@@ -82,6 +85,18 @@ export default async function ProyectoDetailPage({ params }: Props) {
     (r) => r.estado === "respondida" && !(ordenesCompra ?? []).some((oc) => oc.rfq_id === r.id)
   );
 
+  const { data: personalDisponible } = await supabase
+    .from("personal_freelance")
+    .select("*")
+    .eq("activo", true)
+    .order("nombre");
+
+  const { data: asignacionesPersonal } = await supabase
+    .from("proyecto_personal")
+    .select("*, freelancer:personal_freelance(id, nombre, especialidad)")
+    .eq("proyecto_id", id)
+    .order("created_at", { ascending: true });
+
   return (
     <div className="max-w-4xl">
       <div className="flex items-center gap-4 mb-6">
@@ -102,6 +117,12 @@ export default async function ProyectoDetailPage({ params }: Props) {
       <div className="grid md:grid-cols-3 gap-6">
         <div className="md:col-span-2 flex flex-col gap-6">
           <FichaTecnica ociItems={ociItems} bodegaItems={(bodegaItems ?? []) as BodegaItem[]} />
+
+          <EquipoEvento
+            proyectoId={id}
+            asignaciones={(asignacionesPersonal ?? []) as unknown as ProyectoPersonal[]}
+            personalDisponible={(personalDisponible ?? []) as PersonalFreelance[]}
+          />
 
           <RfqsHistorial rfqs={(rfqs ?? []) as Rfq[]} />
           <RfqForm

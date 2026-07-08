@@ -144,7 +144,9 @@ function FilaOciItem({
             <label className="text-xs text-muted-foreground">Ítem de bodega</label>
             <Select onValueChange={(v) => vincular(v as string)}>
               <SelectTrigger className="w-48">
-                <SelectValue placeholder="Elegir..." />
+                <SelectValue placeholder="Elegir...">
+                  {(v: string) => bodegaItems.find((b) => b.id === v)?.nombre ?? "Elegir..."}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {bodegaItems.map((b) => (
@@ -185,7 +187,11 @@ function FilaOciItem({
           <span className="text-xs text-muted-foreground">Registrar devolución:</span>
           <Select value={condicion} onValueChange={(v) => setCondicion(v as typeof condicion)}>
             <SelectTrigger className="w-40 h-8 text-xs">
-              <SelectValue />
+              <SelectValue>
+                {(v: typeof condicion) =>
+                  ({ bueno: "Buen estado", danado: "Dañado", perdido: "Perdido" })[v]
+                }
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="bueno">Buen estado</SelectItem>

@@ -22,6 +22,7 @@ import {
   Calendar,
   Package,
   GalleryHorizontal,
+  Users2,
 } from "lucide-react";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
@@ -33,7 +34,7 @@ const NAV_PRINCIPAL: {
   label: string;
   icon: typeof LayoutDashboard;
   exact?: boolean;
-  recurso: "leads" | "proyectos" | "proveedores" | "whatsapp" | "bodega" | null;
+  recurso: "leads" | "proyectos" | "proveedores" | "whatsapp" | "bodega" | "personal" | null;
 }[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true, recurso: null },
   { href: "/admin/agenda", label: "Agenda", icon: Calendar, recurso: "proyectos" },
@@ -43,6 +44,7 @@ const NAV_PRINCIPAL: {
   { href: "/admin/proyectos", label: "Proyectos", icon: Briefcase, recurso: "proyectos" },
   { href: "/admin/proveedores", label: "Proveedores", icon: Truck, recurso: "proveedores" },
   { href: "/admin/bodega", label: "Bodega", icon: Package, recurso: "bodega" },
+  { href: "/admin/personal", label: "Personal freelance", icon: Users2, recurso: "personal" },
 ];
 
 const NAV_AJUSTES = [
@@ -53,7 +55,14 @@ const NAV_AJUSTES = [
 ];
 
 interface Props {
-  permisos: { leads: boolean; proyectos: boolean; proveedores: boolean; whatsapp: boolean; bodega: boolean };
+  permisos: {
+    leads: boolean;
+    proyectos: boolean;
+    proveedores: boolean;
+    whatsapp: boolean;
+    bodega: boolean;
+    personal: boolean;
+  };
   esAdmin: boolean;
   /** Modo solo-iconos (rail angosto). Solo tiene sentido en escritorio. */
   collapsed?: boolean;

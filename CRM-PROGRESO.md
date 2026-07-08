@@ -211,6 +211,27 @@ Acordado el 2026-07-05: revisión UI/UX + rediseño SaaS del panel (inspirado en
 **Pendiente de tu parte:**
 - Subir tus primeras fotos/videos reales al Portafolio (hoy está vacío) y armar el Slider de inicio con tus propias fotos si quieres reemplazar las 5 genéricas actuales.
 
+## Etapa D6 — Personal freelance — ✅ COMPLETA (código, probado en local)
+
+**Decisión acordada el 2026-07-08:** versión completa — directorio de freelancers + documentos + seguimiento de pago (no solo el directorio simple).
+
+**Lo que se construyó:**
+- Nueva pantalla **Personal freelance** (menú principal, no bajo Ajustes): catálogo de garzones, DJs, fotógrafos, decoradores, seguridad, animadores, etc. — nombre, RUT, especialidad, contacto, tarifa de referencia, portfolio/Instagram, y datos bancarios para pago.
+- Documentos privados por freelancer (contrato de prestación de servicios, certificado de antecedentes), con el mismo criterio de la Fase 4: bucket privado, nunca un link público guardado, badge de vigente/por vencer/vencido.
+- Nueva sección **"Equipo del evento"** en el detalle de cada proyecto: asignar un freelancer con su rol específico en ese evento y la tarifa acordada, marcar pagado/pendiente con un clic, y quitarlo si corresponde.
+- Aviso (no bloqueante, mismo criterio que Agenda y Bodega) si el freelancer ya está asignado a otro evento la misma fecha.
+- Permiso nuevo `personal`: Administrador siempre, Producción gestiona (son quienes los contratan), Finanzas solo lectura (seguimiento de pagos). Agregado también al menú y a la búsqueda global.
+
+**Se encontraron y corrigieron 3 hallazgos reales al probar esta etapa (mismo tipo de bug que ya se había cerrado en la Fase 4, pero reaparecido):**
+- El selector de freelancer en "Equipo del evento" mostraba el identificador interno en vez del nombre. Corregido.
+- Dos selectores más antiguos que nadie había notado porque el valor coincidía por casualidad con texto parecido al esperado: el selector "Ítem de bodega" al vincular la Ficha Técnica (Etapa D4), y el selector de condición al registrar una devolución (Etapa D4) — ambos mostraban el valor interno en vez de la etiqueta.
+- Dos selectores de **Estado** que ya existían desde las primeras fases — en Cotizaciones y en Proyectos — mostraban "planificacion" en vez de "Planificación", sin tilde ni mayúscula. Los 5 quedaron corregidos.
+
+**Probado de punta a punta en el navegador (local):** se creó un freelancer de prueba (DJ), se le agregó tarifa de referencia, se asignó a un proyecto real con rol y tarifa acordada, y se marcó como pagado — todo funcionando y mostrando los nombres correctamente. El dato de prueba ya se limpió de la base de datos real.
+
+**Pendiente de tu parte:**
+- Cargar a tu equipo de freelancers reales (hoy está vacío).
+
 ---
 
 ## Bitácora — ajustes post-Fase 1

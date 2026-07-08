@@ -84,7 +84,7 @@ export default function CotizacionActions({
         <Label>Estado</Label>
         <Select value={estado} onValueChange={(v) => setEstado(v as CotizacionEstado)}>
           <SelectTrigger>
-            <SelectValue />
+            <SelectValue>{(v: CotizacionEstado) => ESTADOS.find((e) => e.valor === v)?.label}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             {ESTADOS.map((e) => (

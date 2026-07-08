@@ -66,7 +66,7 @@ export default function ProyectoActions({
         <Label>Estado</Label>
         <Select value={estado} onValueChange={(v) => setEstado(v as ProyectoEstado)}>
           <SelectTrigger>
-            <SelectValue />
+            <SelectValue>{(v: ProyectoEstado) => ESTADOS.find((e) => e.valor === v)?.label}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             {ESTADOS.map((e) => (

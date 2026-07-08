@@ -148,3 +148,119 @@ CREATE POLICY "hero_slides update" ON hero_slides FOR UPDATE
   USING (has_permission('portafolio', 'edit')) WITH CHECK (has_permission('portafolio', 'edit'));
 CREATE POLICY "hero_slides delete" ON hero_slides FOR DELETE
   USING (has_permission('portafolio', 'delete'));
+
+-- ---------------------------------------------
+-- Etapa D6 — Personal freelance
+-- ---------------------------------------------
+
+-- Catálogo de personal freelance
+CREATE TABLE personal_freelance (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  rut TEXT,
+  especialidad TEXT NOT NULL,
+  email TEXT,
+  telefono TEXT,
+  direccion TEXT,
+  tarifa_referencia NUMERIC,
+  portfolio_url TEXT,
+  banco TEXT,
+  tipo_cuenta TEXT,
+  numero_cuenta TEXT,
+  notas TEXT,
+  activo BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TRIGGER personal_freelance_updated_at
+  BEFORE UPDATE ON personal_freelance
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- Documentos privados (contrato de prestación de servicios, certificado de antecedentes, etc.)
+CREATE TABLE personal_freelance_documentos (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  freelancer_id UUID NOT NULL REFERENCES personal_freelance(id) ON DELETE CASCADE,
+  tipo TEXT NOT NULL CHECK (tipo IN ('contrato_prestacion_servicios', 'certificado_antecedentes', 'otro')),
+  archivo_path TEXT NOT NULL,
+  fecha_emision DATE,
+  fecha_vencimiento DATE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Asignación de un freelancer a un proyecto (evento)
+CREATE TABLE proyecto_personal (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  proyecto_id UUID NOT NULL REFERENCES proyectos(id) ON DELETE CASCADE,
+  freelancer_id UUID NOT NULL REFERENCES personal_freelance(id) ON DELETE RESTRICT,
+  rol_en_evento TEXT NOT NULL,
+  tarifa_acordada NUMERIC,
+  estado_pago TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado_pago IN ('pendiente', 'pagado')),
+  notas TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TRIGGER proyecto_personal_updated_at
+  BEFORE UPDATE ON proyecto_personal
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE INDEX idx_proyecto_personal_proyecto ON proyecto_personal(proyecto_id);
+CREATE INDEX idx_proyecto_personal_freelancer ON proyecto_personal(freelancer_id);
+
+-- Bucket privado para documentos de personal (igual que proveedor-documentos)
+INSERT INTO storage.buckets (id, name, public) VALUES ('personal-documentos', 'personal-documentos', false);
+
+-- RLS
+ALTER TABLE personal_freelance ENABLE ROW LEVEL SECURITY;
+ALTER TABLE personal_freelance_documentos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE proyecto_personal ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "personal_freelance select" ON personal_freelance FOR SELECT
+  USING (has_permission('personal', 'read'));
+CREATE POLICY "personal_freelance insert" ON personal_freelance FOR INSERT
+  WITH CHECK (has_permission('personal', 'create'));
+CREATE POLICY "personal_freelance update" ON personal_freelance FOR UPDATE
+  USING (has_permission('personal', 'edit')) WITH CHECK (has_permission('personal', 'edit'));
+CREATE POLICY "personal_freelance delete" ON personal_freelance FOR DELETE
+  USING (has_permission('personal', 'delete'));
+
+CREATE POLICY "personal_freelance_documentos select" ON personal_freelance_documentos FOR SELECT
+  USING (has_permission('personal', 'read'));
+CREATE POLICY "personal_freelance_documentos insert" ON personal_freelance_documentos FOR INSERT
+  WITH CHECK (has_permission('personal', 'edit'));
+CREATE POLICY "personal_freelance_documentos delete" ON personal_freelance_documentos FOR DELETE
+  USING (has_permission('personal', 'edit'));
+
+CREATE POLICY "proyecto_personal select" ON proyecto_personal FOR SELECT
+  USING (has_permission('personal', 'read') OR has_permission('proyectos', 'read'));
+CREATE POLICY "proyecto_personal insert" ON proyecto_personal FOR INSERT
+  WITH CHECK (has_permission('personal', 'edit') OR has_permission('proyectos', 'edit'));
+CREATE POLICY "proyecto_personal update" ON proyecto_personal FOR UPDATE
+  USING (has_permission('personal', 'edit') OR has_permission('proyectos', 'edit'))
+  WITH CHECK (has_permission('personal', 'edit') OR has_permission('proyectos', 'edit'));
+CREATE POLICY "proyecto_personal delete" ON proyecto_personal FOR DELETE
+  USING (has_permission('personal', 'edit') OR has_permission('proyectos', 'edit'));
+
+-- Storage: documentos de personal, mismo criterio que proveedor-documentos
+CREATE POLICY "personal_documentos storage select" ON storage.objects FOR SELECT
+  TO authenticated
+  USING (bucket_id = 'personal-documentos' AND has_permission('personal', 'read'));
+CREATE POLICY "personal_documentos storage insert" ON storage.objects FOR INSERT
+  TO authenticated
+  WITH CHECK (bucket_id = 'personal-documentos' AND has_permission('personal', 'edit'));
+CREATE POLICY "personal_documentos storage delete" ON storage.objects FOR DELETE
+  TO authenticated
+  USING (bucket_id = 'personal-documentos' AND has_permission('personal', 'edit'));
+
+-- Permisos por rol: Producción gestiona personal freelance (los contrata), Finanzas solo lectura (seguimiento de pagos)
+INSERT INTO rol_permisos (rol_id, recurso, accion)
+SELECT r.id, 'personal', a.accion
+FROM roles r
+CROSS JOIN (VALUES ('create'), ('edit'), ('read')) AS a(accion)
+WHERE r.nombre = 'Producción';
+
+INSERT INTO rol_permisos (rol_id, recurso, accion)
+SELECT r.id, 'personal', 'read'
+FROM roles r
+WHERE r.nombre = 'Finanzas';

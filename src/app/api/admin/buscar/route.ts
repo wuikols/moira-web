@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 export interface ResultadoBusqueda {
-  tipo: "cotizacion" | "cliente" | "proyecto" | "proveedor" | "whatsapp" | "bodega";
+  tipo: "cotizacion" | "cliente" | "proyecto" | "proveedor" | "whatsapp" | "bodega" | "personal";
   id: string;
   titulo: string;
   subtitulo?: string;
@@ -31,7 +31,7 @@ export async function GET(request: Request) {
   const patron = `%${q}%`;
   const resultados: ResultadoBusqueda[] = [];
 
-  const [cotizaciones, clientes, proyectos, proveedores, conversaciones, bodegaItems] = await Promise.all([
+  const [cotizaciones, clientes, proyectos, proveedores, conversaciones, bodegaItems, personal] = await Promise.all([
     supabase
       .from("cotizaciones")
       .select("id, nombre_cliente, tipo_evento, email")
@@ -61,6 +61,11 @@ export async function GET(request: Request) {
       .from("bodega_items")
       .select("id, nombre, categoria, sku")
       .or(`nombre.ilike.${patron},categoria.ilike.${patron},sku.ilike.${patron}`)
+      .limit(5),
+    supabase
+      .from("personal_freelance")
+      .select("id, nombre, especialidad")
+      .or(`nombre.ilike.${patron},especialidad.ilike.${patron}`)
       .limit(5),
   ]);
 
@@ -117,6 +122,15 @@ export async function GET(request: Request) {
       titulo: b.nombre,
       subtitulo: `Bodega · ${b.categoria ?? b.sku ?? ""}`,
       href: `/admin/bodega/${b.id}`,
+    });
+  }
+  for (const p of personal.data ?? []) {
+    resultados.push({
+      tipo: "personal",
+      id: p.id,
+      titulo: p.nombre,
+      subtitulo: `Personal freelance · ${p.especialidad}`,
+      href: `/admin/personal/${p.id}`,
     });
   }
 

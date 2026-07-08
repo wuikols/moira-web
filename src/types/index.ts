@@ -133,6 +133,56 @@ export interface Proyecto {
   updated_at: string;
 }
 
+export type PersonalDocumentoTipo =
+  | "contrato_prestacion_servicios"
+  | "certificado_antecedentes"
+  | "otro";
+
+export interface PersonalFreelanceDocumento {
+  id: string;
+  freelancer_id: string;
+  tipo: PersonalDocumentoTipo;
+  archivo_path: string;
+  fecha_emision?: string;
+  fecha_vencimiento?: string;
+  created_at: string;
+}
+
+export interface PersonalFreelance {
+  id: string;
+  nombre: string;
+  rut?: string;
+  especialidad: string;
+  email?: string;
+  telefono?: string;
+  direccion?: string;
+  tarifa_referencia?: number;
+  portfolio_url?: string;
+  banco?: string;
+  tipo_cuenta?: string;
+  numero_cuenta?: string;
+  notas?: string;
+  activo: boolean;
+  created_at: string;
+  updated_at: string;
+  personal_freelance_documentos?: PersonalFreelanceDocumento[];
+}
+
+export type EstadoPagoPersonal = "pendiente" | "pagado";
+
+export interface ProyectoPersonal {
+  id: string;
+  proyecto_id: string;
+  freelancer_id: string;
+  rol_en_evento: string;
+  tarifa_acordada?: number;
+  estado_pago: EstadoPagoPersonal;
+  notas?: string;
+  created_at: string;
+  updated_at: string;
+  freelancer?: PersonalFreelance;
+}
+
 export type BodegaEstadoDevolucion = "pendiente" | "bueno" | "danado" | "perdido";
 
 export interface OciItem {
@@ -304,6 +354,7 @@ export type RecursoCrm =
   | "rfqs"
   | "ordenes_compra"
   | "bodega"
+  | "personal"
   | "facturacion"
   | "whatsapp"
   | "usuarios"
