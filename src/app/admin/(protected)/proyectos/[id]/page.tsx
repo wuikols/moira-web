@@ -3,13 +3,21 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { formatCLP } from "@/lib/utils";
 import ProyectoActions from "@/components/admin/ProyectoActions";
 import RfqForm from "@/components/admin/RfqForm";
 import RfqsHistorial from "@/components/admin/RfqsHistorial";
 import OrdenCompraForm from "@/components/admin/OrdenCompraForm";
 import OrdenesCompraHistorial from "@/components/admin/OrdenesCompraHistorial";
-import type { Proyecto, OciItem, UsuarioCrmBasico, Proveedor, Rfq, OrdenCompra } from "@/types";
+import FichaTecnica from "@/components/admin/FichaTecnica";
+import type {
+  Proyecto,
+  OciItem,
+  UsuarioCrmBasico,
+  Proveedor,
+  Rfq,
+  OrdenCompra,
+  BodegaItem,
+} from "@/types";
 
 export const revalidate = 0;
 
@@ -34,11 +42,17 @@ export default async function ProyectoDetailPage({ params }: Props) {
 
   const { data: oci } = await supabase
     .from("oci")
-    .select("id, oci_items(*)")
+    .select("id, oci_items(*, bodega_item:bodega_items(id, nombre, tipo))")
     .eq("proyecto_id", id)
     .maybeSingle();
 
   const ociItems = ((oci?.oci_items ?? []) as OciItem[]).sort((a, b) => a.orden - b.orden);
+
+  const { data: bodegaItems } = await supabase
+    .from("bodega_items")
+    .select("*")
+    .eq("activo", true)
+    .order("nombre");
 
   const { data: usuarios } = await supabase
     .from("usuarios_crm")
@@ -87,27 +101,7 @@ export default async function ProyectoDetailPage({ params }: Props) {
 
       <div className="grid md:grid-cols-3 gap-6">
         <div className="md:col-span-2 flex flex-col gap-6">
-          <div className="bg-card rounded-xl border border-border p-5">
-            <h2 className="font-semibold text-foreground mb-4">Ficha técnica (OCI)</h2>
-            {ociItems.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Sin ítems todavía.</p>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {ociItems.map((it) => (
-                  <div
-                    key={it.id}
-                    className="flex items-center justify-between text-sm py-2 border-b border-border last:border-0"
-                  >
-                    <div>
-                      <p className="font-medium text-foreground">{it.descripcion}</p>
-                      <p className="text-xs text-muted-foreground">{it.cantidad} unidad(es)</p>
-                    </div>
-                    <p className="text-muted-foreground">{formatCLP(it.precio_unitario_estimado)}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <FichaTecnica ociItems={ociItems} bodegaItems={(bodegaItems ?? []) as BodegaItem[]} />
 
           <RfqsHistorial rfqs={(rfqs ?? []) as Rfq[]} />
           <RfqForm

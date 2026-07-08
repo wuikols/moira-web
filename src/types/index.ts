@@ -133,6 +133,8 @@ export interface Proyecto {
   updated_at: string;
 }
 
+export type BodegaEstadoDevolucion = "pendiente" | "bueno" | "danado" | "perdido";
+
 export interface OciItem {
   id: string;
   oci_id: string;
@@ -140,6 +142,54 @@ export interface OciItem {
   cantidad: number;
   precio_unitario_estimado: number;
   orden: number;
+  bodega_item_id?: string;
+  fecha_retiro?: string;
+  fecha_devolucion?: string;
+  estado_devolucion?: BodegaEstadoDevolucion;
+  bodega_item?: BodegaItem;
+}
+
+export type BodegaItemTipo = "activo" | "consumible";
+
+export interface BodegaItem {
+  id: string;
+  nombre: string;
+  categoria?: string;
+  tipo: BodegaItemTipo;
+  stock_total: number;
+  stock_minimo: number;
+  sku?: string;
+  foto_path?: string;
+  notas?: string;
+  activo: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export type BodegaMovimientoTipo = "entrada" | "salida" | "ajuste" | "dano" | "perdida";
+
+export interface BodegaMovimiento {
+  id: string;
+  bodega_item_id: string;
+  tipo: BodegaMovimientoTipo;
+  cantidad: number;
+  motivo?: string;
+  proyecto_id?: string;
+  oci_item_id?: string;
+  usuario_id?: string;
+  created_at: string;
+  usuario?: UsuarioCrmBasico;
+  proyecto?: { id: string; nombre: string };
+}
+
+export interface BodegaReserva {
+  id: string;
+  descripcion: string;
+  cantidad: number;
+  fecha_retiro?: string;
+  fecha_devolucion?: string;
+  estado_devolucion?: BodegaEstadoDevolucion;
+  oci: { proyecto: { id: string; nombre: string; fecha_evento: string } | null } | null;
 }
 
 export interface Oci {
@@ -253,6 +303,7 @@ export type RecursoCrm =
   | "proveedores"
   | "rfqs"
   | "ordenes_compra"
+  | "bodega"
   | "facturacion"
   | "whatsapp"
   | "usuarios"

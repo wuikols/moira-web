@@ -20,6 +20,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Calendar,
+  Package,
 } from "lucide-react";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
@@ -31,7 +32,7 @@ const NAV_PRINCIPAL: {
   label: string;
   icon: typeof LayoutDashboard;
   exact?: boolean;
-  recurso: "leads" | "proyectos" | "proveedores" | "whatsapp" | null;
+  recurso: "leads" | "proyectos" | "proveedores" | "whatsapp" | "bodega" | null;
 }[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true, recurso: null },
   { href: "/admin/agenda", label: "Agenda", icon: Calendar, recurso: "proyectos" },
@@ -40,6 +41,7 @@ const NAV_PRINCIPAL: {
   { href: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle, recurso: "whatsapp" },
   { href: "/admin/proyectos", label: "Proyectos", icon: Briefcase, recurso: "proyectos" },
   { href: "/admin/proveedores", label: "Proveedores", icon: Truck, recurso: "proveedores" },
+  { href: "/admin/bodega", label: "Bodega", icon: Package, recurso: "bodega" },
 ];
 
 const NAV_AJUSTES = [
@@ -49,7 +51,7 @@ const NAV_AJUSTES = [
 ];
 
 interface Props {
-  permisos: { leads: boolean; proyectos: boolean; proveedores: boolean; whatsapp: boolean };
+  permisos: { leads: boolean; proyectos: boolean; proveedores: boolean; whatsapp: boolean; bodega: boolean };
   esAdmin: boolean;
   /** Modo solo-iconos (rail angosto). Solo tiene sentido en escritorio. */
   collapsed?: boolean;

@@ -155,7 +155,9 @@ Acordado el 2026-07-05: revisión UI/UX + rediseño SaaS del panel (inspirado en
 | 5 | Alertas por choque de fechas: aviso si se supera el tope de eventos configurado por día o si el día está bloqueado | ✅ Hecho |
 | 6 | Sincronización automática de proyectos con Google Calendar (creación, edición y eliminación de eventos en tiempo real) | ✅ Hecho (utiliza `googleapis` de forma determinista y segura) |
 
-## Etapa D4 — Bodega (inventario mixto) — 🚧 EN CONSTRUCCIÓN
+**2026-07-08** — Se respaldó en GitHub el trabajo de la Etapa D3 que había quedado solo en el computador (Agenda + Google Calendar). De paso se corrigieron 2 errores reales que impedían compilar el proyecto (`pnpm build`): faltaba un import en el formulario de contacto (`excedeLimiteEnvios`) y el logo configurable de la empresa no estaba conectado a los 4 PDFs (contrato, cotización, propuesta, orden de compra) — ahora si subes un logo en Ajustes → Empresa y sitio, también aparece en esos documentos.
+
+## Etapa D4 — Bodega (inventario mixto) — ✅ COMPLETA (código, probado en local)
 
 **Diseño acordado el 2026-07-07:**
 
@@ -166,14 +168,31 @@ Acordado el 2026-07-05: revisión UI/UX + rediseño SaaS del panel (inspirado en
 | 3 | Retorno de ítems | Se registra condición (bueno/dañado/perdido); si hay daño o pérdida el stock disponible baja solo |
 | 4 | Origen de la asignación | Se vincula desde la Ficha Técnica (OCI) ya existente — cada línea de `oci_items` puede apuntar a un ítem real de bodega en vez de solo texto libre |
 
-**Modelo de datos:**
+**Modelo de datos (ya aplicado en Supabase producción):**
 - `bodega_items` — catálogo: nombre, categoría, tipo (`activo` reutilizable / `consumible`), stock_total, stock_minimo (alerta), sku, foto, notas
-- `bodega_movimientos` — bitácora inmutable de entradas/salidas/ajustes/daños/pérdidas, con usuario y proyecto asociado
-- `oci_items` (existente) — se agregan `bodega_item_id` (nullable), `fecha_retiro`, `fecha_devolucion`, `estado_devolucion`
+- `bodega_movimientos` — bitácora inmutable de entradas/salidas/ajustes/daños/pérdidas, con usuario y proyecto asociado. Un trigger (`bodega_movimientos_aplicar_stock`) mantiene `stock_total` siempre sincronizado con la suma de movimientos — nunca se edita a mano, evitando que el número mostrado se desincronice del historial real
+- `oci_items` (existente) — se agregaron `bodega_item_id` (nullable), `fecha_retiro`, `fecha_devolucion`, `estado_devolucion`
 
-**Reglas:** stock disponible = total − reservado en fechas activas − dado de baja por daño/pérdida. Alerta de stock bajo cuando el disponible cae bajo `stock_minimo`.
+**Reglas:** stock disponible = total − reservado (ítems de la ficha técnica vinculados y aún no devueltos). Alerta de stock bajo cuando el disponible cae bajo `stock_minimo`. La sobre-reserva se avisa con un mensaje pero nunca bloquea el guardado.
 
-**Pantallas:** `/admin/bodega` (listado + alertas), `/admin/bodega/[id]` (detalle + historial), integración en la Ficha Técnica del proyecto para vincular cada línea a un ítem de bodega.
+**Pantallas construidas:**
+- `/admin/bodega` — listado con búsqueda, filtros (stock bajo, tipo, inactivos) y alerta visual de stock bajo
+- `/admin/bodega/nuevo` y `/admin/bodega/[id]` — alta y edición del ítem (con foto opcional), registrar movimientos (entrada/salida/ajuste/daño/pérdida) e historial completo
+- Ficha Técnica del proyecto (`/admin/proyectos/[id]`) — cada línea se puede vincular a un ítem real de bodega con fechas de retiro/devolución, y registrar la condición al devolver (bueno/dañado/perdido)
+- Permiso nuevo `bodega`: Administrador siempre, Producción gestiona (crear/editar/leer), Finanzas solo lectura — mismo criterio que se usó para proveedores en la Fase 4
+- Se agregó también al menú lateral y a la búsqueda global (Ctrl+K)
+
+**Se encontraron y corrigieron 3 hallazgos reales al probar esta etapa en el navegador:**
+- La migración de la Etapa D3 (tabla `dias_bloqueados` de la Agenda) nunca se había aplicado en la base de datos real — quedó solo como script preparado. Ya aplicada.
+- El formulario de contacto público tenía un import faltante que rompía la compilación (`pnpm build` fallaba) — no se habría podido desplegar a producción sin corregirlo.
+- El logo configurable de la empresa (Ajustes → Empresa y sitio) no estaba conectado a los 4 documentos PDF (contrato, cotización, propuesta, orden de compra) — ya corregido.
+- Al registrar una devolución dañada/perdida sin stock físico suficiente para dar de baja, el ítem de la ficha técnica quedaba marcado como "resuelto" aunque la baja de stock fallaba silenciosamente — un estado a medias. Se corrigió el orden de las operaciones para que, si la baja de stock falla, el ítem se quede como estaba y se muestre un error claro ("No hay stock suficiente para dar de baja esa cantidad").
+
+**Probado de punta a punta en el navegador (local):** crear ítem con stock inicial, registrar una baja por daño, vincular un ítem de la ficha técnica de un proyecto real a un ítem de bodega (incluida la alerta de sobre-reserva), y registrar la devolución en buen estado y dañada (incluido el caso límite sin stock suficiente). Los datos de prueba ya se limpiaron de la base de datos real.
+
+**Pendiente de tu parte:**
+- Revisar `/admin/bodega` en producción una vez desplegado y crear tus primeros ítems reales (mobiliario, decoración, consumibles, etc.).
+- Decidir si quieres agregar el permiso de bodega a algún otro rol además de Producción y Finanzas.
 
 ---
 

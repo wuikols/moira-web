@@ -13,7 +13,7 @@ import {
 const COLLAPSE_STORAGE_KEY = "admin_sidebar_collapsed";
 
 interface Props {
-  permisos: { leads: boolean; proyectos: boolean; proveedores: boolean; whatsapp: boolean };
+  permisos: { leads: boolean; proyectos: boolean; proveedores: boolean; whatsapp: boolean; bodega: boolean };
   esAdmin: boolean;
   usuario: {
     nombre: string;

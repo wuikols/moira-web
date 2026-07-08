@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, FileText, User, Briefcase, Truck, MessageCircle, Loader2 } from "lucide-react";
+import { Search, FileText, User, Briefcase, Truck, MessageCircle, Package, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 interface Resultado {
-  tipo: "cotizacion" | "cliente" | "proyecto" | "proveedor" | "whatsapp";
+  tipo: "cotizacion" | "cliente" | "proyecto" | "proveedor" | "whatsapp" | "bodega";
   id: string;
   titulo: string;
   subtitulo?: string;
@@ -20,6 +20,7 @@ const ICONOS = {
   proyecto: Briefcase,
   proveedor: Truck,
   whatsapp: MessageCircle,
+  bodega: Package,
 } as const;
 
 export default function BusquedaGlobal() {
