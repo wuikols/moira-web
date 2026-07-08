@@ -358,6 +358,8 @@ export interface UsuarioCrmBasico {
   nombre_completo: string;
 }
 
+export type PortafolioTipoMedia = "imagen" | "video";
+
 export interface PortafolioItem {
   id: string;
   created_at: string;
@@ -367,6 +369,21 @@ export interface PortafolioItem {
   imagen_url: string;
   destacado: boolean;
   orden: number;
+  tipo_media: PortafolioTipoMedia;
+  video_url?: string;
+}
+
+export interface HeroSlide {
+  id: string;
+  imagen_path: string;
+  titulo: string;
+  script?: string;
+  descripcion: string;
+  flip: boolean;
+  orden: number;
+  activo: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface Servicio {

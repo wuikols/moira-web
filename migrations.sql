@@ -107,3 +107,44 @@ INSERT INTO rol_permisos (rol_id, recurso, accion)
 SELECT r.id, 'bodega', 'read'
 FROM roles r
 WHERE r.nombre = 'Finanzas';
+
+-- ---------------------------------------------
+-- Etapa D5 — Portafolio multimedia + slider administrable
+-- ---------------------------------------------
+
+-- Video en portafolio (link YouTube/Vimeo, sin costo de storage)
+ALTER TABLE portafolio
+  ADD COLUMN tipo_media TEXT NOT NULL DEFAULT 'imagen' CHECK (tipo_media IN ('imagen', 'video')),
+  ADD COLUMN video_url TEXT;
+
+-- Slider administrable del inicio
+CREATE TABLE hero_slides (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  imagen_path TEXT NOT NULL,
+  titulo TEXT NOT NULL,
+  script TEXT,
+  descripcion TEXT NOT NULL,
+  flip BOOLEAN NOT NULL DEFAULT false,
+  orden INTEGER NOT NULL DEFAULT 0,
+  activo BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TRIGGER hero_slides_updated_at
+  BEFORE UPDATE ON hero_slides
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+ALTER TABLE hero_slides ENABLE ROW LEVEL SECURITY;
+
+-- Mismo permiso que portafolio: es el mismo tipo de contenido visual del sitio público
+CREATE POLICY "Public read hero_slides activos" ON hero_slides FOR SELECT
+  USING (activo = true);
+CREATE POLICY "hero_slides select autenticado" ON hero_slides FOR SELECT
+  TO authenticated USING (has_permission('portafolio', 'read'));
+CREATE POLICY "hero_slides insert" ON hero_slides FOR INSERT
+  WITH CHECK (has_permission('portafolio', 'create'));
+CREATE POLICY "hero_slides update" ON hero_slides FOR UPDATE
+  USING (has_permission('portafolio', 'edit')) WITH CHECK (has_permission('portafolio', 'edit'));
+CREATE POLICY "hero_slides delete" ON hero_slides FOR DELETE
+  USING (has_permission('portafolio', 'delete'));

@@ -11,7 +11,17 @@ import { cn } from "@/lib/utils";
 const WA = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "56912345678";
 const SLIDE_DURATION = 6000;
 
-const SLIDES = [
+export interface HeroSlideData {
+  imagen: string;
+  alt: string;
+  titulo: string;
+  script?: string;
+  descripcion: string;
+  flip: boolean;
+}
+
+/** Slides de respaldo — se usan si no hay ninguna diapositiva activa configurada en Ajustes → Slider de inicio. */
+const DEFAULT_SLIDES: HeroSlideData[] = [
   {
     imagen: "/images/hero-matrimonio-v2.png",
     alt: "Pareja de novios celebrando su matrimonio al aire libre",
@@ -59,7 +69,8 @@ const SLIDES = [
   },
 ];
 
-export default function Hero() {
+export default function Hero({ slides }: { slides?: HeroSlideData[] }) {
+  const SLIDES = slides && slides.length > 0 ? slides : DEFAULT_SLIDES;
   const reduceMotion = useReducedMotion();
   const [active, setActive] = useState(0);
 
@@ -69,9 +80,9 @@ export default function Hero() {
       setActive((i) => (i + 1) % SLIDES.length);
     }, SLIDE_DURATION);
     return () => clearInterval(timer);
-  }, [reduceMotion]);
+  }, [reduceMotion, SLIDES.length]);
 
-  const slide = SLIDES[active];
+  const slide = SLIDES[Math.min(active, SLIDES.length - 1)];
 
   return (
     <section className="relative -mt-16 md:-mt-[72px] min-h-[100dvh] overflow-hidden bg-[#0B0B0D] lg:bg-background">

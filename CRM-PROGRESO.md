@@ -194,6 +194,23 @@ Acordado el 2026-07-05: revisión UI/UX + rediseño SaaS del panel (inspirado en
 - Revisar `/admin/bodega` en producción una vez desplegado y crear tus primeros ítems reales (mobiliario, decoración, consumibles, etc.).
 - Decidir si quieres agregar el permiso de bodega a algún otro rol además de Producción y Finanzas.
 
+**2026-07-08** — Cerradas 2 acciones manuales que quedaban pendientes desde la Fase 1: se desactivó "Allow new users to sign up" en Supabase, y se subió el largo mínimo de contraseña a 8 con requisito de complejidad (en Authentication → Sign In/Providers → Email, no en Attack Protection como se había anotado antes).
+
+## Etapa D5 — Portafolio multimedia + slider administrable — ✅ COMPLETA (código, probado en local)
+
+**Decisión acordada el 2026-07-08:** el video del portafolio se maneja con link de YouTube/Vimeo (no subiendo el archivo), para no generar costos de almacenamiento en Supabase.
+
+**Lo que se construyó:**
+- Portafolio: cada elemento ahora puede ser imagen o video. Para video, sigues subiendo una foto de portada y pegas el link de YouTube o Vimeo — al hacer clic en la galería pública, se abre un reproductor embebido.
+- Slider de inicio (nueva pantalla `Ajustes → Slider de inicio`): antes las 5 diapositivas grandes de la portada del sitio estaban fijas en el código; ahora se administran desde el panel (foto, título, texto en cursiva, descripción, si la imagen va a la izquierda o derecha, orden, y activar/desactivar). Si no configuras ninguna, el sitio sigue mostrando las 5 de siempre como respaldo — nunca se queda sin diapositivas.
+
+**Se encontró y corrigió un hallazgo real al probar esta etapa:** `next.config.ts` nunca había autorizado el dominio de Supabase Storage para el componente de imágenes de Next.js (`next/image`). Esto significaba que apenas alguien subiera una foto real al Portafolio, a la Bodega, o al nuevo Slider, la imagen habría roto la página con un error en vez de mostrarse — nadie lo había notado porque el Portafolio está vacío desde que existe el sitio. Ya corregido.
+
+**Probado de punta a punta en el navegador (local):** se creó una diapositiva de prueba directamente en la base de datos (la subida de archivo real no se pudo simular con la herramienta de automatización del navegador, pero usa el mismo código ya probado del Portafolio) y se confirmó que aparece correctamente tanto en el panel como reemplazando las diapositivas de respaldo en la portada real del sitio. El dato de prueba ya se limpió.
+
+**Pendiente de tu parte:**
+- Subir tus primeras fotos/videos reales al Portafolio (hoy está vacío) y armar el Slider de inicio con tus propias fotos si quieres reemplazar las 5 genéricas actuales.
+
 ---
 
 ## Bitácora — ajustes post-Fase 1

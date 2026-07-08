@@ -3,8 +3,7 @@
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Trash2, Star, Upload } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Trash2, Star, Upload, PlayCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -15,7 +14,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createClient } from "@/lib/supabase/client";
-import type { PortafolioItem, EventoTipo } from "@/types";
+import { parseVideoUrl } from "@/lib/video";
+import type { PortafolioItem, EventoTipo, PortafolioTipoMedia } from "@/types";
 
 const TIPOS: { valor: EventoTipo; label: string }[] = [
   { valor: "boda", label: "Boda" },
@@ -25,11 +25,18 @@ const TIPOS: { valor: EventoTipo; label: string }[] = [
   { valor: "otro", label: "Otro" },
 ];
 
+const TIPOS_MEDIA: { valor: PortafolioTipoMedia; label: string }[] = [
+  { valor: "imagen", label: "Imagen" },
+  { valor: "video", label: "Video (YouTube/Vimeo)" },
+];
+
 export default function PortafolioManager({ items }: { items: PortafolioItem[] }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [titulo, setTitulo] = useState("");
   const [tipoEvento, setTipoEvento] = useState<EventoTipo>("boda");
+  const [tipoMedia, setTipoMedia] = useState<PortafolioTipoMedia>("imagen");
+  const [videoUrl, setVideoUrl] = useState("");
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,6 +44,10 @@ export default function PortafolioManager({ items }: { items: PortafolioItem[] }
     const file = e.target.files?.[0];
     if (!file || !titulo) {
       setError("Ingresa un título antes de subir la imagen.");
+      return;
+    }
+    if (tipoMedia === "video" && !parseVideoUrl(videoUrl)) {
+      setError("Pega un link válido de YouTube o Vimeo antes de subir la miniatura.");
       return;
     }
     setError(null);
@@ -63,11 +74,15 @@ export default function PortafolioManager({ items }: { items: PortafolioItem[] }
         imagen_url: publicUrl,
         destacado: false,
         orden: items.length + 1,
+        tipo_media: tipoMedia,
+        video_url: tipoMedia === "video" ? videoUrl.trim() : null,
       });
 
       if (dbErr) throw dbErr;
 
       setTitulo("");
+      setVideoUrl("");
+      setTipoMedia("imagen");
       if (fileRef.current) fileRef.current.value = "";
       router.refresh();
     } catch (err) {
@@ -104,8 +119,8 @@ export default function PortafolioManager({ items }: { items: PortafolioItem[] }
     <div className="flex flex-col gap-6">
       {/* Upload form */}
       <div className="bg-card rounded-xl border border-border p-5">
-        <h2 className="font-semibold text-foreground mb-4">Agregar imagen</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+        <h2 className="font-semibold text-foreground mb-4">Agregar al portafolio</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-4">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="titulo">Título</Label>
             <Input
@@ -136,16 +151,51 @@ export default function PortafolioManager({ items }: { items: PortafolioItem[] }
             </Select>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label>Imagen</Label>
+            <Label>Formato</Label>
+            <Select
+              value={tipoMedia}
+              onValueChange={(v) => setTipoMedia(v as PortafolioTipoMedia)}
+            >
+              <SelectTrigger>
+                <SelectValue>
+                  {(v: PortafolioTipoMedia) => TIPOS_MEDIA.find((t) => t.valor === v)?.label}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {TIPOS_MEDIA.map((t) => (
+                  <SelectItem key={t.valor} value={t.valor}>
+                    {t.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label>{tipoMedia === "video" ? "Foto de portada" : "Imagen"}</Label>
             <Input
               ref={fileRef}
               type="file"
               accept="image/*"
               onChange={handleUpload}
-              disabled={uploading || !titulo}
+              disabled={uploading || !titulo || (tipoMedia === "video" && !videoUrl)}
             />
           </div>
         </div>
+
+        {tipoMedia === "video" && (
+          <div className="flex flex-col gap-1.5 mb-4">
+            <Label htmlFor="video_url">Link del video (YouTube o Vimeo)</Label>
+            <Input
+              id="video_url"
+              value={videoUrl}
+              onChange={(e) => setVideoUrl(e.target.value)}
+              placeholder="https://www.youtube.com/watch?v=..."
+            />
+            <p className="text-xs text-muted-foreground">
+              La imagen que subas abajo se usa como portada; al hacer clic se reproduce este video.
+            </p>
+          </div>
+        )}
 
         {error && (
           <p className="text-sm text-destructive bg-destructive/10 rounded px-3 py-2">
@@ -156,7 +206,7 @@ export default function PortafolioManager({ items }: { items: PortafolioItem[] }
         {uploading && (
           <p className="text-sm text-muted-foreground flex items-center gap-2">
             <Upload className="h-3.5 w-3.5 animate-bounce" />
-            Subiendo imagen...
+            Subiendo...
           </p>
         )}
       </div>
@@ -166,7 +216,7 @@ export default function PortafolioManager({ items }: { items: PortafolioItem[] }
         <div className="bg-card rounded-xl border border-border py-16 text-center">
           <p className="text-4xl mb-3">🖼️</p>
           <p className="text-muted-foreground">
-            El portafolio está vacío. Sube la primera imagen arriba.
+            El portafolio está vacío. Sube el primer contenido arriba.
           </p>
         </div>
       ) : (
@@ -184,6 +234,11 @@ export default function PortafolioManager({ items }: { items: PortafolioItem[] }
                   className="object-cover"
                   sizes="(max-width: 768px) 50vw, 25vw"
                 />
+                {item.tipo_media === "video" && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                    <PlayCircle className="h-10 w-10 text-white drop-shadow" />
+                  </div>
+                )}
               </div>
 
               {/* Overlay on hover */}

@@ -7,7 +7,7 @@ const CSP = [
   "img-src 'self' data: https://lh3.googleusercontent.com https://*.supabase.co",
   "font-src 'self' data:",
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com",
-  "frame-src https://challenges.cloudflare.com",
+  "frame-src https://challenges.cloudflare.com https://www.youtube.com https://player.vimeo.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -28,9 +28,12 @@ const nextConfig: NextConfig = {
     dangerouslyAllowSVG: true,
     contentDispositionType: "attachment",
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
-    // Fotos de perfil de Google (login con cuenta de Workspace) en el header del admin.
     remotePatterns: [
+      // Fotos de perfil de Google (login con cuenta de Workspace) en el header del admin.
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
+      // Imágenes subidas al bucket público `imagenes` de Supabase Storage
+      // (portafolio, bodega, slider de inicio, logo).
+      { protocol: "https", hostname: "*.supabase.co" },
     ],
   },
   async headers() {

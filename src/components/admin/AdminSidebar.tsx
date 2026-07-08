@@ -21,6 +21,7 @@ import {
   ChevronsRight,
   Calendar,
   Package,
+  GalleryHorizontal,
 } from "lucide-react";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
@@ -47,6 +48,7 @@ const NAV_PRINCIPAL: {
 const NAV_AJUSTES = [
   { href: "/admin/configuracion/sitio", label: "Empresa y sitio", icon: Palette },
   { href: "/admin/portafolio", label: "Portafolio", icon: ImageIcon },
+  { href: "/admin/slider", label: "Slider de inicio", icon: GalleryHorizontal },
   { href: "/admin/configuracion/usuarios", label: "Usuarios", icon: Users },
 ];
 

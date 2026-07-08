@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { ImageOff } from "lucide-react";
+import { ImageOff, PlayCircle } from "lucide-react";
 import type { PortafolioItem, EventoTipo } from "@/types";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { parseVideoUrl } from "@/lib/video";
 
 const FILTROS: { valor: EventoTipo | "todos"; label: string }[] = [
   { valor: "todos", label: "Todos" },
@@ -76,6 +77,11 @@ export default function PortafolioGallery({ items }: { items: PortafolioItem[] }
                   className="w-full object-cover group-hover:scale-105 transition-transform duration-500"
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                 />
+                {item.tipo_media === "video" && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                    <PlayCircle className="h-14 w-14 text-white drop-shadow-lg" />
+                  </div>
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0D]/85 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
                   <div>
                     <p className="text-white font-semibold text-sm">{item.titulo}</p>
@@ -98,14 +104,24 @@ export default function PortafolioGallery({ items }: { items: PortafolioItem[] }
           {selected && (
             <>
               <DialogTitle className="sr-only">{selected.titulo}</DialogTitle>
-              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg">
-                <Image
-                  src={selected.imagen_url}
-                  alt={selected.titulo}
-                  fill
-                  sizes="(min-width: 768px) 720px, 100vw"
-                  className="object-cover"
-                />
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-black">
+                {selected.tipo_media === "video" && selected.video_url && parseVideoUrl(selected.video_url) ? (
+                  <iframe
+                    src={parseVideoUrl(selected.video_url)!.embedUrl}
+                    title={selected.titulo}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="absolute inset-0 h-full w-full"
+                  />
+                ) : (
+                  <Image
+                    src={selected.imagen_url}
+                    alt={selected.titulo}
+                    fill
+                    sizes="(min-width: 768px) 720px, 100vw"
+                    className="object-cover"
+                  />
+                )}
               </div>
               <div className="px-2 pb-1 pt-1">
                 <p className="text-sm text-foreground">{selected.titulo}</p>
