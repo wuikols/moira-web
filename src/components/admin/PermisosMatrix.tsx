@@ -4,7 +4,7 @@ import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sileo } from "sileo";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { RECURSOS_CRM, ACCIONES_CRM } from "@/config/recursos-crm";
 import type { Rol, RolPermiso, RecursoCrm, AccionCrm } from "@/types";
 
@@ -101,7 +101,7 @@ export default function PermisosMatrix({
                     <td className="px-3 py-2.5 text-foreground">{r.label}</td>
                     {ACCIONES_CRM.map((a) => (
                       <td key={a.accion} className="text-center px-3 py-2.5">
-                        <Checkbox
+                        <Switch
                           checked={marcados.has(clavePermiso(r.recurso, a.accion))}
                           onCheckedChange={() => toggle(r.recurso, a.accion)}
                         />
