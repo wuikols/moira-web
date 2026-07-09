@@ -299,3 +299,10 @@ CREATE POLICY "rol_permisos write" ON rol_permisos FOR ALL
 INSERT INTO rol_permisos (rol_id, recurso, accion)
 SELECT id, 'leads', 'delete' FROM roles WHERE nombre = 'Ventas'
 ON CONFLICT (rol_id, recurso, accion) DO NOTHING;
+
+-- ---------------------------------------------
+-- Representante(s) legal(es) de la empresa (para Ajustes → Empresa y sitio
+-- y la cláusula de comparecencia del Contrato)
+-- ---------------------------------------------
+ALTER TABLE configuracion_sitio
+  ADD COLUMN representantes_legales jsonb NOT NULL DEFAULT '[]'::jsonb;

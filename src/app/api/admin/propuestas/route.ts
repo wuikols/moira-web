@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   const permiso = await requirePermission("propuestas", "create");
   if (!permiso.ok) {
     return NextResponse.json(
-      { error: permiso.status === 401 ? "No autorizado" : "Sin permiso para crear propuestas" },
+      { error: permiso.status === 401 ? "No autorizado" : "Sin permiso para crear cotizaciones" },
       { status: permiso.status }
     );
   }
@@ -87,7 +87,7 @@ export async function POST(request: Request) {
 
   if (propuestaError || !propuesta) {
     console.error("Error creando propuesta:", propuestaError);
-    return NextResponse.json({ error: "No se pudo crear la propuesta" }, { status: 500 });
+    return NextResponse.json({ error: "No se pudo crear la cotización" }, { status: 500 });
   }
 
   const { error: itemsError } = await admin.from("propuesta_items").insert(
@@ -102,7 +102,7 @@ export async function POST(request: Request) {
 
   if (itemsError) {
     console.error("Error guardando ítems de propuesta:", itemsError);
-    return NextResponse.json({ error: "No se pudo guardar el detalle de la propuesta" }, { status: 500 });
+    return NextResponse.json({ error: "No se pudo guardar el detalle de la cotización" }, { status: 500 });
   }
 
   await admin.from("cotizaciones").update({ estado: "cotizacion_enviada" }).eq("id", cotizacion_id);
@@ -132,7 +132,7 @@ export async function POST(request: Request) {
     await resend.emails.send({
       from,
       to: cotizacion.email,
-      subject: `Tu propuesta para tu ${cotizacion.tipo_evento} — Moiras Producciones`,
+      subject: `Tu cotización para tu ${cotizacion.tipo_evento} — Moiras Producciones`,
       html: htmlBody,
     });
   } catch (err) {
@@ -158,18 +158,18 @@ async function buildEmailPropuesta({
   const { primaryColor, textColor } = await getEmailDesignTokens();
   
   const contentHtml = `
-    <h1 style="color: ${primaryColor}; margin-top: 0; margin-bottom: 24px; font-size: 24px;">¡Ya tenemos tu propuesta!</h1>
+    <h1 style="color: ${primaryColor}; margin-top: 0; margin-bottom: 24px; font-size: 24px;">¡Ya tenemos tu cotización!</h1>
     <p style="margin: 0 0 16px;">Hola <strong>${nombreCliente}${nombrePareja ? ` & ${nombrePareja}` : ""}</strong>,</p>
-    <p style="margin: 0 0 24px;">Hemos preparado con mucho cariño el detalle de tu propuesta. El total estimado es de <strong>${formatCLP(montoTotal)}</strong>.</p>
+    <p style="margin: 0 0 24px;">Hemos preparado con mucho cariño el detalle de tu cotización. El total estimado es de <strong>${formatCLP(montoTotal)}</strong>.</p>
     ${mensajeCliente ? `<div style="background-color: #FDF2F8; border-left: 4px solid ${primaryColor}; padding: 16px; border-radius: 4px; margin-bottom: 24px;"><p style="margin: 0; font-style: italic;">${mensajeCliente.replace(/\n/g, "<br>")}</p></div>` : ""}
     <p style="margin: 0 0 16px;">Puedes revisar el detalle completo, incluyendo todos los servicios, y aprobarla o rechazarla directamente desde el siguiente enlace:</p>
-    ${buildEmailButton("Ver propuesta completa", link, primaryColor, textColor)}
-    <p style="margin: 0 0 24px; color: #6B7280; font-size: 14px;">Esta propuesta tiene una vigencia de ${VIGENCIA_DIAS} días desde su envío.</p>
+    ${buildEmailButton("Ver cotización completa", link, primaryColor, textColor)}
+    <p style="margin: 0 0 24px; color: #6B7280; font-size: 14px;">Esta cotización tiene una vigencia de ${VIGENCIA_DIAS} días desde su envío.</p>
     <p style="margin: 0;">Con cariño,<br><strong>Equipo Moiras Producciones</strong></p>
   `;
 
   return buildBaseEmail({
-    title: "Tu propuesta — Moiras Producciones",
+    title: "Tu cotización — Moiras Producciones",
     preheader: "Revisa el detalle y presupuesto para tu evento.",
     contentHtml,
   });

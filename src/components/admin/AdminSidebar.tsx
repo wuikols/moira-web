@@ -24,6 +24,7 @@ import {
   GalleryHorizontal,
   Users2,
   ShieldCheck,
+  Contact,
 } from "lucide-react";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
@@ -35,11 +36,12 @@ const NAV_PRINCIPAL: {
   label: string;
   icon: typeof LayoutDashboard;
   exact?: boolean;
-  recurso: "leads" | "proyectos" | "proveedores" | "whatsapp" | "bodega" | "personal" | null;
+  recurso: "leads" | "proyectos" | "proveedores" | "whatsapp" | "bodega" | "personal" | "clientes" | null;
 }[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true, recurso: null },
   { href: "/admin/agenda", label: "Agenda", icon: Calendar, recurso: "proyectos" },
-  { href: "/admin/cotizaciones", label: "Cotizaciones", icon: FileText, recurso: "leads" },
+  { href: "/admin/cotizaciones", label: "Solicitudes", icon: FileText, recurso: "leads" },
+  { href: "/admin/clientes", label: "Clientes", icon: Contact, recurso: "clientes" },
   { href: "/admin/mensajes", label: "Mensajes", icon: Mail, recurso: "leads" },
   { href: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle, recurso: "whatsapp" },
   { href: "/admin/proyectos", label: "Proyectos", icon: Briefcase, recurso: "proyectos" },
@@ -64,6 +66,7 @@ interface Props {
     whatsapp: boolean;
     bodega: boolean;
     personal: boolean;
+    clientes: boolean;
   };
   esAdmin: boolean;
   /** Modo solo-iconos (rail angosto). Solo tiene sentido en escritorio. */

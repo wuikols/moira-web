@@ -32,7 +32,7 @@ export default function PropuestaDecisionButtons({ token }: { token: string }) {
       }
 
       sileo.success({
-        title: decision === "aprobar" ? "¡Propuesta aprobada!" : "Propuesta rechazada",
+        title: decision === "aprobar" ? "¡Cotización aprobada!" : "Cotización rechazada",
       });
       router.refresh();
     } catch {
@@ -52,7 +52,7 @@ export default function PropuestaDecisionButtons({ token }: { token: string }) {
               className="flex-1 gap-2"
             >
               <Check className="h-4 w-4" />
-              Aprobar propuesta
+              Aprobar cotización
             </Button>
             <Button
               variant="outline"

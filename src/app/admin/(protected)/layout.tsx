@@ -59,6 +59,11 @@ export default async function AdminProtectedLayout({
     p_accion: "read",
   });
 
+  const { data: puedeVerClientes } = await supabase.rpc("has_permission", {
+    p_recurso: "clientes",
+    p_accion: "read",
+  });
+
   return (
     <AdminShell
       permisos={{
@@ -68,6 +73,7 @@ export default async function AdminProtectedLayout({
         whatsapp: !!puedeVerWhatsapp,
         bodega: !!puedeVerBodega,
         personal: !!puedeVerPersonal,
+        clientes: !!puedeVerClientes,
       }}
       esAdmin={esAdmin}
       usuario={{

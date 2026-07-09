@@ -44,12 +44,12 @@ export async function POST(request: Request, { params }: Params) {
     .single();
 
   if (error || !propuesta) {
-    return NextResponse.json({ error: "Propuesta no encontrada" }, { status: 404 });
+    return NextResponse.json({ error: "Cotización no encontrada" }, { status: 404 });
   }
 
   if (propuesta.estado === "aprobada" || propuesta.estado === "rechazada") {
     return NextResponse.json(
-      { error: "Esta propuesta ya fue respondida y no se puede cambiar la decisión." },
+      { error: "Esta cotización ya fue respondida y no se puede cambiar la decisión." },
       { status: 409 }
     );
   }
@@ -59,7 +59,7 @@ export async function POST(request: Request, { params }: Params) {
     vencimiento.setDate(vencimiento.getDate() + VIGENCIA_DIAS);
     if (vencimiento < new Date()) {
       return NextResponse.json(
-        { error: "Esta propuesta ya venció. Contáctanos para recibir una nueva." },
+        { error: "Esta cotización ya venció. Contáctanos para recibir una nueva." },
         { status: 410 }
       );
     }

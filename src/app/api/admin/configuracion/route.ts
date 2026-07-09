@@ -29,6 +29,19 @@ const configSchema = z.object({
       linkedin: z.string().trim().url().optional().or(z.literal("")),
     })
     .optional(),
+  representantes_legales: z
+    .array(
+      z.object({
+        nombre: z.string().trim().min(1),
+        rut: z.string().trim().min(1),
+        profesion: z.string().trim().optional(),
+        direccion: z.string().trim().optional(),
+        comuna: z.string().trim().optional(),
+        provincia: z.string().trim().optional(),
+        region: z.string().trim().optional(),
+      })
+    )
+    .optional(),
   max_eventos_por_dia: z.number().int().min(1).max(20).optional(),
   horario_atencion: z
     .object({

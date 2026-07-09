@@ -42,6 +42,22 @@ export interface Cotizacion {
   origen?: string;
 }
 
+export interface Cliente {
+  id: string;
+  tipo?: string;
+  nombre?: string;
+  nombre_pareja?: string;
+  email?: string;
+  telefono?: string;
+  rut?: string;
+  razon_social?: string;
+  giro?: string;
+  direccion?: string;
+  comuna?: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export type PropuestaEstado = "enviada" | "vista" | "aprobada" | "rechazada";
 
 export interface PropuestaItem {
@@ -482,6 +498,16 @@ export interface HorarioAtencion {
   eventos: string;
 }
 
+export interface RepresentanteLegal {
+  nombre: string;
+  rut: string;
+  profesion?: string;
+  direccion?: string;
+  comuna?: string;
+  provincia?: string;
+  region?: string;
+}
+
 export interface ConfiguracionSitio {
   id: number;
   logo_claro_path?: string;
@@ -495,6 +521,7 @@ export interface ConfiguracionSitio {
   telefono?: string;
   email_contacto?: string;
   redes_sociales: RedesSociales;
+  representantes_legales: RepresentanteLegal[];
   max_eventos_por_dia: number;
   horario_atencion: HorarioAtencion;
   updated_at: string;

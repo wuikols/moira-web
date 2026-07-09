@@ -6,7 +6,8 @@ import { ChevronRight } from "lucide-react";
 
 const LABELS: Record<string, string> = {
   admin: "Dashboard",
-  cotizaciones: "Cotizaciones",
+  cotizaciones: "Solicitudes",
+  clientes: "Clientes",
   mensajes: "Mensajes",
   whatsapp: "WhatsApp",
   proyectos: "Proyectos",

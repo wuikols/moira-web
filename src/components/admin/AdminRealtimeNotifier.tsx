@@ -96,7 +96,7 @@ export default function AdminRealtimeNotifier() {
           if (table === "cotizaciones") {
             const c = record as Cotizacion;
             sileo.info({
-              title: "Nueva cotización",
+              title: "Nueva solicitud",
               description: `${c.nombre_cliente} — ${c.tipo_evento}`,
               button: {
                 title: "Ver",
@@ -139,7 +139,7 @@ export default function AdminRealtimeNotifier() {
             if (p.estado !== "aprobada" && p.estado !== "rechazada") return;
 
             sileo[p.estado === "aprobada" ? "success" : "warning"]({
-              title: p.estado === "aprobada" ? "¡Propuesta aprobada!" : "Propuesta rechazada",
+              title: p.estado === "aprobada" ? "¡Cotización aprobada!" : "Cotización rechazada",
               description: `Versión ${p.numero_version}`,
               button: {
                 title: "Ver",

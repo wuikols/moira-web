@@ -295,7 +295,7 @@ export default function AgendaManager({
           </div>
           <div className="flex items-center gap-1.5">
             <span className="h-3 w-3 rounded-full bg-purple-400" />
-            <span className="text-muted-foreground font-medium">Tentativos (Cotizaciones)</span>
+            <span className="text-muted-foreground font-medium">Tentativos (Solicitudes)</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="h-3 w-3 rounded bg-red-100 border border-red-300 dark:bg-red-950/20" />

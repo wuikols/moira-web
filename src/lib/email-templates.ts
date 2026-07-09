@@ -62,8 +62,8 @@ export async function buildBaseEmail({
             <table width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #FFFFFF; border-radius: 12px; border: 1px solid #E5E7EB; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
               <!-- Header -->
               <tr>
-                <td align="center" style="padding: 8px 24px; border-bottom: 1px solid #F3F4F6;">
-                  <img src="${logoUrl}" alt="${nombreEmpresa}" style="max-height: 100px; max-width: 350px; height: auto; display: block;" />
+                <td align="center" style="padding: 24px; border-bottom: 1px solid #F3F4F6;">
+                  <img src="${logoUrl}" alt="${nombreEmpresa}" style="max-height: 160px; max-width: 480px; height: auto; display: block;" />
                 </td>
               </tr>
               <!-- Content -->

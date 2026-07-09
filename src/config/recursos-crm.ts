@@ -13,9 +13,9 @@ export interface RecursoCrmMeta {
  * crea un recurso nuevo desde la UI.
  */
 export const RECURSOS_CRM: RecursoCrmMeta[] = [
-  { recurso: "leads", label: "Cotizaciones (leads)", grupo: "Ventas" },
+  { recurso: "leads", label: "Solicitudes (leads)", grupo: "Ventas" },
   { recurso: "clientes", label: "Clientes", grupo: "Ventas" },
-  { recurso: "propuestas", label: "Propuestas", grupo: "Ventas" },
+  { recurso: "propuestas", label: "Cotizaciones", grupo: "Ventas" },
   { recurso: "contratos", label: "Contratos", grupo: "Ventas" },
   { recurso: "proyectos", label: "Proyectos / Agenda", grupo: "Operación" },
   { recurso: "proveedores", label: "Proveedores", grupo: "Bodega y proveedores" },

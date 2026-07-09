@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
-import type { ConfiguracionSitio } from "@/types";
+import type { ConfiguracionSitio, RepresentanteLegal } from "@/types";
 
 export const CONFIG_SITIO_TAG = "config-sitio";
 
@@ -59,6 +59,7 @@ export interface DatosEmpresa {
   email?: string;
   colores?: { primary: string; secondary: string; accent: string } | null;
   logoUrl?: string;
+  representantesLegales: RepresentanteLegal[];
 }
 
 /**
@@ -83,5 +84,6 @@ export async function getDatosEmpresa(): Promise<DatosEmpresa | null> {
     email: config?.email_contacto ?? undefined,
     colores: config?.paleta_custom ?? null,
     logoUrl: config?.logo_claro_path ? urlPublicaImagen(config.logo_claro_path) : undefined,
+    representantesLegales: config?.representantes_legales ?? [],
   };
 }

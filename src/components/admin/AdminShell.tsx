@@ -20,6 +20,7 @@ interface Props {
     whatsapp: boolean;
     bodega: boolean;
     personal: boolean;
+    clientes: boolean;
   };
   esAdmin: boolean;
   usuario: {

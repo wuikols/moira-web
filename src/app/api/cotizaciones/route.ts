@@ -162,7 +162,7 @@ export async function POST(request: Request) {
     await resend.emails.send({
       from,
       to: equipo,
-      subject: `Nueva cotización: ${data.tipo_evento} de ${data.nombre_cliente}`,
+      subject: `Nueva solicitud: ${data.tipo_evento} de ${data.nombre_cliente}`,
       html: await buildEmailEquipo(data, cotizacionId),
     });
 
@@ -185,7 +185,7 @@ export async function POST(request: Request) {
 async function buildEmailEquipo(data: Omit<z.infer<typeof cotizacionSchema>, "consentimiento_aceptado">, id: string) {
   const { primaryColor } = await getEmailDesignTokens();
   const contentHtml = `
-    <h2 style="color: ${primaryColor}; margin-top: 0; margin-bottom: 24px;">Nueva cotización recibida</h2>
+    <h2 style="color: ${primaryColor}; margin-top: 0; margin-bottom: 24px;">Nueva solicitud recibida</h2>
     <p style="margin: 0 0 16px;"><strong>ID del Lead:</strong> ${id}</p>
     <table width="100%" cellpadding="8" cellspacing="0" style="border-collapse: collapse; margin-bottom: 24px;">
       <tr><td style="border-bottom: 1px solid #E5E7EB; width: 30%;"><strong>Cliente</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.nombre_cliente}${data.nombre_pareja ? ` & ${data.nombre_pareja}` : ""}</td></tr>
@@ -204,7 +204,7 @@ async function buildEmailEquipo(data: Omit<z.infer<typeof cotizacionSchema>, "co
   `;
 
   return buildBaseEmail({
-    title: `Nueva cotización: ${data.tipo_evento}`,
+    title: `Nueva solicitud: ${data.tipo_evento}`,
     contentHtml,
   });
 }
@@ -216,7 +216,7 @@ async function buildEmailCliente(data: Omit<z.infer<typeof cotizacionSchema>, "c
     <p style="margin: 0 0 16px;">Hola <strong>${data.nombre_cliente}</strong>,</p>
     <p style="margin: 0 0 16px;">Gracias por cotizar con nosotros. Hemos recibido tu solicitud para tu <strong>${data.tipo_evento}</strong> el día <strong>${data.fecha_evento}</strong> en ${data.lugar_evento}.</p>
     <div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 4px; padding: 16px; margin-bottom: 24px;">
-      <p style="margin: 0;">Nuestro equipo ya está revisando los detalles y te enviaremos una propuesta formal y personalizada <strong>dentro de las próximas 24 horas</strong>.</p>
+      <p style="margin: 0;">Nuestro equipo ya está revisando los detalles y te enviaremos una cotización formal y personalizada <strong>dentro de las próximas 24 horas</strong>.</p>
     </div>
     <p style="margin: 0 0 24px;">Si tienes alguna pregunta urgente o necesitas agregar más información, puedes responder directamente a este correo o contactarnos por nuestro canal oficial de WhatsApp.</p>
     <p style="margin: 0;">Con cariño,<br><strong>Equipo Moiras Producciones</strong></p>

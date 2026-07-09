@@ -86,16 +86,16 @@ export default function PropuestaForm({
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error ?? "Error al enviar la propuesta");
+        throw new Error(data.error ?? "Error al enviar la cotización");
       }
 
-      sileo.success({ title: "Propuesta enviada al cliente" });
+      sileo.success({ title: "Cotización enviada al cliente" });
       setItems([{ ...ITEM_VACIO }]);
       setMensajeCliente("");
       router.refresh();
       onEnviada?.();
     } catch (err) {
-      sileo.error({ title: err instanceof Error ? err.message : "No se pudo enviar la propuesta" });
+      sileo.error({ title: err instanceof Error ? err.message : "No se pudo enviar la cotización" });
     } finally {
       setEnviando(false);
     }
@@ -103,7 +103,7 @@ export default function PropuestaForm({
 
   return (
     <div className="bg-card rounded-xl border border-border p-5 flex flex-col gap-4">
-      <h2 className="font-semibold text-foreground">Nueva propuesta</h2>
+      <h2 className="font-semibold text-foreground">Nueva cotización</h2>
 
       <div className="flex flex-col gap-2">
         {items.map((it, i) => (
@@ -156,7 +156,7 @@ export default function PropuestaForm({
         <Textarea
           id="mensaje-cliente"
           rows={3}
-          placeholder="Un mensaje personalizado que verá el cliente junto a la propuesta..."
+          placeholder="Un mensaje personalizado que verá el cliente junto a la cotización..."
           value={mensajeCliente}
           onChange={(e) => setMensajeCliente(e.target.value)}
         />

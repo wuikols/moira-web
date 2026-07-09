@@ -11,7 +11,7 @@ import type { Propuesta, PropuestaItem } from "@/types";
 const VIGENCIA_DIAS = 15;
 
 export const metadata: Metadata = {
-  title: "Tu propuesta",
+  title: "Tu cotización",
   robots: { index: false, follow: false },
 };
 
@@ -58,14 +58,14 @@ export default async function PropuestaDecisionPage({ params }: Props) {
     <div className="min-h-[100dvh] bg-muted flex flex-col items-center px-4 py-12">
       <div className="w-full max-w-2xl flex flex-col gap-6">
         <div className="flex justify-center">
-          <Logo className="h-14" priority />
+          <Logo className="h-20" priority />
         </div>
 
         <Card>
           <CardHeader>
             <CardTitle className="text-xl">
               Hola {cotizacion.nombre_cliente}
-              {cotizacion.nombre_pareja && ` & ${cotizacion.nombre_pareja}`}, esta es tu propuesta
+              {cotizacion.nombre_pareja && ` & ${cotizacion.nombre_pareja}`}, esta es tu cotización
             </CardTitle>
             <p className="text-sm text-muted-foreground">
               {cotizacion.tipo_evento} — {cotizacion.fecha_evento}
@@ -110,7 +110,7 @@ export default async function PropuestaDecisionPage({ params }: Props) {
             </a>
 
             <p className="text-xs text-muted-foreground text-center">
-              Propuesta enviada el {propuesta.enviada_en ? formatDate(propuesta.enviada_en) : "—"} ·
+              Cotización enviada el {propuesta.enviada_en ? formatDate(propuesta.enviada_en) : "—"} ·
               válida por {VIGENCIA_DIAS} días.
             </p>
           </CardContent>
@@ -121,8 +121,8 @@ export default async function PropuestaDecisionPage({ params }: Props) {
             <CardContent className="py-6 text-center">
               <p className="text-foreground font-medium">
                 {propuesta.estado === "aprobada"
-                  ? "Ya aprobaste esta propuesta. Nuestro equipo se pondrá en contacto contigo pronto."
-                  : "Ya rechazaste esta propuesta. Si cambiaste de opinión, escríbenos directamente."}
+                  ? "Ya aprobaste esta cotización. Nuestro equipo se pondrá en contacto contigo pronto."
+                  : "Ya rechazaste esta cotización. Si cambiaste de opinión, escríbenos directamente."}
               </p>
             </CardContent>
           </Card>
@@ -130,7 +130,7 @@ export default async function PropuestaDecisionPage({ params }: Props) {
           <Card>
             <CardContent className="py-6 text-center">
               <p className="text-foreground font-medium">
-                Esta propuesta ya venció. Contáctanos para recibir una versión actualizada.
+                Esta cotización ya venció. Contáctanos para recibir una versión actualizada.
               </p>
             </CardContent>
           </Card>

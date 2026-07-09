@@ -80,8 +80,8 @@ export default function CotizadorWizard() {
       localStorage.removeItem(STORAGE_KEY);
       setEnviado(true);
       sileo.success({
-        title: "Cotización enviada",
-        description: "Te contactaremos con una propuesta en menos de 24 horas.",
+        title: "Solicitud enviada",
+        description: "Te contactaremos con una cotización en menos de 24 horas.",
       });
     } catch (e) {
       const message = e instanceof Error ? e.message : "Error al enviar la cotización";

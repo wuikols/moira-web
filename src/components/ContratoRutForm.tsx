@@ -7,21 +7,27 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { isValidRutCL, formatRutCL } from "@/lib/utils";
+import { isValidRutCL } from "@/lib/utils";
 
 export default function ContratoRutForm({
   token,
   rutInicial,
+  nombreInicial,
+  direccionInicial,
+  telefonoInicial,
 }: {
   token: string;
   rutInicial?: string;
+  nombreInicial?: string;
+  direccionInicial?: string;
+  telefonoInicial?: string;
 }) {
   const router = useRouter();
   const [formData, setFormData] = useState({
     rut: rutInicial ?? "",
-    nombre: "",
-    direccion: "",
-    telefono: "",
+    nombre: nombreInicial?.toUpperCase() ?? "",
+    direccion: direccionInicial?.toUpperCase() ?? "",
+    telefono: telefonoInicial?.toUpperCase() ?? "",
     representante: "",
   });
   const [enviando, setEnviando] = useState(false);
@@ -91,7 +97,7 @@ export default function ContratoRutForm({
             id="nombre"
             placeholder="Ej. Juan Pérez o Productora Spa"
             value={formData.nombre}
-            onChange={(e) => setFormData(prev => ({ ...prev, nombre: e.target.value }))}
+            onChange={(e) => setFormData(prev => ({ ...prev, nombre: e.target.value.toUpperCase() }))}
           />
         </div>
 
@@ -114,7 +120,7 @@ export default function ContratoRutForm({
             id="direccion"
             placeholder="Av. Providencia 1234, Santiago"
             value={formData.direccion}
-            onChange={(e) => setFormData(prev => ({ ...prev, direccion: e.target.value }))}
+            onChange={(e) => setFormData(prev => ({ ...prev, direccion: e.target.value.toUpperCase() }))}
           />
         </div>
 
@@ -124,7 +130,7 @@ export default function ContratoRutForm({
             id="telefono"
             placeholder="+56 9 1234 5678"
             value={formData.telefono}
-            onChange={(e) => setFormData(prev => ({ ...prev, telefono: e.target.value }))}
+            onChange={(e) => setFormData(prev => ({ ...prev, telefono: e.target.value.toUpperCase() }))}
           />
         </div>
 
@@ -134,7 +140,7 @@ export default function ContratoRutForm({
             id="representante"
             placeholder="Nombre del representante legal (si aplica)"
             value={formData.representante}
-            onChange={(e) => setFormData(prev => ({ ...prev, representante: e.target.value }))}
+            onChange={(e) => setFormData(prev => ({ ...prev, representante: e.target.value.toUpperCase() }))}
           />
           <span className="text-xs text-muted-foreground">Solo si eres empresa y el contrato lo firma un representante.</span>
         </div>

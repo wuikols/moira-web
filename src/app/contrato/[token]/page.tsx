@@ -37,21 +37,23 @@ export default async function ContratoPage({ params }: Props) {
     };
   };
 
-  let rutActual: string | undefined;
+  let datosCliente:
+    | { rut?: string; nombre?: string; razon_social?: string; direccion?: string; telefono?: string }
+    | undefined;
   if (cotizacion.cliente_id) {
     const { data: cliente } = await admin
       .from("clientes")
-      .select("rut")
+      .select("rut, nombre, razon_social, direccion, telefono")
       .eq("id", cotizacion.cliente_id)
       .maybeSingle();
-    rutActual = cliente?.rut ?? undefined;
+    if (cliente) datosCliente = cliente;
   }
 
   return (
     <div className="min-h-[100dvh] bg-muted flex flex-col items-center px-4 py-12">
       <div className="w-full max-w-2xl flex flex-col gap-6">
         <div className="flex justify-center">
-          <Logo className="h-14" priority />
+          <Logo className="h-20" priority />
         </div>
 
         <Card>
@@ -100,7 +102,13 @@ export default async function ContratoPage({ params }: Props) {
             </CardContent>
           </Card>
         ) : !contrato.contenido_html ? (
-          <ContratoRutForm token={token} rutInicial={rutActual} />
+          <ContratoRutForm
+            token={token}
+            rutInicial={datosCliente?.rut}
+            nombreInicial={datosCliente?.razon_social || datosCliente?.nombre}
+            direccionInicial={datosCliente?.direccion}
+            telefonoInicial={datosCliente?.telefono}
+          />
         ) : (
           <ContratoOtpForm token={token} />
         )}

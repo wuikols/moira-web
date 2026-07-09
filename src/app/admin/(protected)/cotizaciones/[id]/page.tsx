@@ -13,7 +13,9 @@ import PropuestaForm from "@/components/admin/PropuestaForm";
 import ContratosHistorial from "@/components/admin/ContratosHistorial";
 import ContratoForm from "@/components/admin/ContratoForm";
 import ActividadTimeline, { type Actividad } from "@/components/admin/ActividadTimeline";
-import type { Cotizacion, Contrato, Propuesta, UsuarioCrmBasico } from "@/types";
+import type { Cliente, Cotizacion, Contrato, Propuesta, UsuarioCrmBasico } from "@/types";
+import { getServicio } from "@/config/servicios";
+import ClienteCotizanteForm from "@/components/admin/ClienteCotizanteForm";
 
 export const revalidate = 0;
 
@@ -21,7 +23,7 @@ type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  return { title: `Cotización ${id.slice(0, 8)} | Admin` };
+  return { title: `Solicitud ${id.slice(0, 8)} | Admin` };
 }
 
 export default async function CotizacionDetailPage({ params }: Props) {
@@ -58,6 +60,16 @@ export default async function CotizacionDetailPage({ params }: Props) {
     (p) => p.estado === "aprobada" && !contratos?.some((c) => c.propuesta_id === p.id)
   );
 
+  let cliente: Cliente | null = null;
+  if (c.cliente_id) {
+    const { data } = await supabase
+      .from("clientes")
+      .select("*")
+      .eq("id", c.cliente_id)
+      .maybeSingle<Cliente>();
+    cliente = data ?? null;
+  }
+
   // Actividad de la cotización + de sus propuestas y contratos
   const idsRelacionados = [
     id,
@@ -89,16 +101,6 @@ export default async function CotizacionDetailPage({ params }: Props) {
             Recibida el {formatDate(c.created_at)}
           </p>
         </div>
-
-        <a
-          href={`/api/pdf/${id}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-2")}
-        >
-          <Download className="h-3.5 w-3.5" />
-          PDF
-        </a>
       </div>
 
       <div className="grid md:grid-cols-3 gap-6">
@@ -108,7 +110,7 @@ export default async function CotizacionDetailPage({ params }: Props) {
             <TabsList className="mb-4">
               <TabsTrigger value="resumen">Resumen</TabsTrigger>
               <TabsTrigger value="propuestas">
-                Propuestas{propuestas?.length ? ` (${propuestas.length})` : ""}
+                Cotizaciones{propuestas?.length ? ` (${propuestas.length})` : ""}
               </TabsTrigger>
               <TabsTrigger value="contratos">
                 Contratos{contratos?.length ? ` (${contratos.length})` : ""}
@@ -117,6 +119,25 @@ export default async function CotizacionDetailPage({ params }: Props) {
             </TabsList>
 
             <TabsContent value="resumen" className="flex flex-col gap-6">
+              {/* PDF de la solicitud (servicios marcados por el cliente en la web, sin precios) */}
+              <div className="bg-card rounded-xl border border-border p-5 flex items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-semibold text-foreground">PDF de la solicitud</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Servicios que el cliente marcó al hacer la solicitud, sin precios.
+                  </p>
+                </div>
+                <a
+                  href={`/api/pdf/${id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-2 shrink-0")}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  PDF
+                </a>
+              </div>
+
               {/* Contacto */}
               <div className="bg-card rounded-xl border border-border p-5">
                 <h2 className="font-semibold text-foreground mb-4">Contacto</h2>
@@ -183,7 +204,7 @@ export default async function CotizacionDetailPage({ params }: Props) {
                           key={s}
                           className="px-2.5 py-1 bg-primary/10 text-primary rounded-full text-xs font-medium"
                         >
-                          {s}
+                          {getServicio(s)?.titulo ?? s}
                         </span>
                       ))}
                     </div>
@@ -209,6 +230,7 @@ export default async function CotizacionDetailPage({ params }: Props) {
             </TabsContent>
 
             <TabsContent value="propuestas" className="flex flex-col gap-6">
+              {cliente && <ClienteCotizanteForm cliente={cliente} />}
               <PropuestasHistorial propuestas={(propuestas ?? []) as Propuesta[]} />
               <PropuestaForm cotizacionId={id} />
             </TabsContent>

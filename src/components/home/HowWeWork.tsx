@@ -11,9 +11,9 @@ const STEPS = [
       "Completa nuestro cotizador en línea o escríbenos por WhatsApp. Cuéntanos tu fecha, tipo de evento y qué servicios necesitas.",
   },
   {
-    titulo: "Recibe tu propuesta",
+    titulo: "Recibe tu cotización",
     descripcion:
-      "En 24 horas te enviamos una propuesta personalizada con todos los detalles y precios adaptados a tu evento.",
+      "En 24 horas te enviamos una cotización personalizada con todos los detalles y precios adaptados a tu evento.",
   },
   {
     titulo: "Confirmamos los detalles",

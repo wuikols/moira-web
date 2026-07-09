@@ -19,7 +19,7 @@ export async function GET(_request: Request, { params }: Params) {
 
   const { data: oc, error } = await supabase
     .from("ordenes_compra")
-    .select("*, oc_items(*), proveedor:proveedores(nombre)")
+    .select("*, oc_items(*), proveedor:proveedores(nombre, rut, contacto_nombre, email, direccion)")
     .eq("id", id)
     .single();
 
@@ -29,14 +29,14 @@ export async function GET(_request: Request, { params }: Params) {
 
   const { oc_items, proveedor, ...ocData } = oc as OrdenCompra & {
     oc_items: OcItem[];
-    proveedor: { nombre: string };
+    proveedor: { nombre: string; rut?: string; contacto_nombre?: string; email?: string; direccion?: string };
   };
 
   const buffer = await renderToBuffer(
     createElement(OrdenCompraPDF, {
       oc: ocData,
       items: oc_items.sort((a, b) => a.orden - b.orden),
-      proveedorNombre: proveedor.nombre,
+      proveedor,
       empresa: (await getDatosEmpresa()) ?? undefined,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     }) as any

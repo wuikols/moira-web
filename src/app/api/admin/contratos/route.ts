@@ -66,12 +66,12 @@ export async function POST(request: Request) {
     .single();
 
   if (propuestaError || !propuesta) {
-    return NextResponse.json({ error: "Propuesta no encontrada" }, { status: 404 });
+    return NextResponse.json({ error: "Cotización no encontrada" }, { status: 404 });
   }
 
   if (propuesta.estado !== "aprobada") {
     return NextResponse.json(
-      { error: "Solo se puede generar un contrato desde una propuesta aprobada" },
+      { error: "Solo se puede generar un contrato desde una cotización aprobada" },
       { status: 409 }
     );
   }

@@ -77,7 +77,7 @@ export function renderContratoHtml(datos: DatosContrato): string {
 
     <h2>3. Alcance de los servicios</h2>
     <p>Los servicios contratados, su descripción detallada, cantidades y
-    condiciones técnicas se especifican en la propuesta comercial aprobada por
+    condiciones técnicas se especifican en la cotización aprobada por
     el Cliente, que forma parte integrante de este contrato. Cualquier servicio
     adicional no incluido deberá cotizarse y aprobarse por separado antes de su
     ejecución.</p>

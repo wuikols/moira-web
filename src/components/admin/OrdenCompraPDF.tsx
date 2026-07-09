@@ -1,276 +1,97 @@
-import { Document, Page, Text, View, StyleSheet, Font, Image } from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { formatCLP, formatDate } from "@/lib/utils";
 import type { DatosEmpresa } from "@/lib/config-sitio";
 import type { OrdenCompra, OcItem } from "@/types";
-
-Font.register({
-  family: 'Inter',
-  fonts: [
-    { src: 'https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-regular.ttf', fontWeight: 400 },
-    { src: 'https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-italic.ttf', fontWeight: 400, fontStyle: 'italic' },
-    { src: 'https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-600.ttf', fontWeight: 600 },
-    { src: 'https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-700.ttf', fontWeight: 700 }
-  ]
-});
+import { PdfDocHeader, PdfFooter, PdfTotalsIva, pdfSharedStyles, PDF_COLORS } from "./pdf/PdfBrand";
 
 const styles = StyleSheet.create({
-  page: {
-    backgroundColor: "#FFFFFF",
-    fontFamily: "Inter",
-    color: "#1E293B",
-  },
-  topBar: {
-    height: 8,
-    width: "100%",
-  },
-  container: {
-    padding: 48,
-  },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 40,
-  },
-  logoContainer: {
-    marginBottom: 12,
-  },
-  logoImage: {
-    width: 140,
-    height: 45,
-    objectFit: "contain",
-  },
-  companyName: {
-    fontSize: 20,
-    fontWeight: 700,
-    color: "#0F172A",
-    marginBottom: 4,
-  },
-  companyInfo: {
-    fontSize: 9,
-    color: "#64748B",
-    lineHeight: 1.5,
-  },
-  docTitleBlock: {
-    alignItems: "flex-end",
-  },
-  docTitle: {
-    fontSize: 24,
-    fontWeight: 700,
-    color: "#E2E8F0",
-    textTransform: "uppercase",
-    letterSpacing: 1,
-    marginBottom: 8,
-  },
-  docMetaLine: {
-    flexDirection: "row",
-    marginBottom: 4,
-  },
-  docMetaLabel: {
-    fontSize: 9,
-    fontWeight: 600,
-    color: "#475569",
-    marginRight: 4,
-  },
-  docMetaValue: {
-    fontSize: 9,
-    color: "#475569",
-  },
-  infoGrid: {
-    flexDirection: "row",
-    backgroundColor: "#F8FAFC",
-    borderRadius: 12,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: "#F1F5F9",
-    marginBottom: 32,
-  },
-  infoCol: {
-    flex: 1,
-  },
-  infoHeading: {
-    fontSize: 8,
-    fontWeight: 700,
-    color: "#94A3B8",
-    textTransform: "uppercase",
-    letterSpacing: 1,
-    marginBottom: 10,
-  },
-  infoTextBold: {
-    fontSize: 11,
-    fontWeight: 700,
-    color: "#0F172A",
-    marginBottom: 4,
-  },
-  infoText: {
-    fontSize: 9,
-    color: "#475569",
-    marginBottom: 4,
-    paddingRight: 10,
-  },
-  table: {
-    marginBottom: 32,
-  },
-  tableHeader: {
-    flexDirection: "row",
-    borderBottomWidth: 2,
-    borderBottomColor: "#E2E8F0",
-    paddingBottom: 8,
-  },
-  thDesc: { flex: 2, fontSize: 8, fontWeight: 700, color: "#64748B", textTransform: "uppercase" },
-  thCant: { flex: 0.5, fontSize: 8, fontWeight: 700, color: "#64748B", textTransform: "uppercase", textAlign: "center" },
-  thPrecio: { flex: 1, fontSize: 8, fontWeight: 700, color: "#64748B", textTransform: "uppercase", textAlign: "right" },
-  thTotal: { flex: 1, fontSize: 8, fontWeight: 700, color: "#64748B", textTransform: "uppercase", textAlign: "right" },
-  tableRow: {
-    flexDirection: "row",
-    borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
-    paddingVertical: 12,
-  },
-  tdDescTitle: { fontSize: 9, fontWeight: 700, color: "#0F172A" },
-  tdCant: { 
-    fontSize: 9, 
-    color: "#334155",
-    backgroundColor: "#F1F5F9",
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 4,
-    alignSelf: "center",
-  },
-  tdPrecio: { fontSize: 9, color: "#475569", textAlign: "right" },
-  tdTotal: { fontSize: 9, fontWeight: 700, color: "#0F172A", textAlign: "right" },
+  thDesc: { flex: 2, fontSize: 8, fontWeight: 700, color: PDF_COLORS.mutedLight, textTransform: "uppercase" },
+  thCant: { flex: 0.5, fontSize: 8, fontWeight: 700, color: PDF_COLORS.mutedLight, textTransform: "uppercase", textAlign: "center" },
+  thPrecio: { flex: 1, fontSize: 8, fontWeight: 700, color: PDF_COLORS.mutedLight, textTransform: "uppercase", textAlign: "right" },
+  thTotal: { flex: 1, fontSize: 8, fontWeight: 700, color: PDF_COLORS.mutedLight, textTransform: "uppercase", textAlign: "right" },
+  tdDescTitle: { fontSize: 9.5, fontWeight: 700, color: PDF_COLORS.ink },
+  tdPrecio: { flex: 1, fontSize: 9, color: PDF_COLORS.muted, textAlign: "right" },
+  tdTotal: { flex: 1, fontSize: 9, fontWeight: 700, color: PDF_COLORS.ink, textAlign: "right" },
   bottomSection: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 32,
+    marginBottom: 24,
   },
-  termsBlock: {
-    flex: 1.2,
-    paddingRight: 32,
-  },
-  termsHeading: {
-    fontSize: 9,
-    fontWeight: 700,
-    color: "#0F172A",
-    marginBottom: 8,
-  },
-  termItem: {
-    fontSize: 9,
-    color: "#64748B",
-    marginBottom: 4,
-    lineHeight: 1.5,
-  },
-  totalsBlock: {
-    flex: 0.8,
-    backgroundColor: "#F8FAFC",
-    borderRadius: 12,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: "#F1F5F9",
-  },
-  finalTotalRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    marginBottom: 4,
-  },
-  finalTotalLabel: {
-    fontSize: 10,
-    fontWeight: 700,
-    color: "#0F172A",
-  },
-  finalTotalValue: {
-    fontSize: 18,
-    fontWeight: 700,
-  },
-  footerDivider: {
-    borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
-    marginBottom: 20,
-  },
-  footer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  footerText: {
-    fontSize: 9,
-    color: "#64748B",
-  }
+  termsBlock: { flex: 1.2, paddingRight: 28 },
+  termsHeading: { fontSize: 9, fontWeight: 700, color: PDF_COLORS.ink, marginBottom: 8 },
+  termItem: { fontSize: 8.5, color: PDF_COLORS.mutedLight, marginBottom: 4, lineHeight: 1.5 },
 });
+
+interface ProveedorInfo {
+  nombre: string;
+  rut?: string;
+  contacto_nombre?: string;
+  email?: string;
+  direccion?: string;
+}
 
 interface Props {
   oc: OrdenCompra;
   items: OcItem[];
-  proveedorNombre: string;
+  proveedor: ProveedorInfo;
   empresa?: DatosEmpresa;
 }
 
-export default function OrdenCompraPDF({ oc, items, proveedorNombre, empresa }: Props) {
-  const brandColor = empresa?.colores?.primary || "#3B82F6";
-  const razonSocialProductora = empresa?.razonSocial ?? process.env.PRODUCTORA_RAZON_SOCIAL ?? "Moiras Producciones";
-  const rutProductora = empresa?.rut ?? process.env.PRODUCTORA_RUT ?? "(pendiente)";
-  
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-  const logoPath = empresa?.logoUrl || "/images/Logo PNG.png";
-  const logo = logoPath.startsWith("http") ? logoPath : `${baseUrl}${logoPath.replace(/ /g, "%20")}`;
+export default function OrdenCompraPDF({ oc, items, proveedor, empresa }: Props) {
+  const brandColor = empresa?.colores?.primary || PDF_COLORS.brand;
+  const razonSocialProductora = empresa?.razonSocial ?? "Moiras Producciones";
+  const folio = oc.id.split('-').join('').slice(0, 8).toUpperCase();
 
   return (
     <Document>
-      <Page size="A4" style={styles.page}>
-        <View style={[styles.topBar, { backgroundColor: brandColor }]} />
+      <Page size="A4" style={pdfSharedStyles.page}>
+        <View style={[pdfSharedStyles.topBar, { backgroundColor: brandColor }]} />
 
-        <View style={styles.container}>
-          <View style={styles.header}>
-            <View>
-              <View style={styles.logoContainer}>
-                {logo ? (
-                  <Image src={logo} style={styles.logoImage} />
-                ) : (
-                  <Text style={styles.companyName}>{razonSocialProductora}</Text>
-                )}
-              </View>
-              <Text style={styles.companyInfo}>{razonSocialProductora}</Text>
-              <Text style={styles.companyInfo}>RUT: {rutProductora}</Text>
-              <Text style={styles.companyInfo}>ventas@moirasproducciones.cl</Text>
+        <View style={pdfSharedStyles.container}>
+          <PdfDocHeader
+            empresa={empresa}
+            tipoDocumento="Orden de Compra"
+            folio={folio}
+            accentColor={PDF_COLORS.danger}
+            metaRows={[
+              { label: "Emisión", value: oc.enviada_en ? formatDate(oc.enviada_en) : formatDate(new Date().toISOString()) },
+              { label: "Estado", value: oc.estado.charAt(0).toUpperCase() + oc.estado.slice(1) },
+            ]}
+          />
+
+          <View style={pdfSharedStyles.infoGrid3}>
+            <View style={pdfSharedStyles.infoCol3}>
+              <Text style={pdfSharedStyles.infoHeading}>Proveedor</Text>
+              <Text style={pdfSharedStyles.infoTextBold}>{proveedor.nombre}</Text>
+              {proveedor.rut && <Text style={pdfSharedStyles.infoText}>RUT: {proveedor.rut}</Text>}
+              {proveedor.direccion && <Text style={pdfSharedStyles.infoText}>{proveedor.direccion}</Text>}
             </View>
-            <View style={styles.docTitleBlock}>
-              <Text style={styles.docTitle}>Orden Compra</Text>
-              <View style={styles.docMetaLine}>
-                <Text style={styles.docMetaLabel}>Nº Documento:</Text>
-                <Text style={styles.docMetaValue}>#OC-{oc.id.split('-').join('').slice(0, 8).toUpperCase()}</Text>
-              </View>
-              <View style={styles.docMetaLine}>
-                <Text style={styles.docMetaLabel}>Fecha Emisión:</Text>
-                <Text style={styles.docMetaValue}>{oc.enviada_en ? formatDate(oc.enviada_en) : formatDate(new Date().toISOString())}</Text>
-              </View>
+            <View style={pdfSharedStyles.infoCol3}>
+              <Text style={pdfSharedStyles.infoHeading}>Contacto</Text>
+              {proveedor.contacto_nombre && <Text style={pdfSharedStyles.infoText}>Atención a: {proveedor.contacto_nombre}</Text>}
+              {proveedor.email && <Text style={pdfSharedStyles.infoText}>Correo: {proveedor.email}</Text>}
+            </View>
+            <View style={pdfSharedStyles.infoCol3}>
+              <Text style={pdfSharedStyles.infoHeading}>Solicitante</Text>
+              <Text style={pdfSharedStyles.infoTextBold}>{razonSocialProductora}</Text>
+              <Text style={pdfSharedStyles.infoText}>Encarga los servicios detallados a continuación conforme a los términos establecidos.</Text>
             </View>
           </View>
 
-          <View style={styles.infoGrid}>
-            <View style={styles.infoCol}>
-              <Text style={styles.infoHeading}>Proveedor:</Text>
-              <Text style={styles.infoTextBold}>{proveedorNombre}</Text>
-            </View>
-            <View style={styles.infoCol}>
-              <Text style={styles.infoHeading}>Solicitante:</Text>
-              <Text style={styles.infoTextBold}>{razonSocialProductora}</Text>
-              <Text style={styles.infoText}>Encarga los servicios detallados a continuación conforme a los términos establecidos.</Text>
-            </View>
-          </View>
-
-          <View style={styles.table}>
-            <View style={styles.tableHeader}>
-              <Text style={styles.thDesc}>Descripción del Servicio / Producto</Text>
+          <View style={pdfSharedStyles.table}>
+            <View style={pdfSharedStyles.tableHeader}>
+              <Text style={styles.thDesc}>Descripción del servicio / producto</Text>
               <Text style={styles.thCant}>Cant.</Text>
-              <Text style={styles.thPrecio}>Precio Unit.</Text>
+              <Text style={styles.thPrecio}>Precio unit.</Text>
               <Text style={styles.thTotal}>Total</Text>
             </View>
             {items.map((it) => (
-              <View key={it.id} style={styles.tableRow}>
+              <View key={it.id} style={pdfSharedStyles.tableRow}>
                 <View style={{ flex: 2 }}>
                   <Text style={styles.tdDescTitle}>{it.descripcion}</Text>
                 </View>
                 <View style={{ flex: 0.5, alignItems: "center", justifyContent: "center" }}>
-                  <Text style={styles.tdCant}>{it.cantidad}</Text>
+                  <Text style={pdfSharedStyles.qtyBadge}>{it.cantidad}</Text>
                 </View>
                 <Text style={styles.tdPrecio}>{formatCLP(it.precio_unitario)}</Text>
                 <Text style={styles.tdTotal}>{formatCLP(it.cantidad * it.precio_unitario)}</Text>
@@ -280,29 +101,21 @@ export default function OrdenCompraPDF({ oc, items, proveedorNombre, empresa }: 
 
           <View style={styles.bottomSection}>
             <View style={styles.termsBlock}>
-              <Text style={styles.termsHeading}>Términos y Condiciones</Text>
+              <Text style={styles.termsHeading}>Términos y condiciones</Text>
               {oc.cronograma_acceso && (
                 <Text style={styles.termItem}>• Acceso: {oc.cronograma_acceso}</Text>
               )}
               {oc.clausula_penalizacion && (
                 <Text style={styles.termItem}>• Penalización: {oc.clausula_penalizacion}</Text>
               )}
+              <Text style={styles.termItem}>• Es obligatorio indicar el N° de esta orden de compra en la factura correspondiente.</Text>
             </View>
-            <View style={styles.totalsBlock}>
-              <View style={styles.finalTotalRow}>
-                <Text style={styles.finalTotalLabel}>Total Compra</Text>
-                <Text style={[styles.finalTotalValue, { color: brandColor }]}>
-                  {formatCLP(oc.monto_total)}
-                </Text>
-              </View>
+            <View style={{ flex: 0.8 }}>
+              <PdfTotalsIva montoConIva={oc.monto_total} brandColor={brandColor} labelFinal="Total compra" />
             </View>
           </View>
 
-          <View style={styles.footerDivider} />
-          
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>Documento generado automáticamente por sistema.</Text>
-          </View>
+          <PdfFooter texto="Documento generado automáticamente por el sistema." />
         </View>
       </Page>
     </Document>

@@ -21,7 +21,7 @@ export default function PropuestasHistorial({ propuestas }: { propuestas: Propue
 
   return (
     <div className="bg-card rounded-xl border border-border p-5">
-      <h2 className="font-semibold text-foreground mb-4">Propuestas enviadas</h2>
+      <h2 className="font-semibold text-foreground mb-4">Cotizaciones enviadas</h2>
       <div className="flex flex-col gap-3">
         {propuestas.map((p) => (
           <div key={p.id} className="border border-border rounded-lg p-4">

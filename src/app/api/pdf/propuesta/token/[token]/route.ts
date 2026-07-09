@@ -14,7 +14,9 @@ export async function GET(_request: Request, { params }: Params) {
   const admin = createAdminClient();
   const { data: propuesta, error } = await admin
     .from("propuestas")
-    .select("*, propuesta_items(*), cotizaciones(nombre_cliente, nombre_pareja, tipo_evento, fecha_evento)")
+    .select(
+      "*, propuesta_items(*), cotizaciones(nombre_cliente, nombre_pareja, tipo_evento, fecha_evento, lugar_evento, email, clientes(nombre, razon_social, rut, direccion)), ejecutivo:usuarios_crm(nombre_completo, cargo, email, celular, telefono_whatsapp)"
+    )
     .eq("token", token)
     .single();
 
@@ -22,13 +24,17 @@ export async function GET(_request: Request, { params }: Params) {
     return new NextResponse("No encontrado", { status: 404 });
   }
 
-  const { cotizaciones: cotizacion, propuesta_items, ...propuestaData } = propuesta as Propuesta & {
+  const { cotizaciones: cotizacion, propuesta_items, ejecutivo, ...propuestaData } = propuesta as Propuesta & {
     propuesta_items: PropuestaItem[];
+    ejecutivo?: { nombre_completo: string; cargo?: string; email?: string; celular?: string; telefono_whatsapp?: string } | null;
     cotizaciones: {
       nombre_cliente: string;
       nombre_pareja?: string;
       tipo_evento: string;
       fecha_evento: string;
+      lugar_evento?: string;
+      email?: string;
+      clientes?: { nombre?: string; razon_social?: string; rut?: string; direccion?: string } | null;
     };
   };
 
@@ -38,6 +44,7 @@ export async function GET(_request: Request, { params }: Params) {
       propuesta: propuestaData,
       items: propuesta_items,
       cotizacion,
+      ejecutivo: ejecutivo ?? undefined,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     }) as any
   );

@@ -4,14 +4,24 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { sileo } from "sileo";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { PALETAS, PALETA_DEFAULT_SLUG, getPaleta, esHexValido } from "@/config/paletas";
 import type { LogosSitio } from "@/lib/config-sitio";
-import type { ConfiguracionSitio, RedesSociales } from "@/types";
+import type { ConfiguracionSitio, RedesSociales, RepresentanteLegal } from "@/types";
+
+const REPRESENTANTE_VACIO: RepresentanteLegal = {
+  nombre: "",
+  rut: "",
+  profesion: "",
+  direccion: "",
+  comuna: "",
+  provincia: "",
+  region: "",
+};
 
 const REDES: { clave: keyof RedesSociales; label: string; placeholder: string }[] = [
   { clave: "instagram", label: "Instagram", placeholder: "https://instagram.com/tu-cuenta" },
@@ -48,6 +58,25 @@ export default function ConfiguracionSitioManager({
   // Redes
   const [redes, setRedes] = useState<RedesSociales>(config.redes_sociales ?? {});
 
+  // Representantes legales
+  const [representantes, setRepresentantes] = useState<RepresentanteLegal[]>(
+    config.representantes_legales?.length ? config.representantes_legales : []
+  );
+
+  function agregarRepresentante() {
+    setRepresentantes((prev) => [...prev, { ...REPRESENTANTE_VACIO }]);
+  }
+
+  function quitarRepresentante(idx: number) {
+    setRepresentantes((prev) => prev.filter((_, i) => i !== idx));
+  }
+
+  function actualizarRepresentante(idx: number, campo: keyof RepresentanteLegal, valor: string) {
+    setRepresentantes((prev) =>
+      prev.map((r, i) => (i === idx ? { ...r, [campo]: valor } : r))
+    );
+  }
+
   // Logos
   const [logoClaro, setLogoClaro] = useState<File | null>(null);
   const [logoOscuro, setLogoOscuro] = useState<File | null>(null);
@@ -58,6 +87,12 @@ export default function ConfiguracionSitioManager({
   async function handleGuardar() {
     if (usarCustom && (!esHexValido(custom.primary) || !esHexValido(custom.secondary) || !esHexValido(custom.accent))) {
       sileo.error({ title: "Los colores personalizados deben ser válidos (#RRGGBB)" });
+      return;
+    }
+
+    const representantesValidos = representantes.filter((r) => r.nombre.trim() && r.rut.trim());
+    if (representantes.some((r) => (r.nombre.trim() || r.rut.trim()) && !(r.nombre.trim() && r.rut.trim()))) {
+      sileo.error({ title: "Cada representante necesita al menos nombre y RUT" });
       return;
     }
 
@@ -76,6 +111,7 @@ export default function ConfiguracionSitioManager({
           telefono,
           email_contacto: email,
           redes_sociales: redes,
+          representantes_legales: representantesValidos,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -357,6 +393,99 @@ export default function ConfiguracionSitioManager({
             <Label htmlFor="direccion-empresa">Dirección</Label>
             <Input id="direccion-empresa" value={direccion} onChange={(e) => setDireccion(e.target.value)} />
           </div>
+        </div>
+      </section>
+
+      {/* ============ REPRESENTANTES LEGALES ============ */}
+      <section className="bg-card rounded-xl border border-border p-5 flex flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="font-semibold text-foreground">Representante(s) legal(es)</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Aparecen en la cláusula de comparecencia del Contrato (&quot;representada legalmente por...&quot;).
+              Puedes agregar más de uno si la empresa tiene varios.
+            </p>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={agregarRepresentante} className="gap-1.5 shrink-0">
+            <Plus className="h-3.5 w-3.5" />
+            Agregar
+          </Button>
+        </div>
+
+        {representantes.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            Sin representantes cargados aún — el Contrato usará un texto genérico hasta que agregues uno.
+          </p>
+        )}
+
+        <div className="flex flex-col gap-4">
+          {representantes.map((rep, idx) => (
+            <div key={idx} className="rounded-lg border border-border p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">Representante {idx + 1}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => quitarRepresentante(idx)}
+                  title="Quitar"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <Label>Nombre completo</Label>
+                  <Input
+                    value={rep.nombre}
+                    onChange={(e) => actualizarRepresentante(idx, "nombre", e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label>RUT</Label>
+                  <Input
+                    value={rep.rut}
+                    onChange={(e) => actualizarRepresentante(idx, "rut", e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label>Profesión</Label>
+                  <Input
+                    value={rep.profesion ?? ""}
+                    onChange={(e) => actualizarRepresentante(idx, "profesion", e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label>Dirección completa</Label>
+                  <Input
+                    value={rep.direccion ?? ""}
+                    onChange={(e) => actualizarRepresentante(idx, "direccion", e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label>Comuna</Label>
+                  <Input
+                    value={rep.comuna ?? ""}
+                    onChange={(e) => actualizarRepresentante(idx, "comuna", e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label>Provincia</Label>
+                  <Input
+                    value={rep.provincia ?? ""}
+                    onChange={(e) => actualizarRepresentante(idx, "provincia", e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label>Región</Label>
+                  <Input
+                    value={rep.region ?? ""}
+                    onChange={(e) => actualizarRepresentante(idx, "region", e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
