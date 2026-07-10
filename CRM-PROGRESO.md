@@ -65,7 +65,6 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 **Dato legal usado:** Mayar Solutions SpA, RUT 77.796.206-K, como firmante "la Productora" en los contratos.
 
 **Pendiente de tu parte:**
-- Agregar las variables `PRODUCTORA_RAZON_SOCIAL` y `PRODUCTORA_RUT` en Vercel (Settings → Environment Variables) — sin esto, generar un contrato en producción falla a propósito (nunca se genera un contrato con datos legales vacíos).
 - Probar el flujo completo con una cotización real antes de usarlo con clientes.
 - El texto legal del contrato (`legal-drafts/plantilla-contrato-servicios.md` y su versión en código) sigue siendo un primer borrador mío, pendiente de que un abogado lo revise — mismo criterio que el resto de los textos legales del proyecto.
 
@@ -316,4 +315,5 @@ Esta etapa se cortó a mitad de camino porque el computador se quedó sin memori
 ## Bitácora
 
 - **2026-07-03** — Plan de arquitectura completo generado (agente Fable) y aprobado. Las 6 decisiones abiertas fueron confirmadas por el cliente. Arrancó implementación de Fase 1.
+- **2026-07-09** — Verificado que `PRODUCTORA_RAZON_SOCIAL` y `PRODUCTORA_RUT` ya estaban configuradas desde el 4 de julio: como variables de entorno en Vercel y también en Ajustes → Empresa y sitio (razón social `Mayar Solutions SpA`, RUT `77.796.206-K`), que es la fuente prioritaria (`getDatosEmpresa()` lee la DB primero, con las env vars como respaldo). Generar contratos en producción no está bloqueado por esto.
 - **2026-07-03** — Migración fundacional aplicada en Supabase (proyecto `moiras-producciones`, id `vqozaegsmtzxlfgwbpmb`): tablas `usuarios_crm`, `roles`, `rol_permisos`, `clientes`, `actividades`, `consentimientos`, función `has_permission()`, y políticas RLS reemplazando el modelo de "un solo rol admin" en `cotizaciones` y `portafolio`. Se crearon 4 roles base (Administrador, Ventas, Producción, Finanzas) y se vinculó la cuenta existente `admin@moirasproducciones.cl` con username **`admin`** y rol Administrador. Revisión de seguridad (advisors) sin hallazgos reales pendientes.
