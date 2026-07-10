@@ -323,3 +323,9 @@ ALTER TABLE usuarios_crm ADD COLUMN rut text;
 -- en el sidebar del panel admin
 -- ---------------------------------------------
 ALTER TABLE whatsapp_conversaciones ADD COLUMN leido boolean NOT NULL DEFAULT true;
+
+-- ---------------------------------------------
+-- Representante legal del cliente (cuando es empresa), para la cláusula
+-- de comparecencia del Contrato
+-- ---------------------------------------------
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS representante text;

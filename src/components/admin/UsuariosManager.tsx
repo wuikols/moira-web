@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sileo } from "sileo";
 import {
@@ -67,6 +67,14 @@ const PERFIL_VACIO: FormPerfil = {
 export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
   const router = useRouter();
   const [usuarios, setUsuarios] = useState(usuariosIniciales);
+
+  // usuariosIniciales cambia cuando router.refresh() vuelve a pedir los
+  // datos al servidor (ej. tras crear un usuario) — sin este efecto, el
+  // estado local se quedaría pegado en los datos de la primera carga y el
+  // usuario nuevo no aparecería hasta recargar la página entera.
+  useEffect(() => {
+    setUsuarios(usuariosIniciales);
+  }, [usuariosIniciales]);
 
   // Crear usuario
   const [username, setUsername] = useState("");

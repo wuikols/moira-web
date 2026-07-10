@@ -37,7 +37,7 @@ export default function ContratoForm({
   const router = useRouter();
   const [hitos, setHitos] = useState<HitoForm[]>(hitosPorDefecto(montoTotal));
   const [politicaCancelacion, setPoliticaCancelacion] = useState(
-    "Se retiene un 50% del anticipo si la cancelación ocurre con menos de 30 días de anticipación a la fecha del evento; el anticipo se restituye completo si la cancelación ocurre con más de 30 días de anticipación."
+    "Cancelación con más de 90 días de anticipación a la fecha del evento: se retiene el 100% del anticipo de reserva. Cancelación entre 89 y 30 días de anticipación: se retiene el 100% del anticipo más el 50% de las cuotas intermedias ya pagadas. Cancelación con menos de 30 días de anticipación: se retiene o exige el 100% del valor total del contrato."
   );
   const [mensajeCliente, setMensajeCliente] = useState("");
   const [enviando, setEnviando] = useState(false);

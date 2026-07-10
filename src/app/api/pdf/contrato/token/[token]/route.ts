@@ -37,13 +37,19 @@ export async function GET(_request: Request, { params }: Params) {
   };
 
   let rutCliente: string | undefined;
+  let direccionCliente: string | undefined;
+  let telefonoCliente: string | undefined;
+  let representanteCliente: string | undefined;
   if (cotizacion.cliente_id) {
     const { data: cliente } = await admin
       .from("clientes")
-      .select("rut")
+      .select("rut, direccion, telefono, representante")
       .eq("id", cotizacion.cliente_id)
       .maybeSingle();
     rutCliente = cliente?.rut ?? undefined;
+    direccionCliente = cliente?.direccion ?? undefined;
+    telefonoCliente = cliente?.telefono ?? undefined;
+    representanteCliente = cliente?.representante ?? undefined;
   }
 
   const buffer = await renderToBuffer(
@@ -52,6 +58,9 @@ export async function GET(_request: Request, { params }: Params) {
       hitos: contrato_hitos.sort((a, b) => a.orden - b.orden),
       cotizacion,
       rutCliente,
+      direccionCliente,
+      telefonoCliente,
+      representanteCliente,
       empresa: (await getDatosEmpresa()) ?? undefined,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     }) as any

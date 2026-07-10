@@ -74,8 +74,9 @@ export async function POST(request: Request, { params }: Params) {
   if (cotizacion.cliente_id) {
     const updateData: any = { rut: rutFormateado };
     if (parsed.data.direccion) updateData.direccion = parsed.data.direccion;
-    if (parsed.data.nombre) updateData.nombre_completo = parsed.data.nombre;
-    // Si la tabla de clientes tiene teléfono, lo guardamos. Ignoramos si da error silenciado en Supabase.
+    if (parsed.data.nombre) updateData.nombre = parsed.data.nombre;
+    if (parsed.data.telefono) updateData.telefono = parsed.data.telefono;
+    if (parsed.data.representante) updateData.representante = parsed.data.representante;
     await admin.from("clientes").update(updateData).eq("id", cotizacion.cliente_id);
   }
 
@@ -101,10 +102,16 @@ export async function POST(request: Request, { params }: Params) {
     razonSocialProductora: empresa.razonSocial,
     rutProductora: empresa.rut,
     nombreComercialProductora: empresa.nombreComercial,
+    direccionProductora: empresa.direccion,
+    emailProductora: empresa.email,
+    representantesLegalesProductora: empresa.representantesLegales,
     fechaContrato: new Date().toISOString(),
     nombreCliente: parsed.data.nombre || cotizacion.nombre_cliente,
     nombrePareja: cotizacion.nombre_pareja ?? undefined,
     rutCliente: rutFormateado,
+    direccionCliente: parsed.data.direccion,
+    telefonoCliente: parsed.data.telefono,
+    representanteLegalCliente: parsed.data.representante,
     numeroPropuesta: contrato.cotizacion_id.slice(0, 8),
     versionPropuesta: propuesta?.numero_version ?? 1,
     tipoEvento: cotizacion.tipo_evento,
