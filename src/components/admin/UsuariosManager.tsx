@@ -31,7 +31,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { cn, formatCelularCL, formatRutMientrasEscribe } from "@/lib/utils";
+import { cn, formatCelularCL, formatRutMientrasEscribe, isValidRutCL, isValidEmail, isValidTelefonoCL } from "@/lib/utils";
 import type { Rol, UsuarioCrmConRol } from "@/types";
 import SelectorUbicacionChile from "./SelectorUbicacionChile";
 
@@ -86,6 +86,12 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
   const [passwordManual, setPasswordManual] = useState("");
   const [creando, setCreando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [rutTouched, setRutTouched] = useState(false);
+  const [emailTouched, setEmailTouched] = useState(false);
+  const [celularTouched, setCelularTouched] = useState(false);
+  const rutValido = !perfil.rut || isValidRutCL(perfil.rut);
+  const emailValido = !perfil.email || isValidEmail(perfil.email);
+  const celularValido = !perfil.celular || isValidTelefonoCL(perfil.celular);
 
   // Credenciales generadas (post-crear / post-resetear)
   const [credenciales, setCredenciales] = useState<{ username: string; password: string } | null>(null);
@@ -97,6 +103,12 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
   const [editRolId, setEditRolId] = useState("");
   const [guardandoEdicion, setGuardandoEdicion] = useState(false);
   const [errorEdicion, setErrorEdicion] = useState<string | null>(null);
+  const [rutTouchedEdit, setRutTouchedEdit] = useState(false);
+  const [emailTouchedEdit, setEmailTouchedEdit] = useState(false);
+  const [celularTouchedEdit, setCelularTouchedEdit] = useState(false);
+  const rutValidoEdit = !editForm.rut || isValidRutCL(editForm.rut);
+  const emailValidoEdit = !editForm.email || isValidEmail(editForm.email);
+  const celularValidoEdit = !editForm.celular || isValidTelefonoCL(editForm.celular);
 
   // Regenerar contraseña
   const [passwordUser, setPasswordUser] = useState<UsuarioCrmConRol | null>(null);
@@ -117,6 +129,18 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
 
     if (passwordModo === "manual" && passwordManual.length < 8) {
       setError("La contraseña manual debe tener al menos 8 caracteres");
+      return;
+    }
+    if (!rutValido) {
+      setError("El RUT ingresado no es válido");
+      return;
+    }
+    if (!emailValido) {
+      setError("El correo ingresado no es válido");
+      return;
+    }
+    if (!celularValido) {
+      setError("El celular ingresado no es válido");
       return;
     }
 
@@ -216,6 +240,18 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
 
   async function handleGuardarEdicion() {
     if (!editando) return;
+    if (!rutValidoEdit) {
+      setErrorEdicion("El RUT ingresado no es válido");
+      return;
+    }
+    if (!emailValidoEdit) {
+      setErrorEdicion("El correo ingresado no es válido");
+      return;
+    }
+    if (!celularValidoEdit) {
+      setErrorEdicion("El celular ingresado no es válido");
+      return;
+    }
     setGuardandoEdicion(true);
     setErrorEdicion(null);
     try {
@@ -362,9 +398,14 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
                 type="email"
                 value={perfil.email}
                 onChange={(e) => actualizarPerfil("email", e.target.value)}
+                onBlur={() => setEmailTouched(true)}
+                aria-invalid={emailTouched && !emailValido}
                 placeholder="maria@moirasproducciones.cl"
                 required
               />
+              {emailTouched && !emailValido && (
+                <span className="text-xs text-destructive">Ingresa un correo válido, con @ y dominio.</span>
+              )}
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="new-rut">RUT</Label>
@@ -373,7 +414,12 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
                 placeholder="12.345.678-9"
                 value={perfil.rut}
                 onChange={(e) => actualizarPerfil("rut", formatRutMientrasEscribe(e.target.value))}
+                onBlur={() => setRutTouched(true)}
+                aria-invalid={rutTouched && !rutValido}
               />
+              {rutTouched && !rutValido && (
+                <span className="text-xs text-destructive">El RUT ingresado no es válido.</span>
+              )}
             </div>
             <div className="flex flex-col gap-1.5">
               <Label>Rol</Label>
@@ -416,8 +462,13 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
                 id="new-celular"
                 value={perfil.celular}
                 onChange={(e) => actualizarPerfil("celular", formatCelularCL(e.target.value))}
+                onBlur={() => setCelularTouched(true)}
+                aria-invalid={celularTouched && !celularValido}
                 placeholder="+56 9 1234 5678"
               />
+              {celularTouched && !celularValido && (
+                <span className="text-xs text-destructive">Ingresa un celular chileno completo, ej: +56 9 1234 5678.</span>
+              )}
             </div>
           </div>
 
@@ -626,7 +677,12 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
                 type="email"
                 value={editForm.email}
                 onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))}
+                onBlur={() => setEmailTouchedEdit(true)}
+                aria-invalid={emailTouchedEdit && !emailValidoEdit}
               />
+              {emailTouchedEdit && !emailValidoEdit && (
+                <span className="text-xs text-destructive">Ingresa un correo válido, con @ y dominio.</span>
+              )}
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="edit-rut">RUT</Label>
@@ -635,7 +691,12 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
                 placeholder="12.345.678-9"
                 value={editForm.rut}
                 onChange={(e) => setEditForm((f) => ({ ...f, rut: formatRutMientrasEscribe(e.target.value) }))}
+                onBlur={() => setRutTouchedEdit(true)}
+                aria-invalid={rutTouchedEdit && !rutValidoEdit}
               />
+              {rutTouchedEdit && !rutValidoEdit && (
+                <span className="text-xs text-destructive">El RUT ingresado no es válido.</span>
+              )}
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="edit-cargo">Cargo</Label>
@@ -659,7 +720,12 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
                 id="edit-celular"
                 value={editForm.celular}
                 onChange={(e) => setEditForm((f) => ({ ...f, celular: formatCelularCL(e.target.value) }))}
+                onBlur={() => setCelularTouchedEdit(true)}
+                aria-invalid={celularTouchedEdit && !celularValidoEdit}
               />
+              {celularTouchedEdit && !celularValidoEdit && (
+                <span className="text-xs text-destructive">Ingresa un celular chileno completo, ej: +56 9 1234 5678.</span>
+              )}
             </div>
           </div>
 

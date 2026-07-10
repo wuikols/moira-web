@@ -8,7 +8,7 @@ import { RotateCcw, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { cn, formatRutMientrasEscribe, isValidRutCL } from "@/lib/utils";
 import { PALETAS, PALETA_DEFAULT_SLUG, getPaleta, esHexValido } from "@/config/paletas";
 import type { LogosSitio } from "@/lib/config-sitio";
 import type { ConfiguracionSitio, RedesSociales, RepresentanteLegal, CuentaBancaria } from "@/types";
@@ -58,6 +58,8 @@ export default function ConfiguracionSitioManager({
   const [nombreComercial, setNombreComercial] = useState(config.nombre_comercial);
   const [razonSocial, setRazonSocial] = useState(config.razon_social ?? "");
   const [rut, setRut] = useState(config.rut ?? "");
+  const [rutTouched, setRutTouched] = useState(false);
+  const rutValido = !rut || isValidRutCL(rut);
   const [direccion, setDireccion] = useState(config.direccion ?? "");
   const [telefono, setTelefono] = useState(config.telefono ?? "");
   const [email, setEmail] = useState(config.email_contacto ?? "");
@@ -115,10 +117,18 @@ export default function ConfiguracionSitioManager({
       sileo.error({ title: "Los colores personalizados deben ser válidos (#RRGGBB)" });
       return;
     }
+    if (!rutValido) {
+      sileo.error({ title: "El RUT de la empresa no es válido" });
+      return;
+    }
 
     const representantesValidos = representantes.filter((r) => r.nombre.trim() && r.rut.trim());
     if (representantes.some((r) => (r.nombre.trim() || r.rut.trim()) && !(r.nombre.trim() && r.rut.trim()))) {
       sileo.error({ title: "Cada representante necesita al menos nombre y RUT" });
+      return;
+    }
+    if (representantesValidos.some((r) => !isValidRutCL(r.rut))) {
+      sileo.error({ title: "Alguno de los RUT de los representantes no es válido" });
       return;
     }
 
@@ -415,7 +425,17 @@ export default function ConfiguracionSitioManager({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="rut-empresa">RUT</Label>
-            <Input id="rut-empresa" value={rut} onChange={(e) => setRut(e.target.value)} />
+            <Input
+              id="rut-empresa"
+              placeholder="12.345.678-9"
+              value={rut}
+              onChange={(e) => setRut(formatRutMientrasEscribe(e.target.value))}
+              onBlur={() => setRutTouched(true)}
+              aria-invalid={rutTouched && !rutValido}
+            />
+            {rutTouched && !rutValido && (
+              <span className="text-xs text-destructive">El RUT ingresado no es válido.</span>
+            )}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="telefono-empresa">Teléfono</Label>
@@ -485,8 +505,9 @@ export default function ConfiguracionSitioManager({
                 <div className="flex flex-col gap-1.5">
                   <Label>RUT</Label>
                   <Input
+                    placeholder="12.345.678-9"
                     value={rep.rut}
-                    onChange={(e) => actualizarRepresentante(idx, "rut", e.target.value)}
+                    onChange={(e) => actualizarRepresentante(idx, "rut", formatRutMientrasEscribe(e.target.value))}
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">

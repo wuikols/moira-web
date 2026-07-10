@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/crm/auth";
 import { CONFIG_SITIO_TAG } from "@/lib/config-sitio";
 import { getPaleta, esHexValido } from "@/config/paletas";
+import { isValidRutCL, isValidTelefonoCL } from "@/lib/utils";
 
 const hexSchema = z.string().refine(esHexValido, "Color inválido (usa formato #RRGGBB)");
 
@@ -16,9 +17,9 @@ const configSchema = z.object({
     .optional(),
   nombre_comercial: z.string().trim().min(1).optional(),
   razon_social: z.string().trim().min(1).optional(),
-  rut: z.string().trim().min(1).optional(),
+  rut: z.string().trim().min(1).refine((v) => isValidRutCL(v), "El RUT ingresado no es válido").optional(),
   direccion: z.string().trim().optional(),
-  telefono: z.string().trim().optional(),
+  telefono: z.string().trim().refine((v) => !v || isValidTelefonoCL(v), "Teléfono inválido").optional(),
   email_contacto: z.string().trim().email().optional().or(z.literal("")),
   redes_sociales: z
     .object({
@@ -33,7 +34,7 @@ const configSchema = z.object({
     .array(
       z.object({
         nombre: z.string().trim().min(1),
-        rut: z.string().trim().min(1),
+        rut: z.string().trim().min(1).refine((v) => isValidRutCL(v), "El RUT ingresado no es válido"),
         profesion: z.string().trim().optional(),
         direccion: z.string().trim().optional(),
         comuna: z.string().trim().optional(),

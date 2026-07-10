@@ -184,6 +184,7 @@ export interface PersonalFreelance {
   email?: string;
   telefono?: string;
   direccion?: string;
+  comuna?: string;
   tarifa_referencia?: number;
   portfolio_url?: string;
   banco?: string;

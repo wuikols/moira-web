@@ -16,7 +16,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { isValidRutCL, formatCelularCL, formatRutMientrasEscribe } from "@/lib/utils";
+import { isValidRutCL, isValidEmail, isValidTelefonoCL, formatCelularCL, formatRutMientrasEscribe } from "@/lib/utils";
 import type { Cliente } from "@/types";
 import SelectorUbicacionChile from "./SelectorUbicacionChile";
 
@@ -59,6 +59,14 @@ export default function ClientesManager({ clientes }: { clientes: Cliente[] }) {
   async function guardar() {
     if (form.rut.trim() && !isValidRutCL(form.rut)) {
       sileo.error({ title: "El RUT ingresado no es válido" });
+      return;
+    }
+    if (form.email.trim() && !isValidEmail(form.email)) {
+      sileo.error({ title: "El email ingresado no es válido" });
+      return;
+    }
+    if (form.telefono.trim() && !isValidTelefonoCL(form.telefono)) {
+      sileo.error({ title: "El teléfono ingresado no es válido" });
       return;
     }
     if (!form.nombre.trim() && !form.razon_social.trim()) {

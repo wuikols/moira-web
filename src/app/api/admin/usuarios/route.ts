@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission, generarPasswordTemporal } from "@/lib/crm/auth";
-import { isValidRutCL, formatRutCL } from "@/lib/utils";
+import { isValidRutCL, formatRutCL, isValidTelefonoCL } from "@/lib/utils";
 
 const crearUsuarioSchema = z.object({
   username: z
@@ -18,12 +18,12 @@ const crearUsuarioSchema = z.object({
     .trim()
     .optional()
     .refine((v) => !v || isValidRutCL(v), "El RUT ingresado no es válido"),
-  telefono_whatsapp: z.string().trim().optional(),
+  telefono_whatsapp: z.string().trim().refine((v) => !v || isValidTelefonoCL(v), "Teléfono de WhatsApp inválido").optional(),
   cargo: z.string().trim().optional(),
   area: z.string().trim().optional(),
   direccion: z.string().trim().optional(),
   comuna: z.string().trim().optional(),
-  celular: z.string().trim().optional(),
+  celular: z.string().trim().refine((v) => !v || isValidTelefonoCL(v), "Celular inválido").optional(),
   rol_id: z.string().uuid("Selecciona un rol"),
   password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres").optional(),
 });

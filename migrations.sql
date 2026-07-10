@@ -359,3 +359,10 @@ ALTER TABLE configuracion_sitio ADD COLUMN IF NOT EXISTS cuentas_bancarias jsonb
 -- Clientes y Usuarios.
 -- ---------------------------------------------
 ALTER TABLE proveedores ADD COLUMN IF NOT EXISTS comuna text;
+
+-- ---------------------------------------------
+-- Comuna en Personal freelance (auditoria de formularios): habilita el
+-- selector en cascada Region -> Provincia -> Comuna, mismo criterio que
+-- Clientes, Usuarios y Proveedores.
+-- ---------------------------------------------
+ALTER TABLE personal_freelance ADD COLUMN IF NOT EXISTS comuna text;
