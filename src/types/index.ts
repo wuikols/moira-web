@@ -543,6 +543,7 @@ export interface ConfiguracionSitio {
   razon_social?: string;
   rut?: string;
   direccion?: string;
+  comuna?: string;
   telefono?: string;
   email_contacto?: string;
   redes_sociales: RedesSociales;

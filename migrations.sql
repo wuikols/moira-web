@@ -366,3 +366,11 @@ ALTER TABLE proveedores ADD COLUMN IF NOT EXISTS comuna text;
 -- Clientes, Usuarios y Proveedores.
 -- ---------------------------------------------
 ALTER TABLE personal_freelance ADD COLUMN IF NOT EXISTS comuna text;
+
+-- ---------------------------------------------
+-- Comuna de la empresa (Ajustes -> Empresa y sitio -> Datos de empresa):
+-- habilita el selector en cascada Region -> Provincia -> Comuna en la
+-- direccion de la propia productora, mismo criterio que Clientes,
+-- Usuarios, Proveedores y Personal freelance.
+-- ---------------------------------------------
+ALTER TABLE configuracion_sitio ADD COLUMN IF NOT EXISTS comuna text;

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Label } from "@/components/ui/label";
 import { CHILE_DIVISIONES } from "@/config/chile-divisiones";
 
-function derivarUbicacion(comuna: string) {
+export function derivarUbicacion(comuna: string) {
   for (const r of CHILE_DIVISIONES) {
     for (const p of r.provincias) {
       if (p.comunas.includes(comuna)) {

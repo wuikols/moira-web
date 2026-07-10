@@ -199,6 +199,7 @@ function construirClausulaComparecencia(
   razonSocial: string,
   rutEmpresa: string,
   direccionEmpresa: string | undefined,
+  comunaEmpresa: string | undefined,
   emailEmpresa: string | undefined,
   representantes: DatosEmpresa["representantesLegales"] | undefined,
   nombreCliente: string,
@@ -227,7 +228,9 @@ function construirClausulaComparecencia(
     representacion = "representada legalmente según consta en su respectiva escritura de constitución";
   }
 
-  const domicilioEmpresa = direccionEmpresa ? `, con domicilio comercial en ${direccionEmpresa}` : "";
+  const domicilioEmpresa = direccionEmpresa
+    ? `, con domicilio comercial en ${direccionEmpresa}${comunaEmpresa ? `, comuna de ${comunaEmpresa}` : ""}`
+    : "";
   const emailInstitucional = emailEmpresa ? `, correo electrónico institucional ${emailEmpresa}` : "";
   const domicilioCliente = direccionCliente ? `, con domicilio en ${direccionCliente}` : "";
   const telefonoContacto = telefonoCliente ? `, teléfono de contacto ${telefonoCliente}` : "";
@@ -253,6 +256,7 @@ export default function ContratoPDF({ contrato, hitos, cotizacion: c, rutCliente
     razonSocialProductora,
     rutProductora,
     empresa?.direccion,
+    empresa?.comuna,
     empresa?.email,
     empresa?.representantesLegales,
     `${c.nombre_cliente}${c.nombre_pareja ? ` & ${c.nombre_pareja}` : ""}`,

@@ -55,6 +55,7 @@ export interface DatosEmpresa {
   razonSocial: string;
   rut: string;
   direccion?: string;
+  comuna?: string;
   telefono?: string;
   email?: string;
   colores?: { primary: string; secondary: string; accent: string } | null;
@@ -81,6 +82,7 @@ export async function getDatosEmpresa(): Promise<DatosEmpresa | null> {
     razonSocial,
     rut,
     direccion: config?.direccion ?? undefined,
+    comuna: config?.comuna ?? undefined,
     telefono: config?.telefono ?? undefined,
     email: config?.email_contacto ?? undefined,
     colores: config?.paleta_custom ?? null,

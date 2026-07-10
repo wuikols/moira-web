@@ -19,6 +19,7 @@ const configSchema = z.object({
   razon_social: z.string().trim().min(1).optional(),
   rut: z.string().trim().min(1).refine((v) => isValidRutCL(v), "El RUT ingresado no es válido").optional(),
   direccion: z.string().trim().optional(),
+  comuna: z.string().trim().optional(),
   telefono: z.string().trim().refine((v) => !v || isValidTelefonoCL(v), "Teléfono inválido").optional(),
   email_contacto: z.string().trim().email().optional().or(z.literal("")),
   redes_sociales: z

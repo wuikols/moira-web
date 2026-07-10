@@ -8,8 +8,17 @@ import { RotateCcw, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { cn, formatRutMientrasEscribe, isValidRutCL } from "@/lib/utils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { cn, formatRutMientrasEscribe, isValidRutCL, formatTelefonoCL, isValidTelefonoCL } from "@/lib/utils";
 import { PALETAS, PALETA_DEFAULT_SLUG, getPaleta, esHexValido } from "@/config/paletas";
+import { BANCOS_CHILE, TIPOS_CUENTA_CHILE } from "@/config/bancos-chile";
+import SelectorUbicacionChile, { derivarUbicacion } from "./SelectorUbicacionChile";
 import type { LogosSitio } from "@/lib/config-sitio";
 import type { ConfiguracionSitio, RedesSociales, RepresentanteLegal, CuentaBancaria } from "@/types";
 
@@ -61,7 +70,10 @@ export default function ConfiguracionSitioManager({
   const [rutTouched, setRutTouched] = useState(false);
   const rutValido = !rut || isValidRutCL(rut);
   const [direccion, setDireccion] = useState(config.direccion ?? "");
+  const [comuna, setComuna] = useState(config.comuna ?? "");
   const [telefono, setTelefono] = useState(config.telefono ?? "");
+  const [telefonoTouched, setTelefonoTouched] = useState(false);
+  const telefonoValido = !telefono || isValidTelefonoCL(telefono);
   const [email, setEmail] = useState(config.email_contacto ?? "");
 
   // Redes
@@ -83,6 +95,13 @@ export default function ConfiguracionSitioManager({
   function actualizarRepresentante(idx: number, campo: keyof RepresentanteLegal, valor: string) {
     setRepresentantes((prev) =>
       prev.map((r, i) => (i === idx ? { ...r, [campo]: valor } : r))
+    );
+  }
+
+  function actualizarUbicacionRepresentante(idx: number, comuna: string) {
+    const { region, provincia } = derivarUbicacion(comuna);
+    setRepresentantes((prev) =>
+      prev.map((r, i) => (i === idx ? { ...r, comuna, provincia, region } : r))
     );
   }
 
@@ -119,6 +138,10 @@ export default function ConfiguracionSitioManager({
     }
     if (!rutValido) {
       sileo.error({ title: "El RUT de la empresa no es válido" });
+      return;
+    }
+    if (!telefonoValido) {
+      sileo.error({ title: "El teléfono de la empresa no es válido" });
       return;
     }
 
@@ -158,6 +181,7 @@ export default function ConfiguracionSitioManager({
           razon_social: razonSocial || undefined,
           rut: rut || undefined,
           direccion,
+          comuna,
           telefono,
           email_contacto: email,
           redes_sociales: redes,
@@ -439,7 +463,16 @@ export default function ConfiguracionSitioManager({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="telefono-empresa">Teléfono</Label>
-            <Input id="telefono-empresa" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
+            <Input
+              id="telefono-empresa"
+              value={telefono}
+              onChange={(e) => setTelefono(formatTelefonoCL(e.target.value))}
+              onBlur={() => setTelefonoTouched(true)}
+              aria-invalid={telefonoTouched && !telefonoValido}
+            />
+            {telefonoTouched && !telefonoValido && (
+              <span className="text-xs text-destructive">El teléfono ingresado no es válido.</span>
+            )}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="email-empresa">Email de contacto</Label>
@@ -455,6 +488,8 @@ export default function ConfiguracionSitioManager({
             <Input id="direccion-empresa" value={direccion} onChange={(e) => setDireccion(e.target.value)} />
           </div>
         </div>
+
+        <SelectorUbicacionChile comuna={comuna} onChange={setComuna} />
       </section>
 
       {/* ============ REPRESENTANTES LEGALES ============ */}
@@ -524,28 +559,13 @@ export default function ConfiguracionSitioManager({
                     onChange={(e) => actualizarRepresentante(idx, "direccion", e.target.value)}
                   />
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label>Comuna</Label>
-                  <Input
-                    value={rep.comuna ?? ""}
-                    onChange={(e) => actualizarRepresentante(idx, "comuna", e.target.value)}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label>Provincia</Label>
-                  <Input
-                    value={rep.provincia ?? ""}
-                    onChange={(e) => actualizarRepresentante(idx, "provincia", e.target.value)}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label>Región</Label>
-                  <Input
-                    value={rep.region ?? ""}
-                    onChange={(e) => actualizarRepresentante(idx, "region", e.target.value)}
-                  />
-                </div>
               </div>
+
+              <SelectorUbicacionChile
+                key={idx}
+                comuna={rep.comuna ?? ""}
+                onChange={(comuna) => actualizarUbicacionRepresentante(idx, comuna)}
+              />
             </div>
           ))}
         </div>
@@ -590,18 +610,43 @@ export default function ConfiguracionSitioManager({
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
                   <Label>Banco</Label>
-                  <Input
+                  <Select
                     value={cuenta.banco}
-                    onChange={(e) => actualizarCuentaBancaria(idx, "banco", e.target.value)}
-                  />
+                    onValueChange={(v) => actualizarCuentaBancaria(idx, "banco", v ?? "")}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Selecciona un banco">
+                        {(v: string) => v || "Selecciona un banco"}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {BANCOS_CHILE.map((b) => (
+                        <SelectItem key={b} value={b}>
+                          {b}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label>Tipo de cuenta</Label>
-                  <Input
-                    placeholder="Ej: Cuenta Corriente"
+                  <Select
                     value={cuenta.tipoCuenta}
-                    onChange={(e) => actualizarCuentaBancaria(idx, "tipoCuenta", e.target.value)}
-                  />
+                    onValueChange={(v) => actualizarCuentaBancaria(idx, "tipoCuenta", v ?? "")}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Selecciona un tipo">
+                        {(v: string) => v || "Selecciona un tipo"}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {TIPOS_CUENTA_CHILE.map((t) => (
+                        <SelectItem key={t} value={t}>
+                          {t}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label>Número de cuenta</Label>

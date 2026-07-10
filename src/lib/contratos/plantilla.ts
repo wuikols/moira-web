@@ -27,6 +27,7 @@ export interface DatosContrato {
   rutProductora: string;
   nombreComercialProductora: string;
   direccionProductora?: string;
+  comunaProductora?: string;
   emailProductora?: string;
   representantesLegalesProductora?: RepresentanteLegal[];
   cuentasBancariasProductora?: CuentaBancaria[];
@@ -68,7 +69,7 @@ function construirClausulaComparecencia(datos: DatosContrato): string {
 
   return `
     <p><strong>${escapeHtml(razonSocialProductora)}</strong>, RUT ${escapeHtml(rutProductora)}
-    ${datos.direccionProductora ? `, con domicilio comercial en ${escapeHtml(datos.direccionProductora)}` : ""}
+    ${datos.direccionProductora ? `, con domicilio comercial en ${escapeHtml(datos.direccionProductora)}${datos.comunaProductora ? `, comuna de ${escapeHtml(datos.comunaProductora)}` : ""}` : ""}
     ${datos.emailProductora ? `, correo electrónico institucional ${escapeHtml(datos.emailProductora)}` : ""},
     que opera bajo el nombre comercial <strong>${escapeHtml(datos.nombreComercialProductora)}</strong>,
     ${representacionProductora}, en adelante "la Productora"; y</p>

@@ -103,6 +103,7 @@ export async function POST(request: Request, { params }: Params) {
     rutProductora: empresa.rut,
     nombreComercialProductora: empresa.nombreComercial,
     direccionProductora: empresa.direccion,
+    comunaProductora: empresa.comuna,
     emailProductora: empresa.email,
     representantesLegalesProductora: empresa.representantesLegales,
     cuentasBancariasProductora: empresa.cuentasBancarias,
