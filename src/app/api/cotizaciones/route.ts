@@ -11,10 +11,13 @@ import { buildBaseEmail, getEmailDesignTokens } from "@/lib/email-templates";
 const CONSENTIMIENTO_TEXTO_VERSION = "cotizador-v1";
 
 const TELEFONO_CL_REGEX = /^\+56 \d{1,2} \d{4} \d{4}$/;
+const HORA_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const cotizacionSchema = z.object({
   tipo_evento: z.enum(["boda", "graduacion", "cumpleanos", "corporativo", "otro"]),
   fecha_evento: z.string().min(1),
+  hora_inicio: z.string().regex(HORA_REGEX, "Formato de hora inválido, usa HH:MM"),
+  hora_termino: z.string().regex(HORA_REGEX, "Formato de hora inválido, usa HH:MM"),
   lugar_evento: z.string().min(1),
   region: z.string().min(1),
   nombre_cliente: z.string().min(1),
@@ -193,6 +196,7 @@ async function buildEmailEquipo(data: Omit<z.infer<typeof cotizacionSchema>, "co
       <tr><td style="border-bottom: 1px solid #E5E7EB;"><strong>Teléfono</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.telefono}</td></tr>
       <tr><td style="border-bottom: 1px solid #E5E7EB;"><strong>Evento</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.tipo_evento}</td></tr>
       <tr><td style="border-bottom: 1px solid #E5E7EB;"><strong>Fecha</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.fecha_evento}</td></tr>
+      <tr><td style="border-bottom: 1px solid #E5E7EB;"><strong>Horario</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.hora_inicio} – ${data.hora_termino}</td></tr>
       <tr><td style="border-bottom: 1px solid #E5E7EB;"><strong>Lugar</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.lugar_evento}, ${data.region}</td></tr>
       <tr><td style="border-bottom: 1px solid #E5E7EB;"><strong>Invitados</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.num_invitados}</td></tr>
       <tr><td style="border-bottom: 1px solid #E5E7EB;"><strong>Servicios</strong></td><td style="border-bottom: 1px solid #E5E7EB;">${data.servicios.join(", ")}</td></tr>
@@ -216,7 +220,7 @@ async function buildEmailCliente(data: Omit<z.infer<typeof cotizacionSchema>, "c
     <p style="margin: 0 0 16px;">Hola <strong>${data.nombre_cliente}</strong>,</p>
     <p style="margin: 0 0 16px;">Gracias por cotizar con nosotros. Hemos recibido tu solicitud para tu <strong>${data.tipo_evento}</strong> el día <strong>${data.fecha_evento}</strong> en ${data.lugar_evento}.</p>
     <div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 4px; padding: 16px; margin-bottom: 24px;">
-      <p style="margin: 0;">Nuestro equipo ya está revisando los detalles y te enviaremos una cotización formal y personalizada <strong>dentro de las próximas 24 horas</strong>.</p>
+      <p style="margin: 0;">Nuestro equipo ya está revisando los detalles y te enviaremos una cotización formal y personalizada <strong>dentro de las próximas 48 horas hábiles</strong>.</p>
     </div>
     <p style="margin: 0 0 24px;">Si tienes alguna pregunta urgente o necesitas agregar más información, puedes responder directamente a este correo o contactarnos por nuestro canal oficial de WhatsApp.</p>
     <p style="margin: 0;">Con cariño,<br><strong>Equipo Moiras Producciones</strong></p>

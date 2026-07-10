@@ -13,7 +13,7 @@ const STEPS = [
   {
     titulo: "Recibe tu cotización",
     descripcion:
-      "En 24 horas te enviamos una cotización personalizada con todos los detalles y precios adaptados a tu evento.",
+      "En 48 horas hábiles te enviamos una cotización personalizada con todos los detalles y precios adaptados a tu evento.",
   },
   {
     titulo: "Confirmamos los detalles",

@@ -4,6 +4,7 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { createElement } from "react";
 import ContratoPDF from "@/components/admin/ContratoPDF";
 import { getDatosEmpresa } from "@/lib/config-sitio";
+import { calcularFolioSecuencial } from "@/lib/pdf-folio";
 import type { Contrato, ContratoHito } from "@/types";
 
 type Params = { params: Promise<{ id: string }> };
@@ -20,7 +21,7 @@ export async function GET(_request: Request, { params }: Params) {
   const { data: contrato, error } = await supabase
     .from("contratos")
     .select(
-      "*, contrato_hitos(*), cotizaciones(nombre_cliente, nombre_pareja, email, tipo_evento, fecha_evento, lugar_evento, cliente_id)"
+      "*, contrato_hitos(*), cotizaciones(nombre_cliente, nombre_pareja, email, tipo_evento, fecha_evento, hora_inicio, hora_termino, lugar_evento, cliente_id)"
     )
     .eq("id", id)
     .single();
@@ -37,6 +38,8 @@ export async function GET(_request: Request, { params }: Params) {
       email?: string;
       tipo_evento: string;
       fecha_evento: string;
+      hora_inicio?: string;
+      hora_termino?: string;
       lugar_evento: string;
       cliente_id?: string;
     };
@@ -58,6 +61,8 @@ export async function GET(_request: Request, { params }: Params) {
     representanteCliente = cliente?.representante ?? undefined;
   }
 
+  const folio = await calcularFolioSecuencial(supabase, "contratos", contratoData.created_at);
+
   const buffer = await renderToBuffer(
     createElement(ContratoPDF, {
       contrato: contratoData,
@@ -68,6 +73,7 @@ export async function GET(_request: Request, { params }: Params) {
       telefonoCliente,
       representanteCliente,
       empresa: (await getDatosEmpresa()) ?? undefined,
+      folio,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     }) as any
   );

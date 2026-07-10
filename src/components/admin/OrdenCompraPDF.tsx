@@ -20,6 +20,21 @@ const styles = StyleSheet.create({
   termsBlock: { flex: 1.2, paddingRight: 28 },
   termsHeading: { fontSize: 9, fontWeight: 700, color: PDF_COLORS.ink, marginBottom: 8 },
   termItem: { fontSize: 8.5, color: PDF_COLORS.mutedLight, marginBottom: 4, lineHeight: 1.5 },
+  estadoBanner: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    marginBottom: 14,
+    alignItems: "center",
+  },
+  estadoBannerTexto: {
+    fontSize: 9,
+    fontWeight: 700,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    textAlign: "center",
+  },
 });
 
 interface ProveedorInfo {
@@ -27,6 +42,7 @@ interface ProveedorInfo {
   rut?: string;
   contacto_nombre?: string;
   email?: string;
+  telefono?: string;
   direccion?: string;
 }
 
@@ -35,12 +51,13 @@ interface Props {
   items: OcItem[];
   proveedor: ProveedorInfo;
   empresa?: DatosEmpresa;
+  folio: string;
 }
 
-export default function OrdenCompraPDF({ oc, items, proveedor, empresa }: Props) {
+export default function OrdenCompraPDF({ oc, items, proveedor, empresa, folio }: Props) {
   const brandColor = empresa?.colores?.primary || PDF_COLORS.brand;
   const razonSocialProductora = empresa?.razonSocial ?? "Moiras Producciones";
-  const folio = oc.id.split('-').join('').slice(0, 8).toUpperCase();
+  const cancelada = oc.estado === "cancelada";
 
   return (
     <Document>
@@ -59,6 +76,14 @@ export default function OrdenCompraPDF({ oc, items, proveedor, empresa }: Props)
             ]}
           />
 
+          {cancelada && (
+            <View style={[styles.estadoBanner, { borderColor: PDF_COLORS.danger, backgroundColor: "#FEF2F2" }]}>
+              <Text style={[styles.estadoBannerTexto, { color: PDF_COLORS.danger }]}>
+                Orden de compra cancelada
+              </Text>
+            </View>
+          )}
+
           <View style={pdfSharedStyles.infoGrid3}>
             <View style={pdfSharedStyles.infoCol3}>
               <Text style={pdfSharedStyles.infoHeading}>Proveedor</Text>
@@ -70,6 +95,7 @@ export default function OrdenCompraPDF({ oc, items, proveedor, empresa }: Props)
               <Text style={pdfSharedStyles.infoHeading}>Contacto</Text>
               {proveedor.contacto_nombre && <Text style={pdfSharedStyles.infoText}>Atención a: {proveedor.contacto_nombre}</Text>}
               {proveedor.email && <Text style={pdfSharedStyles.infoText}>Correo: {proveedor.email}</Text>}
+              {proveedor.telefono && <Text style={pdfSharedStyles.infoText}>Teléfono: {proveedor.telefono}</Text>}
             </View>
             <View style={pdfSharedStyles.infoCol3}>
               <Text style={pdfSharedStyles.infoHeading}>Solicitante</Text>
@@ -86,7 +112,7 @@ export default function OrdenCompraPDF({ oc, items, proveedor, empresa }: Props)
               <Text style={styles.thTotal}>Total</Text>
             </View>
             {items.map((it) => (
-              <View key={it.id} style={pdfSharedStyles.tableRow}>
+              <View key={it.id} wrap={false} style={pdfSharedStyles.tableRow}>
                 <View style={{ flex: 2 }}>
                   <Text style={styles.tdDescTitle}>{it.descripcion}</Text>
                 </View>

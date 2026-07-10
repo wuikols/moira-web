@@ -2,7 +2,8 @@ import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/render
 import { formatCLP, formatDate } from "@/lib/utils";
 import type { DatosEmpresa } from "@/lib/config-sitio";
 import type { Contrato, ContratoHito } from "@/types";
-import { PdfFooter, pdfSharedStyles, PDF_COLORS, resolveLogoUrl } from "./pdf/PdfBrand";
+import { PdfFooter, pdfSharedStyles, PDF_COLORS, resolveLogoUrl, formatFechaEventoCorta, formatHorarioEvento, formatFechaHora } from "./pdf/PdfBrand";
+import { formatCuentasBancarias } from "@/lib/cuentas-bancarias";
 
 const styles = StyleSheet.create({
   page: {
@@ -174,6 +175,8 @@ interface Props {
     nombre_pareja?: string;
     tipo_evento: string;
     fecha_evento: string;
+    hora_inicio?: string;
+    hora_termino?: string;
     lugar_evento: string;
     email?: string;
   };
@@ -182,13 +185,7 @@ interface Props {
   telefonoCliente?: string;
   representanteCliente?: string;
   empresa?: DatosEmpresa;
-}
-
-function formatFechaHora(iso?: string): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return "";
-  return d.toLocaleString("es-CL");
+  folio: string;
 }
 
 /**
@@ -241,29 +238,14 @@ function construirClausulaComparecencia(
   }${domicilioCliente}${telefonoContacto}${representacionCliente} (en adelante, "El Cliente"); quienes acuerdan celebrar el presente contrato de prestación de servicios bajo las siguientes cláusulas:`;
 }
 
-export default function ContratoPDF({ contrato, hitos, cotizacion: c, rutCliente, direccionCliente, telefonoCliente, representanteCliente, empresa }: Props) {
+export default function ContratoPDF({ contrato, hitos, cotizacion: c, rutCliente, direccionCliente, telefonoCliente, representanteCliente, empresa, folio }: Props) {
   const brandColor = empresa?.colores?.primary || PDF_COLORS.brand;
   const razonSocialProductora = empresa?.razonSocial ?? "Moiras Producciones";
   const rutProductora = empresa?.rut ?? "(pendiente)";
   const timbreUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/images/Timbre.png`;
 
-  let fechaFormat = c.fecha_evento;
-  let horaFormat = "A confirmar";
-  try {
-    const d = new Date(c.fecha_evento);
-    if (!isNaN(d.getTime())) {
-      fechaFormat = d.toLocaleDateString("es-CL", { timeZone: "America/Santiago" });
-      horaFormat = d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", timeZone: "America/Santiago" });
-    }
-  } catch {
-    // fecha_evento no es un ISO parseable, se usa el valor crudo
-  }
-
-  const dNow = new Date();
-  const mes = (dNow.getMonth() + 1).toString().padStart(2, '0');
-  const anio = dNow.getFullYear().toString();
-  const folioCorto = contrato.token ? contrato.token.slice(0, 6).toUpperCase() : "001";
-  const folioContrato = `${mes}${anio}${folioCorto}`;
+  const fechaFormat = formatFechaEventoCorta(c.fecha_evento);
+  const horarioFormat = formatHorarioEvento(c.hora_inicio, c.hora_termino);
 
   const fechaAceptacion = formatFechaHora(contrato.firmado_en);
 
@@ -296,7 +278,7 @@ export default function ContratoPDF({ contrato, hitos, cotizacion: c, rutCliente
                 <Text style={styles.companyInfo}>{empresa?.direccion || "Santiago, Chile"}</Text>
               </View>
               <View>
-                <Text style={styles.folioText}>Contrato de Servicios N° {folioContrato}</Text>
+                <Text style={styles.folioText}>Contrato de Servicios N° {folio}</Text>
                 <Text style={styles.folioMeta}>Versión {contrato.numero_version}</Text>
                 <Text style={styles.folioMeta}>
                   Fecha de aceptación: {fechaAceptacion || "Pendiente de firma"}
@@ -319,8 +301,8 @@ export default function ContratoPDF({ contrato, hitos, cotizacion: c, rutCliente
             <Text style={styles.p}>
               1.1 La Productora se obliga a prestar al Cliente los servicios de producción integral
               detallados en la cotización aprobada, para el evento tipo {c.tipo_evento}, a realizarse el día{" "}
-              <Text style={{ color: PDF_COLORS.ink, fontWeight: 700 }}>{fechaFormat}</Text> a las{" "}
-              <Text style={{ color: PDF_COLORS.ink, fontWeight: 700 }}>{horaFormat} horas</Text>, en{" "}
+              <Text style={{ color: PDF_COLORS.ink, fontWeight: 700 }}>{fechaFormat}</Text>, en el horario de{" "}
+              <Text style={{ color: PDF_COLORS.ink, fontWeight: 700 }}>{horarioFormat}</Text>, en{" "}
               {c.lugar_evento}, según el detalle de servicios, equipamiento y condiciones técnicas que se
               adjunta como Anexo A — Ficha Técnica del Evento y forma parte integrante de este contrato.
             </Text>
@@ -352,7 +334,7 @@ export default function ContratoPDF({ contrato, hitos, cotizacion: c, rutCliente
               <Text style={styles.thValue}>Vencimiento</Text>
             </View>
             {hitos.map((h) => (
-              <View key={h.id} style={pdfSharedStyles.tableRow}>
+              <View key={h.id} wrap={false} style={pdfSharedStyles.tableRow}>
                 <Text style={styles.tdDescTitle}>{h.descripcion}</Text>
                 <Text style={[styles.tdValue, { color: PDF_COLORS.ink, fontWeight: 700 }]}>{formatCLP(h.monto)}</Text>
                 <Text style={styles.tdValue}>
@@ -376,11 +358,11 @@ export default function ContratoPDF({ contrato, hitos, cotizacion: c, rutCliente
             </Text>
             <Text style={styles.p}>
               <Text style={{ color: PDF_COLORS.ink, fontWeight: 700 }}>2.4 Medios de pago: </Text>
-              transferencia bancaria a la cuenta de {razonSocialProductora}, RUT {rutProductora}, Banco
-              Santander, Cuenta Corriente: 0-000-9225164-0, correo electrónico: transferencias@moirasproducciones.cl,
-              sin costo adicional. Si el Cliente opta por pagar mediante pasarelas de pago online (por
-              ejemplo Webpay, Stripe o Flow), las comisiones de procesamiento de esa transacción serán de
-              su exclusivo cargo y se adicionarán al monto facturado.
+              transferencia bancaria a nombre de {razonSocialProductora}, RUT {rutProductora}, a la(s)
+              siguiente(s) cuenta(s): {formatCuentasBancarias(empresa?.cuentasBancarias ?? [])}, sin costo
+              adicional. Si el Cliente opta por pagar mediante pasarelas de pago online (por ejemplo
+              Webpay, Stripe o Flow), las comisiones de procesamiento de esa transacción serán de su
+              exclusivo cargo y se adicionarán al monto facturado.
             </Text>
             <Text style={styles.p}>
               2.5 Morosidad: el atraso en el pago de cualquier hito devengará el interés máximo

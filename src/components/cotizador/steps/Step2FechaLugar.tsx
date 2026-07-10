@@ -35,7 +35,12 @@ interface Props {
 
 export default function Step2FechaLugar({ draft, updateDraft, onNext, onPrev }: Props) {
   const isValid =
-    !!draft.fecha_evento && !!draft.lugar_evento && !!draft.provincia && !!draft.comuna;
+    !!draft.fecha_evento &&
+    !!draft.hora_inicio &&
+    !!draft.hora_termino &&
+    !!draft.lugar_evento &&
+    !!draft.provincia &&
+    !!draft.comuna;
   const [calendarOpen, setCalendarOpen] = useState(false);
 
   const fechaLabel = draft.fecha_evento
@@ -97,6 +102,30 @@ export default function Step2FechaLugar({ draft, updateDraft, onNext, onPrev }: 
               </PopoverContent>
             </Popover>
           </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="hora_inicio">Hora de inicio</Label>
+              <Input
+                id="hora_inicio"
+                type="time"
+                value={draft.hora_inicio ?? ""}
+                onChange={(e) => updateDraft({ hora_inicio: e.target.value })}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="hora_termino">Hora de término</Label>
+              <Input
+                id="hora_termino"
+                type="time"
+                value={draft.hora_termino ?? ""}
+                onChange={(e) => updateDraft({ hora_termino: e.target.value })}
+              />
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground -mt-2">
+            El evento debe terminar a la hora indicada; extenderse tiene un cobro adicional.
+          </p>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="lugar">Nombre o dirección del venue</Label>

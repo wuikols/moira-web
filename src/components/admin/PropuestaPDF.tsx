@@ -2,14 +2,20 @@ import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { formatCLP } from "@/lib/utils";
 import type { Propuesta, PropuestaItem } from "@/types";
 import type { DatosEmpresa } from "@/lib/config-sitio";
-import { PdfDocHeader, PdfFooter, PdfSignatureFooter, PdfTotalsIva, pdfSharedStyles, PDF_COLORS } from "./pdf/PdfBrand";
+import {
+  PdfDocHeader,
+  PdfFooter,
+  PdfSignatureFooter,
+  PdfTotalsIva,
+  pdfSharedStyles,
+  PDF_COLORS,
+  formatFechaEventoCorta,
+  formatHorarioEvento,
+  formatFechaHora,
+} from "./pdf/PdfBrand";
 
-function formatFechaHora(iso?: string): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return "";
-  return d.toLocaleString("es-CL");
-}
+/** Misma ventana de vigencia usada en la página pública /propuesta/[token]. */
+const VIGENCIA_DIAS = 15;
 
 const styles = StyleSheet.create({
   thDesc: { flex: 2, fontSize: 8, fontWeight: 700, color: PDF_COLORS.mutedLight, textTransform: "uppercase" },
@@ -45,6 +51,21 @@ const styles = StyleSheet.create({
     flexDirection: "column",
     padding: 32,
   },
+  estadoBanner: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    marginBottom: 14,
+    alignItems: "center",
+  },
+  estadoBannerTexto: {
+    fontSize: 9,
+    fontWeight: 700,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    textAlign: "center",
+  },
 });
 
 /**
@@ -53,13 +74,6 @@ const styles = StyleSheet.create({
  * CotizacionPDF.tsx para mantener el bloque final anclado al pie).
  */
 const MAX_ITEMS_PAGINA_1 = 8;
-
-function formatFechaCorta(iso?: string): string {
-  if (!iso) return "A confirmar";
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" });
-}
 
 function TablaItems({ items }: { items: PropuestaItem[] }) {
   return (
@@ -71,7 +85,7 @@ function TablaItems({ items }: { items: PropuestaItem[] }) {
         <Text style={styles.thTotal}>Total</Text>
       </View>
       {items.map((it) => (
-        <View key={it.id} style={pdfSharedStyles.tableRow}>
+        <View key={it.id} wrap={false} style={pdfSharedStyles.tableRow}>
           <View style={{ flex: 2 }}>
             <Text style={styles.tdDescTitle}>{it.descripcion}</Text>
           </View>
@@ -94,24 +108,61 @@ interface Props {
     nombre_pareja?: string;
     tipo_evento: string;
     fecha_evento: string;
+    hora_inicio?: string;
+    hora_termino?: string;
     lugar_evento?: string;
     email?: string;
+    telefono?: string;
     clientes?: { nombre?: string; razon_social?: string; rut?: string; direccion?: string } | null;
   };
   empresa?: DatosEmpresa;
   ejecutivo?: { nombre_completo: string; cargo?: string; email?: string; celular?: string; telefono_whatsapp?: string };
+  folio: string;
 }
 
-export default function PropuestaPDF({ propuesta, items, cotizacion: c, empresa, ejecutivo }: Props) {
+export default function PropuestaPDF({ propuesta, items, cotizacion: c, empresa, ejecutivo, folio }: Props) {
   const cliente = c.clientes;
   const nombreCliente = cliente?.razon_social || cliente?.nombre || `${c.nombre_cliente}${c.nombre_pareja ? ` & ${c.nombre_pareja}` : ""}`;
   const brandColor = empresa?.colores?.primary || PDF_COLORS.brand;
-  const folio = propuesta.id.split('-').join('').slice(0, 8).toUpperCase();
   const timbreUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/images/Timbre.png`;
   const aceptacion =
     propuesta.estado === "aprobada" && propuesta.decidida_en
       ? { email: c.email || "(no registrado)", fecha: formatFechaHora(propuesta.decidida_en) }
       : undefined;
+
+  let vencida = false;
+  if (propuesta.enviada_en && propuesta.estado !== "aprobada") {
+    const vencimiento = new Date(propuesta.enviada_en);
+    vencimiento.setDate(vencimiento.getDate() + VIGENCIA_DIAS);
+    vencida = vencimiento < new Date();
+  }
+
+  const estadoBanner =
+    propuesta.estado === "rechazada"
+      ? {
+          texto: propuesta.motivo_rechazo
+            ? `Cotización rechazada por el cliente — Motivo: ${propuesta.motivo_rechazo}`
+            : "Cotización rechazada por el cliente",
+        }
+      : vencida
+        ? { texto: "Cotización vencida — contacta al cliente para una versión actualizada" }
+        : null;
+
+  const vigenciaTexto =
+    propuesta.estado === "rechazada"
+      ? "• Esta cotización fue rechazada por el cliente."
+      : vencida
+        ? "• Esta cotización ya venció."
+        : "• Esta cotización tiene una vigencia de 15 días.";
+
+  const parrafoFirma =
+    propuesta.estado === "rechazada" || vencida
+      ? `Este documento constituye una cotización comercial emitida por ${
+          empresa?.razonSocial ?? "Moiras Producciones"
+        }. ${propuesta.estado === "rechazada" ? "Fue rechazada por el cliente." : "Ya no se encuentra vigente."}`
+      : `Este documento constituye una cotización comercial emitida por ${
+          empresa?.razonSocial ?? "Moiras Producciones"
+        }. Válida por 15 días desde su envío.`;
 
   const itemsPagina1 = items.slice(0, MAX_ITEMS_PAGINA_1);
   const itemsPagina2 = items.slice(MAX_ITEMS_PAGINA_1);
@@ -122,7 +173,7 @@ export default function PropuestaPDF({ propuesta, items, cotizacion: c, empresa,
       <View style={styles.bottomSection}>
         <View style={styles.termsBlock}>
           <Text style={styles.termsHeading}>Términos y condiciones</Text>
-          <Text style={styles.termItem}>• Esta cotización tiene una vigencia de 15 días.</Text>
+          <Text style={styles.termItem}>{vigenciaTexto}</Text>
           <Text style={styles.termItem}>• Los valores expresados están en pesos chilenos (CLP).</Text>
           {propuesta.mensaje_cliente && (
             <Text style={[styles.termItem, { marginTop: 8, fontStyle: "italic" }]}>
@@ -140,10 +191,8 @@ export default function PropuestaPDF({ propuesta, items, cotizacion: c, empresa,
         emisorCargo={ejecutivo?.cargo}
         emisorEmpresa={empresa?.razonSocial ?? "Moiras Producciones"}
         receptorNombre={nombreCliente}
-        parrafo={`Este documento constituye una cotización comercial emitida por ${
-          empresa?.razonSocial ?? "Moiras Producciones"
-        }. Válida por 15 días desde su envío.`}
-        timbreUrl={timbreUrl}
+        parrafo={parrafoFirma}
+        timbreUrl={estadoBanner ? undefined : timbreUrl}
         brandColor={brandColor}
         aceptacion={aceptacion}
       />
@@ -164,9 +213,15 @@ export default function PropuestaPDF({ propuesta, items, cotizacion: c, empresa,
               accentColor={PDF_COLORS.danger}
               metaRows={[
                 { label: "Versión", value: `v${propuesta.numero_version}` },
-                { label: "Fecha evento", value: formatFechaCorta(c.fecha_evento) },
+                { label: "Fecha evento", value: formatFechaEventoCorta(c.fecha_evento) },
               ]}
             />
+
+            {estadoBanner && (
+              <View style={[styles.estadoBanner, { borderColor: PDF_COLORS.danger, backgroundColor: "#FEF2F2" }]}>
+                <Text style={[styles.estadoBannerTexto, { color: PDF_COLORS.danger }]}>{estadoBanner.texto}</Text>
+              </View>
+            )}
 
             <View style={pdfSharedStyles.infoGrid3}>
               <View style={pdfSharedStyles.infoCol3}>
@@ -174,10 +229,13 @@ export default function PropuestaPDF({ propuesta, items, cotizacion: c, empresa,
                 <Text style={pdfSharedStyles.infoTextBold}>{nombreCliente}</Text>
                 {cliente?.rut && <Text style={pdfSharedStyles.infoText}>RUT: {cliente.rut}</Text>}
                 {cliente?.direccion && <Text style={pdfSharedStyles.infoText}>{cliente.direccion}</Text>}
+                {c.email && <Text style={pdfSharedStyles.infoText}>{c.email}</Text>}
+                {c.telefono && <Text style={pdfSharedStyles.infoText}>{c.telefono}</Text>}
               </View>
               <View style={pdfSharedStyles.infoCol3}>
                 <Text style={pdfSharedStyles.infoHeading}>Evento</Text>
                 <Text style={pdfSharedStyles.infoTextBold}>{c.tipo_evento}</Text>
+                <Text style={pdfSharedStyles.infoText}>Horario: {formatHorarioEvento(c.hora_inicio, c.hora_termino)}</Text>
                 {c.lugar_evento && <Text style={pdfSharedStyles.infoText}>{c.lugar_evento}</Text>}
               </View>
               <View style={pdfSharedStyles.infoCol3}>

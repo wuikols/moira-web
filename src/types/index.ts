@@ -26,6 +26,8 @@ export interface Cotizacion {
   tipo_evento: EventoTipo;
   // Paso 2 – Fecha y lugar
   fecha_evento: string;
+  hora_inicio?: string;
+  hora_termino?: string;
   lugar_evento: string;
   region: string;
   // Paso 3 – Detalles de pareja / cliente
@@ -46,7 +48,6 @@ export interface Cotizacion {
   // Admin
   estado: CotizacionEstado;
   notas_internas?: string;
-  monto_cotizado?: number;
   archivo_pdf_url?: string;
   asignado_a?: string;
   cliente_id?: string;
@@ -301,6 +302,7 @@ export interface Proveedor {
   email?: string;
   telefono?: string;
   direccion?: string;
+  comuna?: string;
   notas?: string;
   activo: boolean;
   created_at: string;
@@ -480,6 +482,8 @@ export interface Servicio {
 export type CotizadorDraft = Partial<{
   tipo_evento: EventoTipo;
   fecha_evento: string;
+  hora_inicio: string;
+  hora_termino: string;
   lugar_evento: string;
   region: string;
   // Selección auxiliar de la cascada región → provincia → comuna, solo para
@@ -521,6 +525,13 @@ export interface RepresentanteLegal {
   region?: string;
 }
 
+export interface CuentaBancaria {
+  banco: string;
+  tipoCuenta: string;
+  numeroCuenta: string;
+  emailTransferencias?: string;
+}
+
 export interface ConfiguracionSitio {
   id: number;
   logo_claro_path?: string;
@@ -535,6 +546,7 @@ export interface ConfiguracionSitio {
   email_contacto?: string;
   redes_sociales: RedesSociales;
   representantes_legales: RepresentanteLegal[];
+  cuentas_bancarias: CuentaBancaria[];
   max_eventos_por_dia: number;
   horario_atencion: HorarioAtencion;
   updated_at: string;

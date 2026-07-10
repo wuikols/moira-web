@@ -146,7 +146,7 @@ export default function Step3DatosCliente({ draft, updateDraft, onNext, onPrev }
           <div className="absolute inset-x-0 bottom-0 p-6">
             <p className="font-heading text-lg text-white">Estamos por brindar</p>
             <p className="text-sm text-white/80 mt-1">
-              Con tus datos te contactamos en menos de 24 horas para dar el primer paso.
+              Con tus datos te contactamos dentro de 48 horas hábiles para dar el primer paso.
             </p>
           </div>
         </div>

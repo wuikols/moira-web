@@ -6,7 +6,7 @@ import { ArrowLeft, Download, Phone, Mail } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { formatDate, formatCLP } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 import CotizacionActions from "@/components/admin/CotizacionActions";
 import PropuestasHistorial from "@/components/admin/PropuestasHistorial";
 import PropuestaForm from "@/components/admin/PropuestaForm";
@@ -178,6 +178,14 @@ export default async function CotizacionDetailPage({ params }: Props) {
                     <p className="text-muted-foreground text-xs uppercase tracking-wider mb-1">Fecha</p>
                     <p className="font-medium">{c.fecha_evento}</p>
                   </div>
+                  {(c.hora_inicio || c.hora_termino) && (
+                    <div>
+                      <p className="text-muted-foreground text-xs uppercase tracking-wider mb-1">Horario</p>
+                      <p className="font-medium">
+                        {c.hora_inicio?.slice(0, 5) ?? "?"} – {c.hora_termino?.slice(0, 5) ?? "?"}
+                      </p>
+                    </div>
+                  )}
                   <div>
                     <p className="text-muted-foreground text-xs uppercase tracking-wider mb-1">Lugar</p>
                     <p className="font-medium">{c.lugar_evento}</p>
@@ -226,12 +234,6 @@ export default async function CotizacionDetailPage({ params }: Props) {
                 )}
               </div>
 
-              {c.monto_cotizado && (
-                <div className="bg-card rounded-xl border border-border p-5">
-                  <h2 className="font-semibold text-foreground mb-2">Monto cotizado</h2>
-                  <p className="text-2xl font-bold text-primary">{formatCLP(c.monto_cotizado)}</p>
-                </div>
-              )}
             </TabsContent>
 
             <TabsContent value="propuestas" className="flex flex-col gap-6">

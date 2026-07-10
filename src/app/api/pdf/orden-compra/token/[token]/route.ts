@@ -4,6 +4,7 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { createElement } from "react";
 import OrdenCompraPDF from "@/components/admin/OrdenCompraPDF";
 import { getDatosEmpresa } from "@/lib/config-sitio";
+import { calcularFolioSecuencial } from "@/lib/pdf-folio";
 import type { OrdenCompra, OcItem } from "@/types";
 
 type Params = { params: Promise<{ token: string }> };
@@ -14,7 +15,7 @@ export async function GET(_request: Request, { params }: Params) {
   const admin = createAdminClient();
   const { data: oc, error } = await admin
     .from("ordenes_compra")
-    .select("*, oc_items(*), proveedor:proveedores(nombre, rut, contacto_nombre, email, direccion)")
+    .select("*, oc_items(*), proveedor:proveedores(nombre, rut, contacto_nombre, email, telefono, direccion)")
     .eq("token", token)
     .single();
 
@@ -24,8 +25,10 @@ export async function GET(_request: Request, { params }: Params) {
 
   const { oc_items, proveedor, ...ocData } = oc as OrdenCompra & {
     oc_items: OcItem[];
-    proveedor: { nombre: string; rut?: string; contacto_nombre?: string; email?: string; direccion?: string };
+    proveedor: { nombre: string; rut?: string; contacto_nombre?: string; email?: string; telefono?: string; direccion?: string };
   };
+
+  const folio = await calcularFolioSecuencial(admin, "ordenes_compra", ocData.created_at);
 
   const buffer = await renderToBuffer(
     createElement(OrdenCompraPDF, {
@@ -33,6 +36,7 @@ export async function GET(_request: Request, { params }: Params) {
       items: oc_items.sort((a, b) => a.orden - b.orden),
       proveedor,
       empresa: (await getDatosEmpresa()) ?? undefined,
+      folio,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     }) as any
   );

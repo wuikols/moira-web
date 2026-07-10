@@ -322,6 +322,43 @@ export const pdfSharedStyles = StyleSheet.create({
   },
 });
 
+/**
+ * Para fechas sin hora (ej. fecha_evento, "YYYY-MM-DD"): parsear con `new
+ * Date(iso)` la interpreta como medianoche UTC, y toLocaleDateString con la
+ * zona horaria del servidor puede mostrar el día anterior. Se arman los
+ * componentes año/mes/día a mano para que el día mostrado sea siempre el
+ * que se guardó, sin importar la zona horaria del servidor. Usado por los 4
+ * PDF del CRM al mostrar la fecha del evento.
+ */
+export function formatFechaEventoCorta(fecha?: string): string {
+  if (!fecha) return "A confirmar";
+  const [y, m, d] = fecha.split("-").map(Number);
+  if (!y || !m || !d) return fecha;
+  return new Date(y, m - 1, d).toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+/** Postgres `time` vuelve como "HH:MM:SS" — se recorta a "HH:MM" para mostrar. */
+export function formatHoraCorta(hora?: string): string | null {
+  if (!hora) return null;
+  return hora.slice(0, 5);
+}
+
+/** Rango de horario del evento a partir de hora_inicio/hora_termino ("HH:MM – HH:MM hrs"). */
+export function formatHorarioEvento(inicio?: string, termino?: string): string {
+  const i = formatHoraCorta(inicio);
+  const t = formatHoraCorta(termino);
+  if (!i && !t) return "A confirmar";
+  return `${i ?? "?"} – ${t ?? "?"} hrs`;
+}
+
+/** Fecha y hora completas ("es-CL"), usado para sellos de aceptación/firma. */
+export function formatFechaHora(iso?: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleString("es-CL");
+}
+
 export function resolveLogoUrl(empresa?: DatosEmpresa): string {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   const logoPath = empresa?.logoUrl || "/images/Logo PNG.png";

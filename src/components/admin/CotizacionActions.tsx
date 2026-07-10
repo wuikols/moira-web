@@ -6,7 +6,6 @@ import { sileo } from "sileo";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -39,7 +38,6 @@ export default function CotizacionActions({
   const router = useRouter();
   const [estado, setEstado] = useState<CotizacionEstado>(cotizacion.estado);
   const [notas, setNotas] = useState(cotizacion.notas_internas ?? "");
-  const [monto, setMonto] = useState(cotizacion.monto_cotizado?.toString() ?? "");
   const [asignadoA, setAsignadoA] = useState(cotizacion.asignado_a ?? SIN_ASIGNAR);
   const [guardando, setGuardando] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -51,7 +49,6 @@ export default function CotizacionActions({
   useEffect(() => {
     setEstado(cotizacion.estado);
     setNotas(cotizacion.notas_internas ?? "");
-    setMonto(cotizacion.monto_cotizado?.toString() ?? "");
     setAsignadoA(cotizacion.asignado_a ?? SIN_ASIGNAR);
   }, [cotizacion]);
 
@@ -65,7 +62,6 @@ export default function CotizacionActions({
         body: JSON.stringify({
           estado,
           notas_internas: notas || undefined,
-          monto_cotizado: monto ? Number(monto) : undefined,
           asignado_a: asignadoA === SIN_ASIGNAR ? null : asignadoA,
         }),
       });
@@ -146,17 +142,6 @@ export default function CotizacionActions({
             ))}
           </SelectContent>
         </Select>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="monto">Monto cotizado (CLP)</Label>
-        <Input
-          id="monto"
-          type="number"
-          placeholder="Ej: 1500000"
-          value={monto}
-          onChange={(e) => setMonto(e.target.value)}
-        />
       </div>
 
       <div className="flex flex-col gap-1.5">

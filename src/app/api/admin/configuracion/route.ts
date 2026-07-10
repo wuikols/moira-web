@@ -42,6 +42,16 @@ const configSchema = z.object({
       })
     )
     .optional(),
+  cuentas_bancarias: z
+    .array(
+      z.object({
+        banco: z.string().trim().min(1),
+        tipoCuenta: z.string().trim().min(1),
+        numeroCuenta: z.string().trim().min(1),
+        emailTransferencias: z.string().trim().email().optional().or(z.literal("")),
+      })
+    )
+    .optional(),
   max_eventos_por_dia: z.number().int().min(1).max(20).optional(),
   horario_atencion: z
     .object({

@@ -1,7 +1,7 @@
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import type { Cotizacion } from "@/types";
 import type { DatosEmpresa } from "@/lib/config-sitio";
-import { PdfDocHeader, PdfSignatureFooter, PdfTotalsIva, pdfSharedStyles, PDF_COLORS } from "./pdf/PdfBrand";
+import { PdfDocHeader, PdfFooter, pdfSharedStyles, PDF_COLORS, formatFechaEventoCorta, formatHorarioEvento } from "./pdf/PdfBrand";
 import { getServicio } from "@/config/servicios";
 
 const styles = StyleSheet.create({
@@ -9,31 +9,45 @@ const styles = StyleSheet.create({
   thValue: { flex: 1, fontSize: 8, fontWeight: 700, color: PDF_COLORS.mutedLight, textTransform: "uppercase", textAlign: "right" },
   tdDesc: { flex: 2, fontSize: 9.5, fontWeight: 700, color: PDF_COLORS.ink },
   tdValue: { flex: 1, fontSize: 9, color: PDF_COLORS.muted, textAlign: "right" },
-  bottomSection: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+  infoAdicionalBox: {
+    borderWidth: 1,
+    borderColor: PDF_COLORS.border,
+    borderRadius: 10,
+    padding: 12,
     marginBottom: 14,
   },
-  termsBlock: {
-    flex: 1.2,
-    paddingRight: 20,
-  },
-  termsHeading: {
-    fontSize: 9,
-    fontWeight: 700,
-    color: PDF_COLORS.ink,
-    marginBottom: 5,
-  },
-  termItem: {
+  infoAdicionalHeading: {
     fontSize: 8,
+    fontWeight: 700,
     color: PDF_COLORS.mutedLight,
-    marginBottom: 2.5,
-    lineHeight: 1.4,
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+    marginBottom: 8,
+  },
+  infoAdicionalGrid: {
+    flexDirection: "row",
+    marginBottom: 8,
+  },
+  infoAdicionalCol: {
+    flex: 1,
+  },
+  infoAdicionalLabel: {
+    fontSize: 7.5,
+    fontWeight: 700,
+    color: "#94A3B8",
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
+    marginBottom: 2,
+  },
+  infoAdicionalValue: {
+    fontSize: 9,
+    color: PDF_COLORS.ink,
   },
   pageBody: {
     flex: 1,
     flexDirection: "column",
     padding: 32,
+    paddingBottom: 50,
   },
 });
 
@@ -80,6 +94,7 @@ function TablaServicios({ items }: { items: string[] }) {
         {items.map((s, idx) => (
           <View
             key={idx}
+            wrap={false}
             style={idx === items.length - 1 ? { flexDirection: "row", paddingVertical: 6, alignItems: "center" } : pdfSharedStyles.tableRow}
           >
             <Text style={styles.tdDesc}>{getServicio(s)?.titulo ?? s}</Text>
@@ -109,44 +124,24 @@ export default function CotizacionPDF({
   const serviciosPagina2 = servicios.slice(MAX_ITEMS_PAGINA_1);
   const hayPagina2 = serviciosPagina2.length > 0;
 
-  const totalFormatted = c.monto_cotizado ? (
-    <PdfTotalsIva
-      montoConIva={c.monto_cotizado}
-      brandColor={brandColor}
-      labelFinal="Inversión total"
-      nota="*Valores sujetos a disponibilidad al momento de reservar."
-    />
-  ) : (
-    <View style={pdfSharedStyles.totalsBlock}>
-      <View style={pdfSharedStyles.totalsDivider}>
-        <Text style={pdfSharedStyles.totalsFinalLabel}>Inversión total</Text>
-        <Text style={[pdfSharedStyles.totalsFinalValue, { color: brandColor }]}>A confirmar</Text>
+  const bloqueFinal = (
+    <View style={styles.infoAdicionalBox}>
+      <Text style={styles.infoAdicionalHeading}>Información adicional de la solicitud</Text>
+      <View style={styles.infoAdicionalGrid}>
+        <View style={styles.infoAdicionalCol}>
+          <Text style={styles.infoAdicionalLabel}>Cómo nos conoció</Text>
+          <Text style={styles.infoAdicionalValue}>{c.como_conocio || "No informado"}</Text>
+        </View>
+        <View style={styles.infoAdicionalCol}>
+          <Text style={styles.infoAdicionalLabel}>Presupuesto estimado</Text>
+          <Text style={styles.infoAdicionalValue}>{c.presupuesto_estimado || "No informado"}</Text>
+        </View>
+      </View>
+      <View>
+        <Text style={styles.infoAdicionalLabel}>Observaciones del cliente</Text>
+        <Text style={styles.infoAdicionalValue}>{c.descripcion || "Sin observaciones"}</Text>
       </View>
     </View>
-  );
-
-  const bloqueFinal = (
-    <>
-      <View style={styles.bottomSection}>
-        <View style={styles.termsBlock}>
-          <Text style={styles.termsHeading}>Términos y condiciones</Text>
-          <Text style={styles.termItem}>• Los valores expresados están en pesos chilenos (CLP), IVA incluido.</Text>
-          <Text style={styles.termItem}>• Esta cotización es confidencial y válida por 15 días.</Text>
-          <Text style={styles.termItem}>• Referencial y sujeta a confirmación de disponibilidad.</Text>
-        </View>
-        <View style={{ flex: 0.8 }}>{totalFormatted}</View>
-      </View>
-
-      <PdfSignatureFooter
-        emisorNombre={ejecutivo?.nombre_completo ?? "Equipo Moiras Producciones"}
-        emisorCargo={ejecutivo?.cargo}
-        emisorEmpresa={empresa?.razonSocial ?? "Moiras Producciones"}
-        receptorNombre={`${c.nombre_cliente}${c.nombre_pareja ? ` & ${c.nombre_pareja}` : ""}`}
-        parrafo={`Este documento constituye una cotización comercial emitida por ${
-          empresa?.razonSocial ?? "Moiras Producciones"
-        }. Para confirmar tu reserva, por favor confírmanos por escrito o mediante la aceptación formal de la cotización correspondiente.`}
-      />
-    </>
   );
 
   return (
@@ -179,6 +174,8 @@ export default function CotizacionPDF({
               <View style={pdfSharedStyles.infoCol3}>
                 <Text style={pdfSharedStyles.infoHeading}>Evento</Text>
                 <Text style={pdfSharedStyles.infoTextBold}>{c.tipo_evento}</Text>
+                <Text style={pdfSharedStyles.infoText}>{formatFechaEventoCorta(c.fecha_evento)}</Text>
+                <Text style={pdfSharedStyles.infoText}>Horario: {formatHorarioEvento(c.hora_inicio, c.hora_termino)}</Text>
                 <Text style={pdfSharedStyles.infoText}>{c.lugar_evento}</Text>
                 <Text style={pdfSharedStyles.infoText}>Región: {c.region}</Text>
                 <Text style={pdfSharedStyles.infoText}>Invitados: {c.num_invitados}</Text>
@@ -204,6 +201,12 @@ export default function CotizacionPDF({
 
           {!hayPagina2 && <View style={{ marginTop: "auto" }}>{bloqueFinal}</View>}
         </View>
+
+        <PdfFooter
+          texto="Documento interno — uso exclusivo del personal de Moiras Producciones."
+          fixed
+          showPageNumbers
+        />
       </Page>
 
       {hayPagina2 && (
@@ -216,6 +219,12 @@ export default function CotizacionPDF({
             </View>
             <View style={{ marginTop: "auto" }}>{bloqueFinal}</View>
           </View>
+
+          <PdfFooter
+            texto="Documento interno — uso exclusivo del personal de Moiras Producciones."
+            fixed
+            showPageNumbers
+          />
         </Page>
       )}
     </Document>

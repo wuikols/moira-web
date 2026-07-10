@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import { formatCLP, formatDate } from "@/lib/utils";
-import type { ContratoHito } from "@/types";
-import type { RepresentanteLegal } from "@/types";
+import { formatCuentasBancarias } from "@/lib/cuentas-bancarias";
+import type { ContratoHito, RepresentanteLegal, CuentaBancaria } from "@/types";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.moirasproducciones.cl";
 
@@ -29,6 +29,7 @@ export interface DatosContrato {
   direccionProductora?: string;
   emailProductora?: string;
   representantesLegalesProductora?: RepresentanteLegal[];
+  cuentasBancariasProductora?: CuentaBancaria[];
 }
 
 /**
@@ -143,8 +144,10 @@ export function renderContratoHtml(datos: DatosContrato): string {
     faculta a la Productora para suspender de inmediato el montaje técnico y para
     resolver este contrato por incumplimiento imputable al Cliente, reteniendo todo lo
     pagado a la fecha, sin perjuicio de las demás acciones legales que correspondan.</p>
-    <p><strong>2.4 Medios de pago.</strong> El pago por transferencia electrónica directa no
-    tiene costo adicional. Si el Cliente opta por pagar mediante pasarelas de pago
+    <p><strong>2.4 Medios de pago.</strong> El pago se realiza por transferencia bancaria a
+    nombre de ${escapeHtml(datos.razonSocialProductora)}, RUT ${escapeHtml(datos.rutProductora)},
+    a la(s) siguiente(s) cuenta(s): ${escapeHtml(formatCuentasBancarias(datos.cuentasBancariasProductora ?? []))},
+    sin costo adicional. Si el Cliente opta por pagar mediante pasarelas de pago
     online (por ejemplo Webpay, Stripe o Flow), las comisiones de procesamiento de esa
     transacción serán de su exclusivo cargo y se adicionarán al monto facturado.</p>
     <p><strong>2.5 Morosidad.</strong> El atraso en el pago de cualquier hito devengará el

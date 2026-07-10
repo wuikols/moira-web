@@ -2,15 +2,17 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/crm/auth";
+import { isValidRutCL, isValidTelefonoCL } from "@/lib/utils";
 
 const proveedorSchema = z.object({
   nombre: z.string().trim().min(1),
-  rut: z.string().trim().optional(),
+  rut: z.string().trim().refine((v) => !v || isValidRutCL(v), "RUT inválido").optional(),
   rubro: z.string().trim().optional(),
   contacto_nombre: z.string().trim().optional(),
   email: z.string().trim().email().optional().or(z.literal("")),
-  telefono: z.string().trim().optional(),
+  telefono: z.string().trim().refine((v) => !v || isValidTelefonoCL(v), "Teléfono inválido").optional(),
   direccion: z.string().trim().optional(),
+  comuna: z.string().trim().optional(),
   notas: z.string().trim().optional(),
 });
 

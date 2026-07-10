@@ -329,3 +329,33 @@ ALTER TABLE whatsapp_conversaciones ADD COLUMN leido boolean NOT NULL DEFAULT tr
 -- de comparecencia del Contrato
 -- ---------------------------------------------
 ALTER TABLE clientes ADD COLUMN IF NOT EXISTS representante text;
+
+-- ---------------------------------------------
+-- Elimina monto_cotizado de cotizaciones (Solicitud): campo legacy de
+-- antes de que existiera el modulo formal de Cotizacion (propuestas),
+-- redundante y causaba que el PDF de Solicitud mostrara precio real en
+-- vez de "A confirmar". Sin datos reales en produccion al momento del cambio.
+-- ---------------------------------------------
+ALTER TABLE cotizaciones DROP COLUMN IF EXISTS monto_cotizado;
+
+-- ---------------------------------------------
+-- Horario del evento (hora de inicio y termino) en Solicitudes: se pide en
+-- el Paso 2 del cotizador publico y se muestra en el PDF de Solicitud y en
+-- el panel admin, para poder cobrar extra si el evento se extiende mas alla
+-- de la hora de termino acordada.
+-- ---------------------------------------------
+ALTER TABLE cotizaciones ADD COLUMN IF NOT EXISTS hora_inicio time, ADD COLUMN IF NOT EXISTS hora_termino time;
+
+-- ---------------------------------------------
+-- Cuentas bancarias de la empresa (una o mas), para reemplazar el numero de
+-- cuenta hardcodeado en el texto legal del Contrato (ContratoPDF.tsx y
+-- plantilla.ts, clausula 2.4). Editable desde Ajustes -> Empresa y sitio.
+-- ---------------------------------------------
+ALTER TABLE configuracion_sitio ADD COLUMN IF NOT EXISTS cuentas_bancarias jsonb NOT NULL DEFAULT '[]'::jsonb;
+
+-- ---------------------------------------------
+-- Comuna en Proveedores (Ajustes -> auditoria de formularios): habilita el
+-- selector en cascada Region -> Provincia -> Comuna, mismo criterio que
+-- Clientes y Usuarios.
+-- ---------------------------------------------
+ALTER TABLE proveedores ADD COLUMN IF NOT EXISTS comuna text;

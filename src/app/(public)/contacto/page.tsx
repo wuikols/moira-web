@@ -9,7 +9,7 @@ const WA = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "56912345678";
 export const metadata: Metadata = {
   title: "Contacto",
   description:
-    "Contáctanos para cotizar tu evento o resolver cualquier consulta. Respondemos en menos de 24 horas.",
+    "Contáctanos para cotizar tu evento o resolver cualquier consulta. Respondemos dentro de 48 horas hábiles.",
 };
 
 export default function ContactoPage() {
@@ -92,7 +92,7 @@ export default function ContactoPage() {
                       ventas@moirasproducciones.cl
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Respuesta en menos de 24 horas
+                      Respuesta dentro de 48 horas hábiles
                     </p>
                   </div>
                 </a>

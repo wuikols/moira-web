@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { PALETAS, PALETA_DEFAULT_SLUG, getPaleta, esHexValido } from "@/config/paletas";
 import type { LogosSitio } from "@/lib/config-sitio";
-import type { ConfiguracionSitio, RedesSociales, RepresentanteLegal } from "@/types";
+import type { ConfiguracionSitio, RedesSociales, RepresentanteLegal, CuentaBancaria } from "@/types";
 
 const REPRESENTANTE_VACIO: RepresentanteLegal = {
   nombre: "",
@@ -21,6 +21,13 @@ const REPRESENTANTE_VACIO: RepresentanteLegal = {
   comuna: "",
   provincia: "",
   region: "",
+};
+
+const CUENTA_BANCARIA_VACIA: CuentaBancaria = {
+  banco: "",
+  tipoCuenta: "",
+  numeroCuenta: "",
+  emailTransferencias: "",
 };
 
 const REDES: { clave: keyof RedesSociales; label: string; placeholder: string }[] = [
@@ -77,6 +84,25 @@ export default function ConfiguracionSitioManager({
     );
   }
 
+  // Cuentas bancarias
+  const [cuentasBancarias, setCuentasBancarias] = useState<CuentaBancaria[]>(
+    config.cuentas_bancarias?.length ? config.cuentas_bancarias : []
+  );
+
+  function agregarCuentaBancaria() {
+    setCuentasBancarias((prev) => [...prev, { ...CUENTA_BANCARIA_VACIA }]);
+  }
+
+  function quitarCuentaBancaria(idx: number) {
+    setCuentasBancarias((prev) => prev.filter((_, i) => i !== idx));
+  }
+
+  function actualizarCuentaBancaria(idx: number, campo: keyof CuentaBancaria, valor: string) {
+    setCuentasBancarias((prev) =>
+      prev.map((c, i) => (i === idx ? { ...c, [campo]: valor } : c))
+    );
+  }
+
   // Logos
   const [logoClaro, setLogoClaro] = useState<File | null>(null);
   const [logoOscuro, setLogoOscuro] = useState<File | null>(null);
@@ -96,6 +122,20 @@ export default function ConfiguracionSitioManager({
       return;
     }
 
+    const cuentasValidas = cuentasBancarias.filter(
+      (c) => c.banco.trim() && c.tipoCuenta.trim() && c.numeroCuenta.trim()
+    );
+    if (
+      cuentasBancarias.some(
+        (c) =>
+          (c.banco.trim() || c.tipoCuenta.trim() || c.numeroCuenta.trim()) &&
+          !(c.banco.trim() && c.tipoCuenta.trim() && c.numeroCuenta.trim())
+      )
+    ) {
+      sileo.error({ title: "Cada cuenta bancaria necesita banco, tipo de cuenta y número de cuenta" });
+      return;
+    }
+
     setGuardando(true);
     try {
       const res = await fetch("/api/admin/configuracion", {
@@ -112,6 +152,7 @@ export default function ConfiguracionSitioManager({
           email_contacto: email,
           redes_sociales: redes,
           representantes_legales: representantesValidos,
+          cuentas_bancarias: cuentasValidas,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -481,6 +522,79 @@ export default function ConfiguracionSitioManager({
                   <Input
                     value={rep.region ?? ""}
                     onChange={(e) => actualizarRepresentante(idx, "region", e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ============ CUENTAS BANCARIAS ============ */}
+      <section className="bg-card rounded-xl border border-border p-5 flex flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="font-semibold text-foreground">Cuenta(s) bancaria(s)</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Aparecen en la cláusula de medios de pago del Contrato. Puedes agregar más de una.
+            </p>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={agregarCuentaBancaria} className="gap-1.5 shrink-0">
+            <Plus className="h-3.5 w-3.5" />
+            Agregar
+          </Button>
+        </div>
+
+        {cuentasBancarias.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            Sin cuentas cargadas aún — el Contrato no indicará dónde transferir hasta que agregues una.
+          </p>
+        )}
+
+        <div className="flex flex-col gap-4">
+          {cuentasBancarias.map((cuenta, idx) => (
+            <div key={idx} className="rounded-lg border border-border p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">Cuenta {idx + 1}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => quitarCuentaBancaria(idx)}
+                  title="Quitar"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <Label>Banco</Label>
+                  <Input
+                    value={cuenta.banco}
+                    onChange={(e) => actualizarCuentaBancaria(idx, "banco", e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label>Tipo de cuenta</Label>
+                  <Input
+                    placeholder="Ej: Cuenta Corriente"
+                    value={cuenta.tipoCuenta}
+                    onChange={(e) => actualizarCuentaBancaria(idx, "tipoCuenta", e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label>Número de cuenta</Label>
+                  <Input
+                    value={cuenta.numeroCuenta}
+                    onChange={(e) => actualizarCuentaBancaria(idx, "numeroCuenta", e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label>Email para confirmar transferencias</Label>
+                  <Input
+                    type="email"
+                    value={cuenta.emailTransferencias ?? ""}
+                    onChange={(e) => actualizarCuentaBancaria(idx, "emailTransferencias", e.target.value)}
                   />
                 </div>
               </div>

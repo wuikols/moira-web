@@ -81,7 +81,7 @@ export default function CotizadorWizard() {
       setEnviado(true);
       sileo.success({
         title: "Solicitud enviada",
-        description: "Te contactaremos con una cotización en menos de 24 horas.",
+        description: "Te contactaremos con una cotización dentro de 48 horas hábiles.",
       });
     } catch (e) {
       const message = e instanceof Error ? e.message : "Error al enviar la cotización";
@@ -101,7 +101,7 @@ export default function CotizadorWizard() {
         </h2>
         <p className="text-muted-foreground mb-2">
           Gracias, <strong>{draft.nombre_cliente}</strong>. Hemos recibido tu
-          solicitud y te responderemos en menos de 24 horas al correo{" "}
+          solicitud y te responderemos dentro de 48 horas hábiles al correo{" "}
           <strong>{draft.email}</strong>.
         </p>
         <p className="text-sm text-muted-foreground">

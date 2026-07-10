@@ -8,7 +8,6 @@ const patchSchema = z.object({
     .enum(["nueva", "en_revision", "cotizacion_enviada", "ganada", "perdida"])
     .optional(),
   notas_internas: z.string().optional(),
-  monto_cotizado: z.number().positive().optional(),
   asignado_a: z.string().uuid().nullable().optional(),
 });
 

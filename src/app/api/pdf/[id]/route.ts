@@ -63,7 +63,7 @@ export async function GET(_request: Request, { params }: Params) {
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="cotizacion-${id.slice(0, 8)}.pdf"`,
+      "Content-Disposition": `attachment; filename="solicitud-${id.slice(0, 8)}.pdf"`,
     },
   });
 }

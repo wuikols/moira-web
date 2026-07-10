@@ -17,7 +17,7 @@ export default function CotizarPage() {
           </h1>
           <p className="text-muted-foreground">
             Completa el formulario en pocos minutos y te enviamos una propuesta
-            personalizada en menos de 24 horas.
+            personalizada dentro de 48 horas hábiles.
           </p>
         </div>
 

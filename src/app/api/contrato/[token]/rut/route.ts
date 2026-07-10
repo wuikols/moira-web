@@ -105,6 +105,7 @@ export async function POST(request: Request, { params }: Params) {
     direccionProductora: empresa.direccion,
     emailProductora: empresa.email,
     representantesLegalesProductora: empresa.representantesLegales,
+    cuentasBancariasProductora: empresa.cuentasBancarias,
     fechaContrato: new Date().toISOString(),
     nombreCliente: parsed.data.nombre || cotizacion.nombre_cliente,
     nombrePareja: cotizacion.nombre_pareja ?? undefined,

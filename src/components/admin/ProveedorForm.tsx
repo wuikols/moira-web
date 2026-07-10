@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import SelectorUbicacionChile from "./SelectorUbicacionChile";
+import { formatTelefonoCL, isValidTelefonoCL, isValidEmail, formatRutMientrasEscribe, isValidRutCL } from "@/lib/utils";
 import type { Proveedor } from "@/types";
 
 export default function ProveedorForm({ proveedor }: { proveedor?: Proveedor }) {
@@ -20,12 +22,32 @@ export default function ProveedorForm({ proveedor }: { proveedor?: Proveedor }) 
   const [email, setEmail] = useState(proveedor?.email ?? "");
   const [telefono, setTelefono] = useState(proveedor?.telefono ?? "");
   const [direccion, setDireccion] = useState(proveedor?.direccion ?? "");
+  const [comuna, setComuna] = useState(proveedor?.comuna ?? "");
   const [notas, setNotas] = useState(proveedor?.notas ?? "");
   const [guardando, setGuardando] = useState(false);
+  const [rutTouched, setRutTouched] = useState(false);
+  const [emailTouched, setEmailTouched] = useState(false);
+  const [telefonoTouched, setTelefonoTouched] = useState(false);
+
+  const rutValido = !rut || isValidRutCL(rut);
+  const emailValido = !email || isValidEmail(email);
+  const telefonoValido = !telefono || isValidTelefonoCL(telefono);
 
   async function handleGuardar() {
     if (!nombre.trim()) {
       sileo.error({ title: "El nombre es obligatorio" });
+      return;
+    }
+    if (!rutValido) {
+      sileo.error({ title: "El RUT ingresado no es válido" });
+      return;
+    }
+    if (!emailValido) {
+      sileo.error({ title: "El email ingresado no es válido" });
+      return;
+    }
+    if (!telefonoValido) {
+      sileo.error({ title: "El teléfono ingresado no es válido" });
       return;
     }
 
@@ -39,6 +61,7 @@ export default function ProveedorForm({ proveedor }: { proveedor?: Proveedor }) 
         email: email || undefined,
         telefono: telefono || undefined,
         direccion: direccion || undefined,
+        comuna: comuna || undefined,
         notas: notas || undefined,
       };
 
@@ -82,7 +105,17 @@ export default function ProveedorForm({ proveedor }: { proveedor?: Proveedor }) 
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="rut">RUT</Label>
-          <Input id="rut" value={rut} onChange={(e) => setRut(e.target.value)} />
+          <Input
+            id="rut"
+            placeholder="12.345.678-9"
+            value={rut}
+            onChange={(e) => setRut(formatRutMientrasEscribe(e.target.value))}
+            onBlur={() => setRutTouched(true)}
+            aria-invalid={rutTouched && !rutValido}
+          />
+          {rutTouched && !rutValido && (
+            <span className="text-xs text-destructive">El RUT ingresado no es válido.</span>
+          )}
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="rubro">Rubro</Label>
@@ -106,7 +139,18 @@ export default function ProveedorForm({ proveedor }: { proveedor?: Proveedor }) 
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="telefono">Teléfono</Label>
-          <Input id="telefono" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
+          <Input
+            id="telefono"
+            type="tel"
+            placeholder="+56 9 1234 5678"
+            value={telefono}
+            onChange={(e) => setTelefono(formatTelefonoCL(e.target.value))}
+            onBlur={() => setTelefonoTouched(true)}
+            aria-invalid={telefonoTouched && !telefonoValido}
+          />
+          {telefonoTouched && !telefonoValido && (
+            <span className="text-xs text-destructive">Ingresa un teléfono chileno completo, ej: +56 9 1234 5678.</span>
+          )}
         </div>
       </div>
 
@@ -117,8 +161,15 @@ export default function ProveedorForm({ proveedor }: { proveedor?: Proveedor }) 
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          onBlur={() => setEmailTouched(true)}
+          aria-invalid={emailTouched && !emailValido}
         />
+        {emailTouched && !emailValido && (
+          <span className="text-xs text-destructive">Ingresa un correo válido, con @ y dominio.</span>
+        )}
       </div>
+
+      <SelectorUbicacionChile comuna={comuna} onChange={setComuna} />
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="direccion">Dirección</Label>

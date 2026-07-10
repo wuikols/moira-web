@@ -65,7 +65,7 @@ export default function ContactoForm() {
       setTurnstileToken("");
       sileo.success({
         title: "Mensaje enviado",
-        description: "Te responderemos en menos de 24 horas.",
+        description: "Te responderemos dentro de 48 horas hábiles.",
       });
     } catch {
       setEstado("error");
@@ -82,7 +82,7 @@ export default function ContactoForm() {
         <CircleCheck className="h-8 w-8 mx-auto mb-3 text-success" />
         <p className="font-semibold text-foreground">Mensaje enviado</p>
         <p className="text-sm text-muted-foreground mt-1">
-          Te responderemos en menos de 24 horas.
+          Te responderemos dentro de 48 horas hábiles.
         </p>
       </div>
     );
