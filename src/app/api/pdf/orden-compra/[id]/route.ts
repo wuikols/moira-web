@@ -49,7 +49,7 @@ export async function GET(_request: Request, { params }: Params) {
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="orden-compra-${id.slice(0, 8)}.pdf"`,
+      "Content-Disposition": `inline; filename="orden-compra-${id.slice(0, 8)}.pdf"`,
     },
   });
 }
