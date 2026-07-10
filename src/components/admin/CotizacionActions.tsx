@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sileo } from "sileo";
+import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -29,9 +30,11 @@ const SIN_ASIGNAR = "sin_asignar";
 export default function CotizacionActions({
   cotizacion,
   usuarios,
+  puedeEliminar,
 }: {
   cotizacion: Cotizacion;
   usuarios: UsuarioCrmBasico[];
+  puedeEliminar?: boolean;
 }) {
   const router = useRouter();
   const [estado, setEstado] = useState<CotizacionEstado>(cotizacion.estado);
@@ -40,6 +43,7 @@ export default function CotizacionActions({
   const [asignadoA, setAsignadoA] = useState(cotizacion.asignado_a ?? SIN_ASIGNAR);
   const [guardando, setGuardando] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [eliminando, setEliminando] = useState(false);
 
   // La cotización puede cambiar de estado sola (ej. a "ganada" al firmarse
   // un contrato) — sin esto, el panel se quedaría mostrando el estado
@@ -73,6 +77,31 @@ export default function CotizacionActions({
       sileo.error({ title: "No se pudieron guardar los cambios" });
     } finally {
       setGuardando(false);
+    }
+  }
+
+  async function handleEliminar() {
+    if (
+      !confirm(
+        `¿Eliminar la solicitud de ${cotizacion.nombre_cliente}? Esta acción no se puede deshacer.`
+      )
+    ) {
+      return;
+    }
+    setEliminando(true);
+    try {
+      const res = await fetch(`/api/cotizaciones/${cotizacion.id}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        sileo.error({ title: data.error ?? "No se pudo eliminar" });
+        return;
+      }
+      sileo.success({ title: "Solicitud eliminada" });
+      router.push("/admin/cotizaciones");
+    } catch {
+      sileo.error({ title: "No se pudo eliminar, intenta nuevamente" });
+    } finally {
+      setEliminando(false);
     }
   }
 
@@ -144,6 +173,23 @@ export default function CotizacionActions({
       <Button onClick={handleSave} disabled={guardando} className="w-full">
         {guardando ? "Guardando..." : saved ? "✓ Guardado" : "Guardar cambios"}
       </Button>
+
+      {puedeEliminar && (
+        <div className="pt-2 border-t border-border">
+          <Button
+            variant="ghost"
+            onClick={handleEliminar}
+            disabled={eliminando}
+            className="w-full text-destructive hover:text-destructive gap-2"
+          >
+            <Trash2 className="h-4 w-4" />
+            {eliminando ? "Eliminando..." : "Eliminar solicitud"}
+          </Button>
+          <p className="text-xs text-muted-foreground text-center mt-1">
+            Solo si no es real o es spam. No se puede deshacer.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

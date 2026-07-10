@@ -1,5 +1,16 @@
 export type EventoTipo = "boda" | "graduacion" | "cumpleanos" | "corporativo" | "otro";
 
+export interface ProvinciaChile {
+  nombre: string;
+  comunas: string[];
+}
+
+export interface RegionChile {
+  region: string;
+  numero: string;
+  provincias: ProvinciaChile[];
+}
+
 export type CotizacionEstado =
   | "nueva"
   | "en_revision"
@@ -395,7 +406,9 @@ export interface UsuarioCrm {
   cargo?: string;
   area?: string;
   direccion?: string;
+  comuna?: string;
   celular?: string;
+  rut?: string;
   rol_id: string;
   activo: boolean;
   debe_cambiar_password: boolean;
@@ -537,6 +550,7 @@ export interface WhatsappConversacion {
   modo: WhatsappModo;
   ultima_entrada_cliente_en?: string;
   asignado_a?: string;
+  leido: boolean;
   created_at: string;
   updated_at: string;
 }

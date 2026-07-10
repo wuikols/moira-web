@@ -22,6 +22,11 @@ interface Props {
     personal: boolean;
     clientes: boolean;
   };
+  badges?: {
+    cotizaciones: number;
+    mensajes: number;
+    whatsapp: number;
+  };
   esAdmin: boolean;
   usuario: {
     nombre: string;
@@ -32,7 +37,7 @@ interface Props {
   children: React.ReactNode;
 }
 
-export default function AdminShell({ permisos, esAdmin, usuario, children }: Props) {
+export default function AdminShell({ permisos, badges, esAdmin, usuario, children }: Props) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -62,6 +67,7 @@ export default function AdminShell({ permisos, esAdmin, usuario, children }: Pro
       <div className="hidden md:block">
         <AdminSidebar
           permisos={permisos}
+          badges={badges}
           esAdmin={esAdmin}
           collapsed={collapsed}
           onToggleCollapse={toggleCollapse}
@@ -74,6 +80,7 @@ export default function AdminShell({ permisos, esAdmin, usuario, children }: Pro
           <SheetTitle className="sr-only">Menú de navegación</SheetTitle>
           <AdminSidebar
             permisos={permisos}
+            badges={badges}
             esAdmin={esAdmin}
             onNavigate={() => setMobileOpen(false)}
           />

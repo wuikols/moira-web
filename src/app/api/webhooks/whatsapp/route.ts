@@ -181,7 +181,7 @@ export async function POST(request: Request) {
 
           await admin
             .from("whatsapp_conversaciones")
-            .update({ ultima_entrada_cliente_en: new Date().toISOString() })
+            .update({ ultima_entrada_cliente_en: new Date().toISOString(), leido: false })
             .eq("id", conversacionId);
         }
 

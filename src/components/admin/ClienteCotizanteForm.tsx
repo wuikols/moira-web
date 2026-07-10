@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { isValidRutCL } from "@/lib/utils";
 import type { Cliente } from "@/types";
+import SelectorUbicacionChile from "./SelectorUbicacionChile";
 
 interface ClienteEncontrado {
   id: string;
@@ -145,14 +146,13 @@ export default function ClienteCotizanteForm({ cliente }: { cliente: Cliente }) 
           <Label htmlFor="cc-giro">Giro (si es empresa)</Label>
           <Input id="cc-giro" value={giro} onChange={(e) => setGiro(e.target.value.toUpperCase())} />
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="cc-direccion">Dirección</Label>
-          <Input id="cc-direccion" value={direccion} onChange={(e) => setDireccion(e.target.value.toUpperCase())} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="cc-comuna">Comuna</Label>
-          <Input id="cc-comuna" value={comuna} onChange={(e) => setComuna(e.target.value.toUpperCase())} />
-        </div>
+      </div>
+
+      <SelectorUbicacionChile comuna={comuna} onChange={setComuna} />
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="cc-direccion">Dirección</Label>
+        <Input id="cc-direccion" value={direccion} onChange={(e) => setDireccion(e.target.value.toUpperCase())} />
       </div>
 
       <Button onClick={handleGuardar} disabled={guardando} className="self-start">

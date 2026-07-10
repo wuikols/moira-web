@@ -27,6 +27,10 @@ export default async function WhatsappConversacionPage({ params }: Props) {
 
   if (error || !conversacion) notFound();
 
+  if (!(conversacion as WhatsappConversacion).leido) {
+    await supabase.from("whatsapp_conversaciones").update({ leido: true }).eq("id", id);
+  }
+
   const { data: mensajes } = await supabase
     .from("whatsapp_mensajes")
     .select("*")

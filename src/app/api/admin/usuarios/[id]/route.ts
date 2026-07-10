@@ -2,14 +2,23 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/crm/auth";
+import { isValidRutCL, formatRutCL } from "@/lib/utils";
 
 const patchSchema = z.object({
   nombre_completo: z.string().trim().min(1).optional(),
   email: z.string().trim().email().optional(),
+  rut: z
+    .string()
+    .trim()
+    .nullable()
+    .optional()
+    .refine((v) => !v || isValidRutCL(v), "El RUT ingresado no es válido")
+    .transform((v) => (v ? formatRutCL(v) : v)),
   telefono_whatsapp: z.string().trim().nullable().optional(),
   cargo: z.string().trim().nullable().optional(),
   area: z.string().trim().nullable().optional(),
   direccion: z.string().trim().nullable().optional(),
+  comuna: z.string().trim().nullable().optional(),
   celular: z.string().trim().nullable().optional(),
   rol_id: z.string().uuid().optional(),
   activo: z.boolean().optional(),

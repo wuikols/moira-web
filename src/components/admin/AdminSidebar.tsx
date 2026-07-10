@@ -37,13 +37,14 @@ const NAV_PRINCIPAL: {
   icon: typeof LayoutDashboard;
   exact?: boolean;
   recurso: "leads" | "proyectos" | "proveedores" | "whatsapp" | "bodega" | "personal" | "clientes" | null;
+  badgeKey?: "cotizaciones" | "mensajes" | "whatsapp";
 }[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true, recurso: null },
   { href: "/admin/agenda", label: "Agenda", icon: Calendar, recurso: "proyectos" },
-  { href: "/admin/cotizaciones", label: "Solicitudes", icon: FileText, recurso: "leads" },
+  { href: "/admin/cotizaciones", label: "Solicitudes", icon: FileText, recurso: "leads", badgeKey: "cotizaciones" },
   { href: "/admin/clientes", label: "Clientes", icon: Contact, recurso: "clientes" },
-  { href: "/admin/mensajes", label: "Mensajes", icon: Mail, recurso: "leads" },
-  { href: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle, recurso: "whatsapp" },
+  { href: "/admin/mensajes", label: "Mensajes", icon: Mail, recurso: "leads", badgeKey: "mensajes" },
+  { href: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle, recurso: "whatsapp", badgeKey: "whatsapp" },
   { href: "/admin/proyectos", label: "Proyectos", icon: Briefcase, recurso: "proyectos" },
   { href: "/admin/proveedores", label: "Proveedores", icon: Truck, recurso: "proveedores" },
   { href: "/admin/bodega", label: "Bodega", icon: Package, recurso: "bodega" },
@@ -68,6 +69,11 @@ interface Props {
     personal: boolean;
     clientes: boolean;
   };
+  badges?: {
+    cotizaciones: number;
+    mensajes: number;
+    whatsapp: number;
+  };
   esAdmin: boolean;
   /** Modo solo-iconos (rail angosto). Solo tiene sentido en escritorio. */
   collapsed?: boolean;
@@ -79,6 +85,7 @@ interface Props {
 
 export default function AdminSidebar({
   permisos,
+  badges,
   esAdmin,
   collapsed = false,
   onToggleCollapse,
@@ -162,8 +169,9 @@ export default function AdminSidebar({
             Admin
           </span>
         )}
-        {navVisible.map(({ href, label, icon: Icon, exact }) => {
+        {navVisible.map(({ href, label, icon: Icon, exact, badgeKey }) => {
           const isActive = exact ? pathname === href : pathname.startsWith(href);
+          const cantidad = badgeKey ? badges?.[badgeKey] ?? 0 : 0;
           return (
             <Link
               key={href}
@@ -171,15 +179,29 @@ export default function AdminSidebar({
               title={collapsed ? label : undefined}
               onClick={onNavigate}
               className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                "relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
                 collapsed && "justify-center px-0",
                 isActive
                   ? "bg-primary/20 text-primary"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
             >
-              <Icon className="h-4 w-4 shrink-0" />
-              {!collapsed && label}
+              <span className="relative shrink-0">
+                <Icon className="h-4 w-4" />
+                {collapsed && cantidad > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 h-2 w-2 rounded-full bg-primary" />
+                )}
+              </span>
+              {!collapsed && (
+                <span className="flex-1 flex items-center justify-between gap-2">
+                  {label}
+                  {cantidad > 0 && (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
+                      {cantidad > 99 ? "99+" : cantidad}
+                    </span>
+                  )}
+                </span>
+              )}
             </Link>
           );
         })}

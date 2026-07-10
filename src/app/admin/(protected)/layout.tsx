@@ -64,6 +64,14 @@ export default async function AdminProtectedLayout({
     p_accion: "read",
   });
 
+  // Contadores para el globo de notificaciones del sidebar
+  const [{ count: nuevasSolicitudes }, { count: mensajesNuevos }, { count: whatsappNoLeidos }] =
+    await Promise.all([
+      supabase.from("cotizaciones").select("id", { count: "exact", head: true }).eq("estado", "nueva"),
+      supabase.from("mensajes_contacto").select("id", { count: "exact", head: true }).eq("estado", "nuevo"),
+      supabase.from("whatsapp_conversaciones").select("id", { count: "exact", head: true }).eq("leido", false),
+    ]);
+
   return (
     <AdminShell
       permisos={{
@@ -74,6 +82,11 @@ export default async function AdminProtectedLayout({
         bodega: !!puedeVerBodega,
         personal: !!puedeVerPersonal,
         clientes: !!puedeVerClientes,
+      }}
+      badges={{
+        cotizaciones: nuevasSolicitudes ?? 0,
+        mensajes: mensajesNuevos ?? 0,
+        whatsapp: whatsappNoLeidos ?? 0,
       }}
       esAdmin={esAdmin}
       usuario={{

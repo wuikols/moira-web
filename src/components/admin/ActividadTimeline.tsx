@@ -22,6 +22,7 @@ export interface Actividad {
 
 const TIPOS: Record<string, { label: string; icon: typeof Circle; color: string }> = {
   lead_creado: { label: "Solicitud recibida desde el sitio", icon: FilePlus, color: "text-accent" },
+  lead_eliminado: { label: "Solicitud eliminada (no real o spam)", icon: XCircle, color: "text-destructive" },
   propuesta_enviada: { label: "Cotización enviada al cliente", icon: Send, color: "text-primary" },
   propuesta_vista: { label: "El cliente abrió la cotización", icon: Mail, color: "text-secondary" },
   propuesta_aprobada: { label: "Cotización aprobada por el cliente", icon: CheckCircle2, color: "text-success" },

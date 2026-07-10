@@ -16,8 +16,9 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { isValidRutCL } from "@/lib/utils";
+import { isValidRutCL, formatCelularCL, formatRutMientrasEscribe } from "@/lib/utils";
 import type { Cliente } from "@/types";
+import SelectorUbicacionChile from "./SelectorUbicacionChile";
 
 const CLIENTE_VACIO = {
   nombre: "",
@@ -175,7 +176,7 @@ export default function ClientesManager({ clientes }: { clientes: Cliente[] }) {
                 id="cl-rut"
                 placeholder="12.345.678-9"
                 value={form.rut}
-                onChange={(e) => setForm((p) => ({ ...p, rut: e.target.value }))}
+                onChange={(e) => setForm((p) => ({ ...p, rut: formatRutMientrasEscribe(e.target.value) }))}
               />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -186,7 +187,16 @@ export default function ClientesManager({ clientes }: { clientes: Cliente[] }) {
                 onChange={(e) => setForm((p) => ({ ...p, giro: e.target.value.toUpperCase() }))}
               />
             </div>
-            <div className="flex flex-col gap-1.5">
+          </div>
+
+          <SelectorUbicacionChile
+            key={editando === "nuevo" ? "nuevo" : editando?.id}
+            comuna={form.comuna}
+            onChange={(comuna) => setForm((p) => ({ ...p, comuna }))}
+          />
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
               <Label htmlFor="cl-direccion">Dirección</Label>
               <Input
                 id="cl-direccion"
@@ -195,19 +205,12 @@ export default function ClientesManager({ clientes }: { clientes: Cliente[] }) {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cl-comuna">Comuna</Label>
-              <Input
-                id="cl-comuna"
-                value={form.comuna}
-                onChange={(e) => setForm((p) => ({ ...p, comuna: e.target.value.toUpperCase() }))}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
               <Label htmlFor="cl-telefono">Teléfono</Label>
               <Input
                 id="cl-telefono"
+                placeholder="+56 9 1234 5678"
                 value={form.telefono}
-                onChange={(e) => setForm((p) => ({ ...p, telefono: e.target.value }))}
+                onChange={(e) => setForm((p) => ({ ...p, telefono: formatCelularCL(e.target.value) }))}
               />
             </div>
             <div className="flex flex-col gap-1.5">

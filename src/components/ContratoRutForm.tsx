@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { isValidRutCL } from "@/lib/utils";
+import { isValidRutCL, formatCelularCL } from "@/lib/utils";
 
 export default function ContratoRutForm({
   token,
@@ -130,7 +130,7 @@ export default function ContratoRutForm({
             id="telefono"
             placeholder="+56 9 1234 5678"
             value={formData.telefono}
-            onChange={(e) => setFormData(prev => ({ ...prev, telefono: e.target.value.toUpperCase() }))}
+            onChange={(e) => setFormData(prev => ({ ...prev, telefono: formatCelularCL(e.target.value) }))}
           />
         </div>
 

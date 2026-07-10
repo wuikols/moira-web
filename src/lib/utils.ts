@@ -90,6 +90,43 @@ export function formatRutCL(value: string): string {
   return `${cuerpoFormateado}-${dv}`;
 }
 
+/** Autoformatea un RUT chileno como 12.345.678-9 a medida que se escribe. */
+export function formatRutMientrasEscribe(value: string): string {
+  let raw = value.replace(/[^0-9Kk]/g, "");
+  if (raw.length > 1) {
+    const dv = raw.slice(-1);
+    let num = raw.slice(0, -1);
+    num = num.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    raw = `${num}-${dv}`.toUpperCase();
+  }
+  return raw;
+}
+
+/**
+ * Autoformatea un número chileno mientras se escribe: móvil (empieza con 9)
+ * como "+56 9 XXXX XXXX", fijo regional (código de área de 2 dígitos, ej.
+ * 55 para Antofagasta) como "+56 XX XXXX XXXX".
+ */
+export function formatCelularCL(value: string): string {
+  let digits = value.replace(/\D/g, "");
+  if (digits.startsWith("56")) digits = digits.slice(2);
+  if (!digits) return "";
+
+  const esMovil = digits[0] === "9";
+  digits = digits.slice(0, esMovil ? 9 : 10);
+
+  const codigoLen = esMovil ? 1 : 2;
+  const codigo = digits.slice(0, codigoLen);
+  const resto = digits.slice(codigoLen);
+  const p1 = resto.slice(0, 4);
+  const p2 = resto.slice(4, 8);
+
+  let out = `+56 ${codigo}`;
+  if (p1) out += ` ${p1}`;
+  if (p2) out += ` ${p2}`;
+  return out;
+}
+
 export type EstadoVencimiento = "sin_fecha" | "vigente" | "por_vencer" | "vencido";
 
 /** Estado de vencimiento de un documento, para mostrar como badge. "Por vencer" = vence en 30 días o menos. */

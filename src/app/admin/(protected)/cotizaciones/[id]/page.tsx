@@ -38,6 +38,11 @@ export default async function CotizacionDetailPage({ params }: Props) {
 
   if (error || !c) notFound();
 
+  const { data: puedeEliminar } = await supabase.rpc("has_permission", {
+    p_recurso: "leads",
+    p_accion: "delete",
+  });
+
   const { data: usuarios } = await supabase
     .from("usuarios_crm")
     .select("id, username, nombre_completo")
@@ -261,7 +266,11 @@ export default async function CotizacionDetailPage({ params }: Props) {
 
         {/* Panel de acciones */}
         <div className="flex flex-col gap-4">
-          <CotizacionActions cotizacion={c} usuarios={(usuarios ?? []) as UsuarioCrmBasico[]} />
+          <CotizacionActions
+            cotizacion={c}
+            usuarios={(usuarios ?? []) as UsuarioCrmBasico[]}
+            puedeEliminar={!!puedeEliminar}
+          />
         </div>
       </div>
     </div>

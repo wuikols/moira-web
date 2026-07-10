@@ -31,8 +31,9 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
+import { cn, formatCelularCL, formatRutMientrasEscribe } from "@/lib/utils";
 import type { Rol, UsuarioCrmConRol } from "@/types";
+import SelectorUbicacionChile from "./SelectorUbicacionChile";
 
 interface Props {
   usuariosIniciales: UsuarioCrmConRol[];
@@ -42,20 +43,24 @@ interface Props {
 type FormPerfil = {
   nombre_completo: string;
   email: string;
+  rut: string;
   telefono_whatsapp: string;
   cargo: string;
   area: string;
   direccion: string;
+  comuna: string;
   celular: string;
 };
 
 const PERFIL_VACIO: FormPerfil = {
   nombre_completo: "",
   email: "",
+  rut: "",
   telefono_whatsapp: "",
   cargo: "",
   area: "",
   direccion: "",
+  comuna: "",
   celular: "",
 };
 
@@ -66,6 +71,8 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
   // Crear usuario
   const [username, setUsername] = useState("");
   const [perfil, setPerfil] = useState<FormPerfil>(PERFIL_VACIO);
+  // Fuerza el remonte del selector de ubicación al limpiar el formulario tras crear.
+  const [formKey, setFormKey] = useState(0);
   const [rolId, setRolId] = useState(roles[0]?.id ?? "");
   const [passwordModo, setPasswordModo] = useState<"auto" | "manual">("auto");
   const [passwordManual, setPasswordManual] = useState("");
@@ -114,10 +121,12 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
           username,
           nombre_completo: perfil.nombre_completo,
           email: perfil.email,
+          rut: perfil.rut || undefined,
           telefono_whatsapp: perfil.telefono_whatsapp || undefined,
           cargo: perfil.cargo || undefined,
           area: perfil.area || undefined,
           direccion: perfil.direccion || undefined,
+          comuna: perfil.comuna || undefined,
           celular: perfil.celular || undefined,
           rol_id: rolId,
           password: passwordModo === "manual" ? passwordManual : undefined,
@@ -133,6 +142,7 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
       }
       setUsername("");
       setPerfil(PERFIL_VACIO);
+      setFormKey((k) => k + 1);
       setPasswordModo("auto");
       setPasswordManual("");
       router.refresh();
@@ -184,10 +194,12 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
     setEditForm({
       nombre_completo: user.nombre_completo,
       email: user.email,
+      rut: user.rut ?? "",
       telefono_whatsapp: user.telefono_whatsapp ?? "",
       cargo: user.cargo ?? "",
       area: user.area ?? "",
       direccion: user.direccion ?? "",
+      comuna: user.comuna ?? "",
       celular: user.celular ?? "",
     });
     setEditRolId(user.rol_id);
@@ -205,10 +217,12 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
         body: JSON.stringify({
           nombre_completo: editForm.nombre_completo,
           email: editForm.email,
+          rut: editForm.rut || null,
           telefono_whatsapp: editForm.telefono_whatsapp || null,
           cargo: editForm.cargo || null,
           area: editForm.area || null,
           direccion: editForm.direccion || null,
+          comuna: editForm.comuna || null,
           celular: editForm.celular || null,
           rol_id: editRolId,
         }),
@@ -345,6 +359,15 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
               />
             </div>
             <div className="flex flex-col gap-1.5">
+              <Label htmlFor="new-rut">RUT</Label>
+              <Input
+                id="new-rut"
+                placeholder="12.345.678-9"
+                value={perfil.rut}
+                onChange={(e) => actualizarPerfil("rut", formatRutMientrasEscribe(e.target.value))}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
               <Label>Rol</Label>
               <Select value={rolId} onValueChange={(v) => setRolId(v ?? "")}>
                 <SelectTrigger>
@@ -384,10 +407,19 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
               <Input
                 id="new-celular"
                 value={perfil.celular}
-                onChange={(e) => actualizarPerfil("celular", e.target.value)}
+                onChange={(e) => actualizarPerfil("celular", formatCelularCL(e.target.value))}
                 placeholder="+56 9 1234 5678"
               />
             </div>
+          </div>
+
+          <SelectorUbicacionChile
+            key={formKey}
+            comuna={perfil.comuna}
+            onChange={(comuna) => setPerfil((p) => ({ ...p, comuna }))}
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="new-direccion">Dirección</Label>
               <Input
@@ -589,6 +621,15 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
               />
             </div>
             <div className="flex flex-col gap-1.5">
+              <Label htmlFor="edit-rut">RUT</Label>
+              <Input
+                id="edit-rut"
+                placeholder="12.345.678-9"
+                value={editForm.rut}
+                onChange={(e) => setEditForm((f) => ({ ...f, rut: formatRutMientrasEscribe(e.target.value) }))}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="edit-cargo">Cargo</Label>
               <Input
                 id="edit-cargo"
@@ -609,17 +650,18 @@ export default function UsuariosManager({ usuariosIniciales, roles }: Props) {
               <Input
                 id="edit-celular"
                 value={editForm.celular}
-                onChange={(e) => setEditForm((f) => ({ ...f, celular: e.target.value }))}
+                onChange={(e) => setEditForm((f) => ({ ...f, celular: formatCelularCL(e.target.value) }))}
               />
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="edit-whatsapp">WhatsApp</Label>
-              <Input
-                id="edit-whatsapp"
-                value={editForm.telefono_whatsapp}
-                onChange={(e) => setEditForm((f) => ({ ...f, telefono_whatsapp: e.target.value }))}
-              />
-            </div>
+          </div>
+
+          <SelectorUbicacionChile
+            key={editando?.id}
+            comuna={editForm.comuna}
+            onChange={(comuna) => setEditForm((f) => ({ ...f, comuna }))}
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5 sm:col-span-2">
               <Label htmlFor="edit-direccion">Dirección</Label>
               <Input

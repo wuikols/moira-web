@@ -8,6 +8,26 @@ import { buildBaseEmail, getEmailDesignTokens } from "@/lib/email-templates";
 
 const TELEFONO_CL_REGEX = /^\+56 \d{1,2} \d{4} \d{4}$/;
 
+/** Folio del ticket: AAAAMM + consecutivo del mes (mismo criterio que el folio de Cotizaciones). */
+async function calcularTicket(
+  admin: ReturnType<typeof createAdminClient>,
+  creadoEn: string
+): Promise<string> {
+  const creado = new Date(creadoEn);
+  const inicioMes = new Date(creado.getFullYear(), creado.getMonth(), 1).toISOString();
+
+  const { count } = await admin
+    .from("mensajes_contacto")
+    .select("id", { count: "exact", head: true })
+    .gte("created_at", inicioMes)
+    .lte("created_at", creadoEn);
+
+  const secuencia = String(count ?? 1).padStart(3, "0");
+  const anio = creado.getFullYear();
+  const mes = String(creado.getMonth() + 1).padStart(2, "0");
+  return `${anio}${mes}${secuencia}`;
+}
+
 const contactoSchema = z.object({
   nombre: z.string().min(1),
   email: z.string().email(),
@@ -90,7 +110,7 @@ export async function POST(request: Request) {
   const { data: mensajeGuardado, error: mensajeError } = await admin
     .from("mensajes_contacto")
     .insert({ cliente_id: clienteId, nombre, email, telefono: telefono || null, mensaje })
-    .select("id")
+    .select("id, created_at")
     .single();
 
   if (mensajeError || !mensajeGuardado) {
@@ -144,6 +164,38 @@ export async function POST(request: Request) {
     });
   } catch (err) {
     console.error("Resend error:", err);
+  }
+
+  // Confirmación de recepción al cliente, con número de ticket (best-effort)
+  try {
+    const resend = new Resend(process.env.RESEND_API_KEY);
+    const from = process.env.RESEND_FROM_EMAIL ?? "noreply@moirasproducciones.cl";
+    const ticket = await calcularTicket(admin, mensajeGuardado.created_at);
+
+    const { primaryColor } = await getEmailDesignTokens();
+    const htmlBodyCliente = await buildBaseEmail({
+      title: `Recibimos tu mensaje — Ticket #${ticket}`,
+      preheader: "Tu mensaje ya está en manos de nuestro equipo.",
+      contentHtml: `
+        <h1 style="color: ${primaryColor}; margin-top: 0; margin-bottom: 24px; font-size: 24px;">¡Recibimos tu mensaje!</h1>
+        <p style="margin: 0 0 16px;">Hola <strong>${nombre}</strong>,</p>
+        <p style="margin: 0 0 24px;">Tu mensaje ya fue recibido por el equipo de Moiras Producciones. Muy pronto te responderemos.</p>
+        <div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 8px; padding: 16px; margin-bottom: 24px; text-align: center;">
+          <p style="margin: 0; font-size: 13px; color: #6B7280;">Número de ticket</p>
+          <p style="margin: 4px 0 0; font-size: 22px; font-weight: 700; letter-spacing: 1px; color: ${primaryColor};">#${ticket}</p>
+        </div>
+        <p style="margin: 0;">Con cariño,<br><strong>Equipo Moiras Producciones</strong></p>
+      `,
+    });
+
+    await resend.emails.send({
+      from,
+      to: email,
+      subject: `Recibimos tu mensaje — Ticket #${ticket}`,
+      html: htmlBodyCliente,
+    });
+  } catch (err) {
+    console.error("Resend error (confirmación cliente):", err);
   }
 
   return NextResponse.json({ success: true });

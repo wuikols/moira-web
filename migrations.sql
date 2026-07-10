@@ -306,3 +306,20 @@ ON CONFLICT (rol_id, recurso, accion) DO NOTHING;
 -- ---------------------------------------------
 ALTER TABLE configuracion_sitio
   ADD COLUMN representantes_legales jsonb NOT NULL DEFAULT '[]'::jsonb;
+
+-- ---------------------------------------------
+-- Comuna del usuario del CRM (para el selector Región > Provincia > Comuna
+-- en Ajustes → Usuarios)
+-- ---------------------------------------------
+ALTER TABLE usuarios_crm ADD COLUMN comuna text;
+
+-- ---------------------------------------------
+-- RUT del usuario del CRM (Ajustes → Usuarios)
+-- ---------------------------------------------
+ALTER TABLE usuarios_crm ADD COLUMN rut text;
+
+-- ---------------------------------------------
+-- Marca de "no leído" en conversaciones de WhatsApp, para el globo indicador
+-- en el sidebar del panel admin
+-- ---------------------------------------------
+ALTER TABLE whatsapp_conversaciones ADD COLUMN leido boolean NOT NULL DEFAULT true;

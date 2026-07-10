@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission, generarPasswordTemporal } from "@/lib/crm/auth";
+import { isValidRutCL, formatRutCL } from "@/lib/utils";
 
 const crearUsuarioSchema = z.object({
   username: z
@@ -12,10 +13,16 @@ const crearUsuarioSchema = z.object({
     .regex(/^[a-zA-Z0-9._-]+$/, "Solo letras, números, puntos, guiones y guion bajo"),
   nombre_completo: z.string().trim().min(1, "El nombre es obligatorio"),
   email: z.string().trim().email("Correo inválido"),
+  rut: z
+    .string()
+    .trim()
+    .optional()
+    .refine((v) => !v || isValidRutCL(v), "El RUT ingresado no es válido"),
   telefono_whatsapp: z.string().trim().optional(),
   cargo: z.string().trim().optional(),
   area: z.string().trim().optional(),
   direccion: z.string().trim().optional(),
+  comuna: z.string().trim().optional(),
   celular: z.string().trim().optional(),
   rol_id: z.string().uuid("Selecciona un rol"),
   password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres").optional(),
@@ -49,10 +56,12 @@ export async function POST(request: Request) {
     username,
     nombre_completo,
     email,
+    rut,
     telefono_whatsapp,
     cargo,
     area,
     direccion,
+    comuna,
     celular,
     rol_id,
     password,
@@ -93,10 +102,12 @@ export async function POST(request: Request) {
     username,
     nombre_completo,
     email,
+    rut: rut ? formatRutCL(rut) : null,
     telefono_whatsapp: telefono_whatsapp || null,
     cargo: cargo || null,
     area: area || null,
     direccion: direccion || null,
+    comuna: comuna || null,
     celular: celular || null,
     rol_id,
     activo: true,
