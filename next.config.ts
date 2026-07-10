@@ -23,6 +23,15 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  // Los 4 PDF del CRM cargan la fuente Inter desde node_modules en runtime
+  // (path.join(process.cwd(), ...) en PdfBrand.tsx) en vez de un import
+  // estático, así que Next no la rastrea sola para el bundle serverless de
+  // Vercel — sin esto, los archivos .woff no viajan y el PDF falla con
+  // ENOENT en producción (encontrado en runtime logs, afectaba desde el
+  // 9 de julio).
+  outputFileTracingIncludes: {
+    "/api/pdf/**/*": ["./node_modules/@fontsource/inter/files/**/*"],
+  },
   images: {
     // Habilita SVG en next/image solo para nuestros propios assets locales de /public.
     dangerouslyAllowSVG: true,
