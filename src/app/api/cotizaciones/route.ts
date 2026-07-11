@@ -5,13 +5,12 @@ import { Resend } from "resend";
 import { excedeLimiteEnvios } from "@/lib/rate-limit";
 import { verificarTurnstile } from "@/lib/turnstile";
 import { buildBaseEmail, getEmailDesignTokens } from "@/lib/email-templates";
+import { TELEFONO_CL_REGEX, HORA_REGEX } from "@/lib/validaciones/cotizacion";
+import { resolverOCrearCliente } from "@/lib/clientes/resolverOCrear";
 
 // Subir esta versión si cambia el texto de la cláusula de consentimiento
 // mostrada en el Paso 8 del cotizador (Ley 21.719).
 const CONSENTIMIENTO_TEXTO_VERSION = "cotizador-v1";
-
-const TELEFONO_CL_REGEX = /^\+56 \d{1,2} \d{4} \d{4}$/;
-const HORA_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const cotizacionSchema = z.object({
   tipo_evento: z.enum(["boda", "graduacion", "cumpleanos", "corporativo", "otro"]),
@@ -74,43 +73,20 @@ export async function POST(request: Request) {
     );
   }
 
-  // Buscar o crear el cliente por email (deduplicación básica)
-  const { data: clienteExistente, error: buscarClienteError } = await admin
-    .from("clientes")
-    .select("id")
-    .ilike("email", data.email)
-    .maybeSingle();
-
-  if (buscarClienteError) {
-    console.error("Error buscando cliente:", buscarClienteError);
+  let clienteId: string;
+  try {
+    clienteId = await resolverOCrearCliente(admin, {
+      nombre_cliente: data.nombre_cliente,
+      nombre_pareja: data.nombre_pareja,
+      email: data.email,
+      telefono: data.telefono,
+    });
+  } catch (err) {
+    console.error("Error resolviendo cliente:", err);
     return NextResponse.json(
       { error: "No pudimos procesar tu solicitud. Intenta nuevamente." },
       { status: 500 }
     );
-  }
-
-  let clienteId = clienteExistente?.id as string | undefined;
-  if (!clienteId) {
-    const { data: nuevoCliente, error: clienteError } = await admin
-      .from("clientes")
-      .insert({
-        tipo: "persona",
-        nombre: data.nombre_cliente,
-        nombre_pareja: data.nombre_pareja || null,
-        email: data.email,
-        telefono: data.telefono,
-      })
-      .select("id")
-      .single();
-
-    if (clienteError || !nuevoCliente) {
-      console.error("Error creando cliente:", clienteError);
-      return NextResponse.json(
-        { error: "No pudimos procesar tu solicitud. Intenta nuevamente." },
-        { status: 500 }
-      );
-    }
-    clienteId = nuevoCliente.id;
   }
 
   // Insertar la cotización — si esto falla, la request falla (fail-hard).

@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import EditarCotizacionDialog from "./EditarCotizacionDialog";
 import type { Cotizacion, CotizacionEstado, UsuarioCrmBasico } from "@/types";
 
 const ESTADOS: { valor: CotizacionEstado; label: string }[] = [
@@ -30,10 +31,14 @@ export default function CotizacionActions({
   cotizacion,
   usuarios,
   puedeEliminar,
+  puedeEliminarDeVerdad,
+  puedeEditar,
 }: {
   cotizacion: Cotizacion;
   usuarios: UsuarioCrmBasico[];
   puedeEliminar?: boolean;
+  puedeEliminarDeVerdad?: boolean;
+  puedeEditar?: boolean;
 }) {
   const router = useRouter();
   const [estado, setEstado] = useState<CotizacionEstado>(cotizacion.estado);
@@ -77,16 +82,20 @@ export default function CotizacionActions({
   }
 
   async function handleEliminar() {
-    if (
-      !confirm(
-        `¿Eliminar la solicitud de ${cotizacion.nombre_cliente}? Esta acción no se puede deshacer.`
-      )
-    ) {
+    const esWeb = cotizacion.origen === "web_cotizador";
+    const mensaje = esWeb
+      ? `¿Eliminar la solicitud de ${cotizacion.nombre_cliente}? Llegó por el formulario web y tiene consentimiento legal registrado (Ley 21.719) — al eliminarla, esa evidencia se borra también. Esta acción no se puede deshacer.`
+      : `¿Eliminar la solicitud de ${cotizacion.nombre_cliente}? Esta acción no se puede deshacer.`;
+    if (!confirm(mensaje)) {
       return;
     }
     setEliminando(true);
     try {
-      const res = await fetch(`/api/cotizaciones/${cotizacion.id}`, { method: "DELETE" });
+      const res = await fetch(`/api/cotizaciones/${cotizacion.id}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ motivo: "spam" }),
+      });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         sileo.error({ title: data.error ?? "No se pudo eliminar" });
@@ -103,7 +112,10 @@ export default function CotizacionActions({
 
   return (
     <div className="bg-card rounded-xl border border-border p-5 flex flex-col gap-4">
-      <h2 className="font-semibold text-foreground">Gestión</h2>
+      <div className="flex items-center justify-between">
+        <h2 className="font-semibold text-foreground">Gestión</h2>
+        {puedeEditar && <EditarCotizacionDialog cotizacion={cotizacion} />}
+      </div>
 
       <div className="flex flex-col gap-1.5">
         <Label>Estado</Label>
@@ -161,18 +173,26 @@ export default function CotizacionActions({
 
       {puedeEliminar && (
         <div className="pt-2 border-t border-border">
-          <Button
-            variant="ghost"
-            onClick={handleEliminar}
-            disabled={eliminando}
-            className="w-full text-destructive hover:text-destructive gap-2"
-          >
-            <Trash2 className="h-4 w-4" />
-            {eliminando ? "Eliminando..." : "Eliminar solicitud"}
-          </Button>
-          <p className="text-xs text-muted-foreground text-center mt-1">
-            Solo si no es real o es spam. No se puede deshacer.
-          </p>
+          {puedeEliminarDeVerdad ? (
+            <>
+              <Button
+                variant="ghost"
+                onClick={handleEliminar}
+                disabled={eliminando}
+                className="w-full text-destructive hover:text-destructive gap-2"
+              >
+                <Trash2 className="h-4 w-4" />
+                {eliminando ? "Eliminando..." : "Eliminar solicitud"}
+              </Button>
+              <p className="text-xs text-muted-foreground text-center mt-1">
+                Solo si no es real o es spam. No se puede deshacer.
+              </p>
+            </>
+          ) : (
+            <p className="text-xs text-muted-foreground text-center">
+              Esta solicitud ya avanzó — no se puede eliminar. Usa el selector de Estado para marcarla como &quot;Perdida&quot;.
+            </p>
+          )}
         </div>
       )}
     </div>

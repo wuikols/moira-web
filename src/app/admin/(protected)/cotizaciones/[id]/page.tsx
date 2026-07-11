@@ -43,6 +43,11 @@ export default async function CotizacionDetailPage({ params }: Props) {
     p_accion: "delete",
   });
 
+  const { data: puedeEditar } = await supabase.rpc("has_permission", {
+    p_recurso: "leads",
+    p_accion: "edit",
+  });
+
   const { data: usuarios } = await supabase
     .from("usuarios_crm")
     .select("id, username, nombre_completo")
@@ -64,6 +69,16 @@ export default async function CotizacionDetailPage({ params }: Props) {
   const propuestaAprobadaSinContrato = (propuestas as Propuesta[] | null)?.find(
     (p) => p.estado === "aprobada" && !contratos?.some((c) => c.propuesta_id === p.id)
   );
+
+  const { count: proyectosCount } = await supabase
+    .from("proyectos")
+    .select("id", { count: "exact", head: true })
+    .eq("cotizacion_id", id);
+
+  // Decisión #7: elegible para eliminar de verdad solo si nunca avanzó de
+  // estado y no tiene propuesta, contrato ni proyecto asociado.
+  const puedeEliminarDeVerdad =
+    c.estado === "nueva" && !propuestas?.length && !contratos?.length && !proyectosCount;
 
   let cliente: Cliente | null = null;
   if (c.cliente_id) {
@@ -272,6 +287,8 @@ export default async function CotizacionDetailPage({ params }: Props) {
             cotizacion={c}
             usuarios={(usuarios ?? []) as UsuarioCrmBasico[]}
             puedeEliminar={!!puedeEliminar}
+            puedeEliminarDeVerdad={puedeEliminarDeVerdad}
+            puedeEditar={!!puedeEditar}
           />
         </div>
       </div>
