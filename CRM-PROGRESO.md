@@ -109,9 +109,13 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 
 **Explícitamente fuera de esta fase:** el agente de IA (Fase 5b) y la recuperación de contraseña por WhatsApp — ambas dependen de que este inbox ya esté funcionando de verdad con tráfico real, así que no tenía sentido construirlas a ciegas todavía.
 
-## Fases siguientes (no empezar Fase 5b ni Fase 6 hasta tener Meta configurado y probado)
-- Fase 5b — Agente IA de WhatsApp (triaje, FAQs, creación de leads)
-- Fase 6 — Facturación DTE (SII directo) y ciclo de pagos
+## Orden de fases pendientes (reordenado a pedido del cliente, 2026-07-10)
+
+1. **Ficha Técnica del Evento / Anexo A** — Fase A (tabla de ítems + fix legal del hash de firma) y Fase B (plano del evento + panel LED). Diseño ya cerrado vía `/grill-me`, plan técnico guardado en `PLAN-ficha-tecnica-evento.md` (Software Architect) — próxima etapa a construir.
+2. Fase 6 — Facturación DTE (SII directo) y ciclo de pagos
+3. Fase 5b — Agente IA de WhatsApp (triaje, FAQs, creación de leads) — **queda para el final**, a pedido explícito del cliente
+
+Fase 5a (inbox de WhatsApp) ya tiene el código listo, pero sigue bloqueada por tu parte — falta que configures las credenciales de Meta (ver sección arriba). Eso no depende del orden de este roadmap: se puede probar en cualquier momento que quede configurado, en paralelo a lo demás.
 
 ---
 
