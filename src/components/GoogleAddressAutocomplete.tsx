@@ -28,6 +28,26 @@ interface Props {
 
 let scriptCargando: Promise<void> | null = null;
 
+// Con `loading=async`, el evento `load` del script dispara antes de que
+// `google.maps.places` quede poblado (confirmado en producción: el evento
+// `load` corre pero `places` sigue `undefined` en ese mismo tick) — hay que
+// esperar activamente a que aparezca, no basta con el evento del script.
+function esperarPlaces(): Promise<void> {
+  if (window.google?.maps?.places) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const inicio = Date.now();
+    const intervalo = setInterval(() => {
+      if (window.google?.maps?.places) {
+        clearInterval(intervalo);
+        resolve();
+      } else if (Date.now() - inicio > 8000) {
+        clearInterval(intervalo);
+        reject(new Error("Google Maps Places no quedó disponible a tiempo"));
+      }
+    }, 100);
+  });
+}
+
 function cargarGoogleMapsScript(apiKey: string): Promise<void> {
   if (typeof window !== "undefined" && window.google?.maps?.places) {
     return Promise.resolve();
@@ -37,7 +57,7 @@ function cargarGoogleMapsScript(apiKey: string): Promise<void> {
   scriptCargando = new Promise((resolve, reject) => {
     const existente = document.getElementById("google-maps-script");
     if (existente) {
-      existente.addEventListener("load", () => resolve());
+      existente.addEventListener("load", () => esperarPlaces().then(resolve, reject));
       existente.addEventListener("error", () => reject(new Error("No se pudo cargar Google Maps")));
       return;
     }
@@ -45,7 +65,7 @@ function cargarGoogleMapsScript(apiKey: string): Promise<void> {
     script.id = "google-maps-script";
     script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&loading=async`;
     script.async = true;
-    script.onload = () => resolve();
+    script.onload = () => esperarPlaces().then(resolve, reject);
     script.onerror = () => reject(new Error("No se pudo cargar Google Maps"));
     document.head.appendChild(script);
   });
