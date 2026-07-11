@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sileo } from "sileo";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,8 @@ export default function ContratoRutForm({
   });
   const [enviando, setEnviando] = useState(false);
   const [nombreSugerido, setNombreSugerido] = useState(false);
+  const [buscandoNombre, setBuscandoNombre] = useState(false);
+  const lookupIdRef = useRef(0);
 
   // Autoformato del RUT al escribir
   const handleRutChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -46,12 +48,16 @@ export default function ContratoRutForm({
     setFormData((prev) => ({ ...prev, rut: raw }));
   };
 
-  // Al perder foco con un RUT válido, sugiere el nombre (solo si el campo
-  // sigue vacío — nunca pisa algo que el cliente ya escribió). Degrada en
-  // silencio si el servicio no responde o no encuentra nada — nunca bloquea
-  // el formulario. Ver PLAN-copia-pdf-firma-cliente.md §4.
+  // El rutificador tarda ~15-35s de punta a punta (scraping con proxy,
+  // medido en producción) — muy lento para una sola llamada síncrona, así
+  // que el servidor solo inicia el run y este polling revisa el resultado
+  // cada 3s hasta por ~45s. `lookupIdRef` invalida un polling viejo si el
+  // cliente vuelve a salir del campo RUT antes de que termine el anterior.
   async function handleRutBlur() {
     if (!isValidRutCL(formData.rut) || formData.nombre.trim() !== "") return;
+
+    const lookupId = ++lookupIdRef.current;
+    setBuscandoNombre(true);
     try {
       const res = await fetch(`/api/contrato/${token}/nombre-sugerido`, {
         method: "POST",
@@ -59,12 +65,33 @@ export default function ContratoRutForm({
         body: JSON.stringify({ rut: formData.rut }),
       });
       const data = await res.json().catch(() => ({}));
-      if (data?.nombre && formData.nombre.trim() === "") {
-        setFormData((prev) => (prev.nombre.trim() === "" ? { ...prev, nombre: String(data.nombre).toUpperCase() } : prev));
-        setNombreSugerido(true);
+      const runId = data?.runId as string | null | undefined;
+      if (!runId) {
+        if (lookupIdRef.current === lookupId) setBuscandoNombre(false);
+        return;
       }
+
+      for (let intento = 0; intento < 15; intento++) {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        if (lookupIdRef.current !== lookupId) return; // se canceló, empezó otro lookup
+
+        const resEstado = await fetch(`/api/contrato/${token}/nombre-sugerido?runId=${runId}`);
+        const estado = await resEstado.json().catch(() => ({}));
+        if (lookupIdRef.current !== lookupId) return;
+
+        if (estado?.estado === "pendiente") continue;
+
+        if (estado?.nombre) {
+          setFormData((prev) => (prev.nombre.trim() === "" ? { ...prev, nombre: String(estado.nombre).toUpperCase() } : prev));
+          setNombreSugerido(true);
+        }
+        setBuscandoNombre(false);
+        return;
+      }
+      setBuscandoNombre(false); // se agotaron los intentos, sin sugerencia
     } catch {
       // sin sugerencia, el cliente escribe a mano — no es un error visible
+      if (lookupIdRef.current === lookupId) setBuscandoNombre(false);
     }
   }
 
@@ -122,10 +149,15 @@ export default function ContratoRutForm({
             placeholder="Ej. Juan Pérez o Productora Spa"
             value={formData.nombre}
             onChange={(e) => {
+              lookupIdRef.current++; // cancela cualquier búsqueda en curso
+              setBuscandoNombre(false);
               setNombreSugerido(false);
               setFormData(prev => ({ ...prev, nombre: e.target.value.toUpperCase() }));
             }}
           />
+          {buscandoNombre && (
+            <span className="text-xs text-muted-foreground">Buscando tu nombre por RUT…</span>
+          )}
           {nombreSugerido && (
             <span className="text-xs text-muted-foreground">
               Sugerido automáticamente — puedes corregirlo si no es exacto.
