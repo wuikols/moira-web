@@ -102,7 +102,7 @@ export default function GoogleAddressAutocomplete({ id, value, onChange, placeho
     };
   }, [apiKey, id, onChange]);
 
-  if (!apiKey || !widgetListo) {
+  if (!apiKey) {
     return (
       <Input
         id={id}
@@ -113,7 +113,25 @@ export default function GoogleAddressAutocomplete({ id, value, onChange, placeho
     );
   }
 
-  return <div ref={containerRef} />;
+  // El contenedor SIEMPRE se monta cuando hay apiKey (para que `containerRef`
+  // exista apenas corre el efecto de arriba) — el <Input> de respaldo se
+  // superpone encima mientras el widget no está listo, y desaparece apenas
+  // se monta el elemento real de Google. Montar el contenedor solo después
+  // de `widgetListo` era un candado circular: el efecto nunca encontraba la
+  // ref porque el propio div dependía del estado que el efecto debía setear.
+  return (
+    <div className="relative">
+      <div ref={containerRef} className={widgetListo ? "" : "invisible h-0 overflow-hidden"} />
+      {!widgetListo && (
+        <Input
+          id={id}
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => onChange(e.target.value.toUpperCase())}
+        />
+      )}
+    </div>
+  );
 }
 
 interface GmpSelectEvent extends Event {
