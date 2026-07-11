@@ -79,6 +79,9 @@ Cacheada con tag `config-sitio` — mutar SIEMPRE vía las rutas
 | `EMAIL_EQUIPO` | Email del equipo que recibe leads |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Número WhatsApp con código país (ej: 56912345678) |
 | `NEXT_PUBLIC_SITE_URL` | URL base producción |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Autocompletado de dirección (Places) en el formulario de firma del Contrato — se expone al navegador a propósito, protegida por restricción de dominio en Google Cloud, no por ocultamiento. Opcional: sin ella, el campo cae a texto libre normal. |
+| `APIFY_API_TOKEN` | Token de Apify para el rutificador (sugerencia de Nombre por RUT en el formulario de firma). Opcional: sin él, la sugerencia simplemente no aparece. |
+| `APIFY_ACTOR_RUTIFICADOR` | Slug del actor de Apify a usar (default: `conceai~rutificador-2026`) |
 
 ## Reglas No Negociables
 

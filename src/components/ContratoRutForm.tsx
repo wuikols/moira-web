@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { isValidRutCL, formatCelularCL } from "@/lib/utils";
+import GoogleAddressAutocomplete from "@/components/GoogleAddressAutocomplete";
 
 export default function ContratoRutForm({
   token,
@@ -148,11 +149,11 @@ export default function ContratoRutForm({
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="direccion">Dirección *</Label>
-          <Input
+          <GoogleAddressAutocomplete
             id="direccion"
             placeholder="Av. Providencia 1234, Santiago"
             value={formData.direccion}
-            onChange={(e) => setFormData(prev => ({ ...prev, direccion: e.target.value.toUpperCase() }))}
+            onChange={(direccion) => setFormData(prev => ({ ...prev, direccion }))}
           />
         </div>
 

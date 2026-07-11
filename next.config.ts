@@ -2,11 +2,15 @@ import type { NextConfig } from "next";
 
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com",
+  // maps.googleapis.com: widget de autocompletado de dirección en el
+  // formulario de firma del Contrato (Google Places Autocomplete, bloqueado
+  // en producción hasta que se configure NEXT_PUBLIC_GOOGLE_MAPS_API_KEY —
+  // ver ContratoRutForm.tsx / GoogleAddressAutocomplete.tsx).
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://maps.googleapis.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https://lh3.googleusercontent.com https://*.supabase.co",
+  "img-src 'self' data: https://lh3.googleusercontent.com https://*.supabase.co https://maps.gstatic.com https://maps.googleapis.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://maps.googleapis.com https://places.googleapis.com",
   "frame-src https://challenges.cloudflare.com https://www.youtube.com https://player.vimeo.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",

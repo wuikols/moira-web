@@ -111,31 +111,30 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 
 ## Orden de fases pendientes (actualizado 2026-07-11)
 
-0. **Copia de PDF con firma (FES) al cliente + posible bug de caché** — 🔜 EN COLA, diseño con Software Architect en curso. Ver detalle abajo.
+0. Copia de PDF con firma (FES) al cliente + fix de caché — ✅ completa (2026-07-11, ver detalle abajo). El autocompletado de Nombre/Dirección del formulario de firma queda bloqueado por credenciales pendientes de tu parte.
 1. Ficha Técnica del Evento / Anexo A — Fase A ✅ completa (2026-07-11, ver detalle abajo). Fase B (plano del evento + panel LED) sigue pendiente.
 2. Fase 6 — Facturación DTE (SII directo) y ciclo de pagos
 3. Fase 5b — Agente IA de WhatsApp (triaje, FAQs, creación de leads) — **queda para el final**, a pedido explícito del cliente
 
 Fase 5a (inbox de WhatsApp) ya tiene el código listo, pero sigue bloqueada por tu parte — falta que configures las credenciales de Meta (ver sección arriba). Eso no depende del orden de este roadmap: se puede probar en cualquier momento que quede configurado, en paralelo a lo demás.
 
-### Copia de PDF con firma al cliente + mejoras al formulario de firma del Contrato — 🔜 EN COLA (diseño acordado 2026-07-11)
+### Copia de PDF con firma al cliente + mejoras al formulario de firma del Contrato — ✅ COMPLETA lo urgente (2026-07-11)
 
-**Origen:** cuando el cliente aprueba una Cotización o firma un Contrato, no le llega copia por correo del PDF con el respaldo de su firma electrónica simple (FES: correo + fecha/hora, y para el Contrato además el código de verificación OTP) — solo lo ve el equipo internamente. Además, al volver a entrar al link del Contrato y descargar el PDF después de firmar, el sello de "Firma verificada" a veces no aparece.
+**Origen:** cuando el cliente aprobaba una Cotización o firmaba un Contrato, no le llegaba copia por correo del PDF con el respaldo de su firma electrónica simple (FES) — solo lo veía el equipo internamente. Además, al volver a entrar al link después de firmar, el sello de "Firma verificada" a veces no aparecía.
 
-**Hallazgo técnico (a confirmar/corregir):** ninguna de las 4 páginas/rutas públicas por token (`/propuesta/[token]`, `/contrato/[token]` y sus rutas de PDF) fuerza renderizado dinámico (`export const dynamic = "force-dynamic"`) — a diferencia de las rutas del panel admin, que sí lo son porque leen la sesión (cookies). Es probable que Next.js esté cacheando la primera respuesta de cada URL y sirviéndola siempre igual, incluso después de aprobar/firmar — coincide con que el equipo (ruta admin, siempre fresca) sí ve el sello y el cliente (ruta pública, potencialmente cacheada) a veces no.
+**Causa raíz confirmada:** ninguna de las 4 páginas/rutas públicas por token (`/propuesta/[token]`, `/contrato/[token]` y sus rutas de PDF) forzaba renderizado dinámico — a diferencia de las rutas del panel admin (que sí leen la sesión). Next.js cacheaba la primera respuesta de cada link para siempre, sirviendo la versión de antes de aprobar/firmar incluso en visitas posteriores. Corregido agregando `revalidate = 0` / `force-dynamic` a las 4 rutas.
 
-**Decisiones acordadas (no volver a preguntar):**
+**Ya construido y probado con correos reales (Fase 1, la parte urgente):**
+- Al aprobar una Cotización o firmar un Contrato, el cliente recibe automáticamente un correo con el PDF final adjunto (con el sello de aprobación/firma visible), un párrafo de próximos pasos, y el contacto del ejecutivo asignado (o del equipo si no hay nadie asignado). No se envía nada al rechazar una cotización.
+- Fix del caché de los 4 links públicos, confirmado que la página vuelve a mostrar el estado correcto sin depender de un deploy nuevo.
+- Queda registrado en la pestaña Actividad de cada Solicitud cuándo se envió cada copia.
+- RUT del formulario de firma: revisado de nuevo — ya era obligatorio y ya se validaba correctamente, no tenía ningún bug real.
 
-| # | Decisión | Detalle |
-|---|----------|---------|
-| 1 | Se construye todo junto | No se divide en entregas separadas. |
-| 2 | Envío de copia por correo | Al aprobar una Cotización y al firmar un Contrato — **no** al rechazar una cotización (el rechazo ya queda registrado internamente, no hace falta mandarle al cliente algo que rechazó). |
-| 3 | Contenido del correo | Breve, mismo diseño de marca del resto de los correos del sistema, + un párrafo de próximos pasos / contacto del equipo. |
-| 4 | RUT obligatorio en el formulario de firma | Ya funciona (obligatorio + validado, cliente y servidor) — confirmado sin bug real, no requiere cambios. |
-| 5 | Autocompletar el Nombre al ingresar el RUT | Se investigó: no existe API oficial gratuita para esto en Chile (el SII solo expone razón social de empresas, no personas, por la Ley 21.719). Se decidió igual explorar un servicio de terceros tipo "rutificador" (scraper del padrón electoral, ej. Apify) pese al riesgo legal advertido (dato de terceros sin base legal oficial, usado en un documento vinculante) — el campo queda siempre editable por el cliente. Antes de integrar cualquier proveedor, investigar uno concreto (confiabilidad, precio, términos de uso) y confirmarlo contigo. |
-| 6 | Autocompletar la Dirección | Google Places Autocomplete (API paga de Google, pero con 10.000 consultas gratis al mes bien implementada con sesión — al volumen de Moiras debería quedar siempre dentro del gratis). Requiere que tú crees la cuenta/API key en Google Cloud cuando se llegue a construir esa parte — bloqueado hasta entonces, igual que pasó con las credenciales de WhatsApp. |
+**Ya construido, pendiente de que actives las credenciales (Fase 2 y 3):**
+- **Autocompletar el Nombre al ingresar el RUT** (Fase 2, código ya en producción): usa un servicio de terceros ("rutificador", scraper del padrón electoral vía Apify) — el campo queda siempre editable, nunca se guarda como dato oficial. **Para que empiece a sugerir nombres, necesitas crear una cuenta en [Apify](https://apify.com), obtener un token de API, y pasármelo para cargarlo en Vercel como `APIFY_API_TOKEN`.** Mientras tanto no rompe nada — el cliente simplemente escribe su nombre a mano, como siempre.
+- **Autocompletar la Dirección** (Fase 3, código ya en producción con su respaldo a texto libre): usa Google Places Autocomplete — con el volumen de Moiras debería quedar siempre dentro del tramo gratis de Google (10.000 consultas/mes). **Para activarlo, necesitas: 1) crear/designar una cuenta de Google Cloud con facturación habilitada; 2) habilitar "Places API (New)"; 3) crear una API key y restringirla por dominio a `www.moirasproducciones.cl` (y `localhost:3000` si se prueba en desarrollo); 4) pasarme la key para cargarla en Vercel como `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`.** Mientras tanto el campo Dirección sigue funcionando como texto libre normal, sin ningún cambio visible.
 
-**Siguiente paso:** Software Architect diseñando la implementación técnica en detalle antes de tocar código.
+Diseñado con el agente de arquitectura antes de construir (`PLAN-copia-pdf-firma-cliente.md`).
 
 ### Ficha Técnica del Evento / Anexo A — Fase A — ✅ COMPLETA (2026-07-11)
 
