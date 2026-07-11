@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { renderToBuffer } from "@react-pdf/renderer";
-import { createElement } from "react";
-import ContratoPDF from "@/components/admin/ContratoPDF";
-import { getDatosEmpresa } from "@/lib/config-sitio";
-import { calcularFolioSecuencial } from "@/lib/pdf-folio";
-import type { Contrato, ContratoHito } from "@/types";
+import { renderContratoPdfBuffer } from "@/lib/pdf/render-contrato";
+
+// Ruta pública sin sesión: sin esto, Next puede cachear la primera respuesta
+// por token para siempre (Full Route Cache), sirviendo un PDF desactualizado
+// (ej. sin el sello "Firma verificada digitalmente") aunque el contrato ya
+// se haya firmado. Ver PLAN-copia-pdf-firma-cliente.md §0.3.
+export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ token: string }> };
 
@@ -13,78 +14,17 @@ export async function GET(_request: Request, { params }: Params) {
   const { token } = await params;
 
   const admin = createAdminClient();
-  const { data: contrato, error } = await admin
-    .from("contratos")
-    .select(
-      "*, contrato_hitos(*), cotizaciones(nombre_cliente, nombre_pareja, tipo_evento, fecha_evento, hora_inicio, hora_termino, lugar_evento, cliente_id)"
-    )
-    .eq("token", token)
-    .single();
+  const result = await renderContratoPdfBuffer(admin, token);
 
-  if (error || !contrato) {
+  if (!result) {
     return new NextResponse("No encontrado", { status: 404 });
   }
 
-  const { cotizaciones: cotizacion, contrato_hitos, ...contratoData } = contrato as Contrato & {
-    contrato_hitos: ContratoHito[];
-    cotizaciones: {
-      nombre_cliente: string;
-      nombre_pareja?: string;
-      tipo_evento: string;
-      fecha_evento: string;
-      hora_inicio?: string;
-      hora_termino?: string;
-      lugar_evento: string;
-      cliente_id?: string;
-    };
-  };
-
-  let rutCliente: string | undefined;
-  let direccionCliente: string | undefined;
-  let telefonoCliente: string | undefined;
-  let representanteCliente: string | undefined;
-  if (cotizacion.cliente_id) {
-    const { data: cliente } = await admin
-      .from("clientes")
-      .select("rut, direccion, telefono, representante")
-      .eq("id", cotizacion.cliente_id)
-      .maybeSingle();
-    rutCliente = cliente?.rut ?? undefined;
-    direccionCliente = cliente?.direccion ?? undefined;
-    telefonoCliente = cliente?.telefono ?? undefined;
-    representanteCliente = cliente?.representante ?? undefined;
-  }
-
-  const folio = await calcularFolioSecuencial(admin, "contratos", contratoData.created_at);
-
-  const { data: fichaItems } = contratoData.ficha_tecnica_id
-    ? await admin
-        .from("ficha_tecnica_items")
-        .select("*")
-        .eq("ficha_tecnica_id", contratoData.ficha_tecnica_id)
-        .order("orden")
-    : { data: [] };
-
-  const buffer = await renderToBuffer(
-    createElement(ContratoPDF, {
-      contrato: contratoData,
-      hitos: contrato_hitos.sort((a, b) => a.orden - b.orden),
-      items: fichaItems ?? [],
-      cotizacion,
-      rutCliente,
-      direccionCliente,
-      telefonoCliente,
-      representanteCliente,
-      empresa: (await getDatosEmpresa()) ?? undefined,
-      folio,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    }) as any
-  );
-
-  return new NextResponse(new Uint8Array(buffer), {
+  return new NextResponse(new Uint8Array(result.buffer), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="contrato-v${contratoData.numero_version}.pdf"`,
+      "Content-Disposition": `inline; filename="${result.filename}"`,
+      "Cache-Control": "no-store",
     },
   });
 }

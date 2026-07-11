@@ -15,6 +15,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+// Sin esto, Next puede cachear la primera visita a este link para siempre
+// (Full Route Cache) y no reflejar la aprobación/rechazo del cliente en
+// visitas posteriores. Ver PLAN-copia-pdf-firma-cliente.md §0.3.
+export const revalidate = 0;
+
 type Props = { params: Promise<{ token: string }> };
 
 export default async function PropuestaDecisionPage({ params }: Props) {

@@ -1,9 +1,14 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { excedeLimiteEnvios } from "@/lib/rate-limit";
 import { hashCodigoOtp, OTP_MAX_INTENTOS } from "@/lib/contratos/otp";
 import { crearProyectoYOciDesdeContrato } from "@/lib/contratos/automatizacion";
+import { renderContratoPdfBuffer } from "@/lib/pdf/render-contrato";
+import { enviarCopiaDocumentoPDF } from "@/lib/email/enviar-copia-documento";
+import { resolverContactoEjecutivo } from "@/lib/crm/contacto-ejecutivo";
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.moirasproducciones.cl";
 
 const verificarSchema = z.object({
   codigo: z.string().trim().regex(/^\d{6}$/, "El código debe tener 6 dígitos"),
@@ -152,6 +157,41 @@ export async function POST(request: Request, { params }: Params) {
     actor_tipo: "cliente",
     datos: { metodo_verificacion: "otp_email" },
     ip,
+  });
+
+  // Se agenda con after() para no sumarle al clic del cliente el tiempo de
+  // renderizar el PDF + llamar a Resend. En este punto el estado ya quedó
+  // guardado como "firmado", así que el PDF re-renderizado adentro trae el
+  // sello "Firma verificada digitalmente" (ver PLAN-copia-pdf-firma-cliente.md §0.4).
+  after(async () => {
+    try {
+      const pdf = await renderContratoPdfBuffer(admin, token);
+      if (!pdf || !pdf.cotizacion.email) return;
+
+      const contacto = await resolverContactoEjecutivo(admin, pdf.cotizacion.asignado_a);
+
+      await enviarCopiaDocumentoPDF({
+        to: pdf.cotizacion.email,
+        subject: "Tu contrato firmado — Moiras Producciones",
+        tituloEmail: "¡Firmaste tu contrato!",
+        preheader: "Adjuntamos tu copia en PDF con el respaldo de tu firma.",
+        mensajeIntro: `Hola <strong>${pdf.cotizacion.nombre_cliente}</strong>, confirmamos la firma electrónica de tu contrato. Nuestro equipo se pondrá en contacto para coordinar los siguientes pasos de tu evento.`,
+        linkVerOnline: `${SITE_URL}/contrato/${token}`,
+        contacto,
+        buffer: pdf.buffer,
+        filename: pdf.filename,
+      });
+
+      await admin.from("actividades").insert({
+        entidad_tipo: "contrato",
+        entidad_id: contrato.id,
+        tipo: "contrato_copia_enviada",
+        actor_tipo: "sistema",
+        datos: { email: pdf.cotizacion.email },
+      });
+    } catch (err) {
+      console.error("Error enviando copia de contrato firmado:", err);
+    }
   });
 
   return NextResponse.json({ success: true });

@@ -1,9 +1,18 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { excedeLimiteEnvios } from "@/lib/rate-limit";
+import { renderPropuestaPdfBuffer } from "@/lib/pdf/render-propuesta";
+import { enviarCopiaDocumentoPDF } from "@/lib/email/enviar-copia-documento";
+import type { ContactoEjecutivo } from "@/lib/crm/contacto-ejecutivo";
 
 const VIGENCIA_DIAS = 15;
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.moirasproducciones.cl";
+const CONTACTO_EQUIPO_FALLBACK: ContactoEjecutivo = {
+  nombre: "Equipo Moiras Producciones",
+  email: process.env.EMAIL_EQUIPO ?? "ventas@moirasproducciones.cl",
+  telefono: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
+};
 
 const decisionSchema = z.object({
   decision: z.enum(["aprobar", "rechazar"]),
@@ -89,6 +98,49 @@ export async function POST(request: Request, { params }: Params) {
     datos: { decision: parsed.data.decision, motivo: parsed.data.motivo ?? null },
     ip,
   });
+
+  if (parsed.data.decision === "aprobar") {
+    // Se agenda con after() para no sumarle al clic del cliente el tiempo de
+    // renderizar el PDF + llamar a Resend. En este punto el estado ya quedó
+    // guardado como "aprobada", así que el PDF re-renderizado adentro trae
+    // el sello de aceptación (ver PLAN-copia-pdf-firma-cliente.md §0.4).
+    after(async () => {
+      try {
+        const pdf = await renderPropuestaPdfBuffer(admin, token);
+        if (!pdf || !pdf.cotizacion.email) return;
+
+        const contacto: ContactoEjecutivo = pdf.ejecutivo?.email
+          ? {
+              nombre: pdf.ejecutivo.nombre_completo,
+              email: pdf.ejecutivo.email,
+              telefono: pdf.ejecutivo.celular || pdf.ejecutivo.telefono_whatsapp,
+            }
+          : CONTACTO_EQUIPO_FALLBACK;
+
+        await enviarCopiaDocumentoPDF({
+          to: pdf.cotizacion.email,
+          subject: "Tu cotización aprobada — Moiras Producciones",
+          tituloEmail: "¡Aprobaste tu cotización!",
+          preheader: "Adjuntamos tu copia en PDF.",
+          mensajeIntro: `Hola <strong>${pdf.cotizacion.nombre_cliente}</strong>, confirmamos que aprobaste tu cotización. Nuestro equipo comenzará a preparar los siguientes pasos para tu evento.`,
+          linkVerOnline: `${SITE_URL}/propuesta/${token}`,
+          contacto,
+          buffer: pdf.buffer,
+          filename: pdf.filename,
+        });
+
+        await admin.from("actividades").insert({
+          entidad_tipo: "propuesta",
+          entidad_id: propuesta.id,
+          tipo: "propuesta_copia_enviada",
+          actor_tipo: "sistema",
+          datos: { email: pdf.cotizacion.email },
+        });
+      } catch (err) {
+        console.error("Error enviando copia de cotización aprobada:", err);
+      }
+    });
+  }
 
   return NextResponse.json({ success: true, estado: nuevoEstado });
 }

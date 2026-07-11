@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { renderToBuffer } from "@react-pdf/renderer";
-import { createElement } from "react";
-import PropuestaPDF from "@/components/admin/PropuestaPDF";
-import { getDatosEmpresa } from "@/lib/config-sitio";
-import { calcularFolioSecuencial } from "@/lib/pdf-folio";
-import type { Propuesta, PropuestaItem } from "@/types";
+import { renderPropuestaPdfBuffer } from "@/lib/pdf/render-propuesta";
+
+// Ruta pública sin sesión: sin esto, Next puede cachear la primera respuesta
+// por token para siempre (Full Route Cache), sirviendo un PDF desactualizado
+// (ej. sin el sello de aprobación) aunque la propuesta ya haya cambiado de
+// estado. Ver PLAN-copia-pdf-firma-cliente.md §0.3.
+export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ token: string }> };
 
@@ -13,53 +14,17 @@ export async function GET(_request: Request, { params }: Params) {
   const { token } = await params;
 
   const admin = createAdminClient();
-  const { data: propuesta, error } = await admin
-    .from("propuestas")
-    .select(
-      "*, propuesta_items(*), cotizaciones(nombre_cliente, nombre_pareja, tipo_evento, fecha_evento, hora_inicio, hora_termino, lugar_evento, email, telefono, clientes(nombre, razon_social, rut, direccion)), ejecutivo:usuarios_crm(nombre_completo, cargo, email, celular, telefono_whatsapp)"
-    )
-    .eq("token", token)
-    .single();
+  const result = await renderPropuestaPdfBuffer(admin, token);
 
-  if (error || !propuesta) {
+  if (!result) {
     return new NextResponse("No encontrado", { status: 404 });
   }
 
-  const { cotizaciones: cotizacion, propuesta_items, ejecutivo, ...propuestaData } = propuesta as Propuesta & {
-    propuesta_items: PropuestaItem[];
-    ejecutivo?: { nombre_completo: string; cargo?: string; email?: string; celular?: string; telefono_whatsapp?: string } | null;
-    cotizaciones: {
-      nombre_cliente: string;
-      nombre_pareja?: string;
-      tipo_evento: string;
-      fecha_evento: string;
-      hora_inicio?: string;
-      hora_termino?: string;
-      lugar_evento?: string;
-      email?: string;
-      telefono?: string;
-      clientes?: { nombre?: string; razon_social?: string; rut?: string; direccion?: string } | null;
-    };
-  };
-
-  const folio = await calcularFolioSecuencial(admin, "propuestas", propuestaData.created_at);
-
-  const buffer = await renderToBuffer(
-    createElement(PropuestaPDF, {
-      empresa: (await getDatosEmpresa()) ?? undefined,
-      propuesta: propuestaData,
-      items: propuesta_items,
-      cotizacion,
-      ejecutivo: ejecutivo ?? undefined,
-      folio,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    }) as any
-  );
-
-  return new NextResponse(new Uint8Array(buffer), {
+  return new NextResponse(new Uint8Array(result.buffer), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="propuesta-v${propuestaData.numero_version}.pdf"`,
+      "Content-Disposition": `inline; filename="${result.filename}"`,
+      "Cache-Control": "no-store",
     },
   });
 }
