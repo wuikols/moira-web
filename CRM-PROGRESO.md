@@ -111,14 +111,14 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 
 ## Orden de fases pendientes (actualizado 2026-07-11)
 
-0. Copia de PDF con firma (FES) al cliente + fix de caché — ✅ completa (2026-07-11, ver detalle abajo). El autocompletado de Nombre/Dirección del formulario de firma queda bloqueado por credenciales pendientes de tu parte.
+0. Copia de PDF con firma (FES) al cliente + fix de caché + autocompletado de Nombre/Dirección — ✅ completa (2026-07-11, ver detalle abajo).
 1. Ficha Técnica del Evento / Anexo A — Fase A ✅ completa (2026-07-11, ver detalle abajo). Fase B (plano del evento + panel LED) sigue pendiente.
 2. Fase 6 — Facturación DTE (SII directo) y ciclo de pagos
 3. Fase 5b — Agente IA de WhatsApp (triaje, FAQs, creación de leads) — **queda para el final**, a pedido explícito del cliente
 
 Fase 5a (inbox de WhatsApp) ya tiene el código listo, pero sigue bloqueada por tu parte — falta que configures las credenciales de Meta (ver sección arriba). Eso no depende del orden de este roadmap: se puede probar en cualquier momento que quede configurado, en paralelo a lo demás.
 
-### Copia de PDF con firma al cliente + mejoras al formulario de firma del Contrato — ✅ COMPLETA lo urgente (2026-07-11)
+### Copia de PDF con firma al cliente + mejoras al formulario de firma del Contrato — ✅ COMPLETA (2026-07-11)
 
 **Origen:** cuando el cliente aprobaba una Cotización o firmaba un Contrato, no le llegaba copia por correo del PDF con el respaldo de su firma electrónica simple (FES) — solo lo veía el equipo internamente. Además, al volver a entrar al link después de firmar, el sello de "Firma verificada" a veces no aparecía.
 
@@ -130,9 +130,10 @@ Fase 5a (inbox de WhatsApp) ya tiene el código listo, pero sigue bloqueada por 
 - Queda registrado en la pestaña Actividad de cada Solicitud cuándo se envió cada copia.
 - RUT del formulario de firma: revisado de nuevo — ya era obligatorio y ya se validaba correctamente, no tenía ningún bug real.
 
-**Ya construido, pendiente de que actives las credenciales (Fase 2 y 3):**
-- **Autocompletar el Nombre al ingresar el RUT** (Fase 2, código ya en producción): usa un servicio de terceros ("rutificador", scraper del padrón electoral vía Apify) — el campo queda siempre editable, nunca se guarda como dato oficial. **Para que empiece a sugerir nombres, necesitas crear una cuenta en [Apify](https://apify.com), obtener un token de API, y pasármelo para cargarlo en Vercel como `APIFY_API_TOKEN`.** Mientras tanto no rompe nada — el cliente simplemente escribe su nombre a mano, como siempre.
-- **Autocompletar la Dirección** (Fase 3, código ya en producción con su respaldo a texto libre): usa Google Places Autocomplete — con el volumen de Moiras debería quedar siempre dentro del tramo gratis de Google (10.000 consultas/mes). **Para activarlo, necesitas: 1) crear/designar una cuenta de Google Cloud con facturación habilitada; 2) habilitar "Places API (New)"; 3) crear una API key y restringirla por dominio a `www.moirasproducciones.cl` (y `localhost:3000` si se prueba en desarrollo); 4) pasarme la key para cargarla en Vercel como `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`.** Mientras tanto el campo Dirección sigue funcionando como texto libre normal, sin ningún cambio visible.
+**Autocompletado de Nombre y Dirección — confirmado funcionando en producción (2026-07-11):**
+- **Nombre al ingresar el RUT** (Fase 2): usa un servicio de terceros ("rutificador", scraper del padrón electoral vía Apify, actor `scraperschile/rutificador`) — el campo queda siempre editable, nunca se guarda como dato oficial. Asíncrono (el scraper tarda 15-35s): el formulario inicia la búsqueda al salir del campo RUT y hace polling hasta 45s con aviso "Buscando tu nombre por RUT…". Probado de punta a punta con RUT real, autocompleta correctamente.
+- **Dirección** (Fase 3): Google Places Autocomplete (API clásica `google.maps.places.Autocomplete`), restringido a Chile. Requirió 3 APIs habilitadas en Google Cloud (Maps JavaScript API, Places API legacy, Places API (New)) más restricción de sitio web `https://www.moirasproducciones.cl/*` en la clave — y un fix de código (el script tardaba un instante en poblar `google.maps.places` tras cargar, se agregó espera activa). Probado con dropdown real de Google, selección puebla el campo.
+- Orden del formulario ajustado: RUT primero (para que el autocompletado de Nombre tenga sentido en el flujo), luego Nombre, Dirección, Teléfono, Representante.
 
 Diseñado con el agente de arquitectura antes de construir (`PLAN-copia-pdf-firma-cliente.md`).
 
