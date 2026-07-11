@@ -143,6 +143,20 @@ export default function ContratoRutForm({
       <CardContent className="flex flex-col gap-4">
         
         <div className="flex flex-col gap-1.5">
+          <Label htmlFor="rut">RUT *</Label>
+          <Input
+            id="rut"
+            placeholder="12.345.678-9"
+            value={formData.rut}
+            onChange={handleRutChange}
+            onBlur={handleRutBlur}
+          />
+          {formData.rut.length > 3 && !isValidRutCL(formData.rut) && (
+            <span className="text-xs text-destructive">El RUT ingresado no es válido.</span>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor="nombre">Nombre Completo o Razón Social *</Label>
           <Input
             id="nombre"
@@ -162,20 +176,6 @@ export default function ContratoRutForm({
             <span className="text-xs text-muted-foreground">
               Sugerido automáticamente — puedes corregirlo si no es exacto.
             </span>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="rut">RUT *</Label>
-          <Input
-            id="rut"
-            placeholder="12.345.678-9"
-            value={formData.rut}
-            onChange={handleRutChange}
-            onBlur={handleRutBlur}
-          />
-          {formData.rut.length > 3 && !isValidRutCL(formData.rut) && (
-            <span className="text-xs text-destructive">El RUT ingresado no es válido.</span>
           )}
         </div>
 
