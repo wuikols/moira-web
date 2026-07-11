@@ -109,13 +109,33 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 
 **Explícitamente fuera de esta fase:** el agente de IA (Fase 5b) y la recuperación de contraseña por WhatsApp — ambas dependen de que este inbox ya esté funcionando de verdad con tráfico real, así que no tenía sentido construirlas a ciegas todavía.
 
-## Orden de fases pendientes (reordenado a pedido del cliente, 2026-07-10)
+## Orden de fases pendientes (actualizado 2026-07-11)
 
-1. **Ficha Técnica del Evento / Anexo A** — Fase A ✅ completa (2026-07-11, ver detalle abajo). Fase B (plano del evento + panel LED) sigue pendiente.
+0. **Copia de PDF con firma (FES) al cliente + posible bug de caché** — 🔜 EN COLA, diseño con Software Architect en curso. Ver detalle abajo.
+1. Ficha Técnica del Evento / Anexo A — Fase A ✅ completa (2026-07-11, ver detalle abajo). Fase B (plano del evento + panel LED) sigue pendiente.
 2. Fase 6 — Facturación DTE (SII directo) y ciclo de pagos
 3. Fase 5b — Agente IA de WhatsApp (triaje, FAQs, creación de leads) — **queda para el final**, a pedido explícito del cliente
 
 Fase 5a (inbox de WhatsApp) ya tiene el código listo, pero sigue bloqueada por tu parte — falta que configures las credenciales de Meta (ver sección arriba). Eso no depende del orden de este roadmap: se puede probar en cualquier momento que quede configurado, en paralelo a lo demás.
+
+### Copia de PDF con firma al cliente + mejoras al formulario de firma del Contrato — 🔜 EN COLA (diseño acordado 2026-07-11)
+
+**Origen:** cuando el cliente aprueba una Cotización o firma un Contrato, no le llega copia por correo del PDF con el respaldo de su firma electrónica simple (FES: correo + fecha/hora, y para el Contrato además el código de verificación OTP) — solo lo ve el equipo internamente. Además, al volver a entrar al link del Contrato y descargar el PDF después de firmar, el sello de "Firma verificada" a veces no aparece.
+
+**Hallazgo técnico (a confirmar/corregir):** ninguna de las 4 páginas/rutas públicas por token (`/propuesta/[token]`, `/contrato/[token]` y sus rutas de PDF) fuerza renderizado dinámico (`export const dynamic = "force-dynamic"`) — a diferencia de las rutas del panel admin, que sí lo son porque leen la sesión (cookies). Es probable que Next.js esté cacheando la primera respuesta de cada URL y sirviéndola siempre igual, incluso después de aprobar/firmar — coincide con que el equipo (ruta admin, siempre fresca) sí ve el sello y el cliente (ruta pública, potencialmente cacheada) a veces no.
+
+**Decisiones acordadas (no volver a preguntar):**
+
+| # | Decisión | Detalle |
+|---|----------|---------|
+| 1 | Se construye todo junto | No se divide en entregas separadas. |
+| 2 | Envío de copia por correo | Al aprobar una Cotización y al firmar un Contrato — **no** al rechazar una cotización (el rechazo ya queda registrado internamente, no hace falta mandarle al cliente algo que rechazó). |
+| 3 | Contenido del correo | Breve, mismo diseño de marca del resto de los correos del sistema, + un párrafo de próximos pasos / contacto del equipo. |
+| 4 | RUT obligatorio en el formulario de firma | Ya funciona (obligatorio + validado, cliente y servidor) — confirmado sin bug real, no requiere cambios. |
+| 5 | Autocompletar el Nombre al ingresar el RUT | Se investigó: no existe API oficial gratuita para esto en Chile (el SII solo expone razón social de empresas, no personas, por la Ley 21.719). Se decidió igual explorar un servicio de terceros tipo "rutificador" (scraper del padrón electoral, ej. Apify) pese al riesgo legal advertido (dato de terceros sin base legal oficial, usado en un documento vinculante) — el campo queda siempre editable por el cliente. Antes de integrar cualquier proveedor, investigar uno concreto (confiabilidad, precio, términos de uso) y confirmarlo contigo. |
+| 6 | Autocompletar la Dirección | Google Places Autocomplete (API paga de Google, pero con 10.000 consultas gratis al mes bien implementada con sesión — al volumen de Moiras debería quedar siempre dentro del gratis). Requiere que tú crees la cuenta/API key en Google Cloud cuando se llegue a construir esa parte — bloqueado hasta entonces, igual que pasó con las credenciales de WhatsApp. |
+
+**Siguiente paso:** Software Architect diseñando la implementación técnica en detalle antes de tocar código.
 
 ### Ficha Técnica del Evento / Anexo A — Fase A — ✅ COMPLETA (2026-07-11)
 
