@@ -13,12 +13,16 @@ export async function crearProyectoYOciDesdeContrato(
 ) {
   const { data: contrato, error: contratoError } = await admin
     .from("contratos")
-    .select("id, cotizacion_id, propuesta_id")
+    .select("id, cotizacion_id, propuesta_id, ficha_tecnica_id")
     .eq("id", contratoId)
     .single();
 
   if (contratoError || !contrato) {
     throw new Error("Contrato no encontrado al crear el proyecto");
+  }
+
+  if (!contrato.ficha_tecnica_id) {
+    throw new Error("El contrato no tiene una Ficha Técnica del Evento asociada");
   }
 
   const { data: cotizacion, error: cotizacionError } = await admin
@@ -71,22 +75,22 @@ export async function crearProyectoYOciDesdeContrato(
 
   const { data: oci, error: ociError } = await admin
     .from("oci")
-    .insert({ proyecto_id: proyecto.id })
+    .insert({ proyecto_id: proyecto.id, ficha_tecnica_id: contrato.ficha_tecnica_id })
     .select("id")
     .single();
 
   if (ociError || !oci) {
-    throw new Error("No se pudo crear la ficha técnica del proyecto");
+    throw new Error("No se pudo crear la ficha técnica operativa del proyecto");
   }
 
-  const { data: propuestaItems } = await admin
-    .from("propuesta_items")
+  const { data: fichaItems } = await admin
+    .from("ficha_tecnica_items")
     .select("descripcion, cantidad, precio_unitario, orden")
-    .eq("propuesta_id", contrato.propuesta_id);
+    .eq("ficha_tecnica_id", contrato.ficha_tecnica_id);
 
-  if (propuestaItems?.length) {
+  if (fichaItems?.length) {
     await admin.from("oci_items").insert(
-      propuestaItems.map((it) => ({
+      fichaItems.map((it) => ({
         oci_id: oci.id,
         descripcion: it.descripcion,
         cantidad: it.cantidad,

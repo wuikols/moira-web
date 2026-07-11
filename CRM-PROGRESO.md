@@ -111,11 +111,27 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 
 ## Orden de fases pendientes (reordenado a pedido del cliente, 2026-07-10)
 
-1. **Ficha Técnica del Evento / Anexo A** — Fase A (tabla de ítems + fix legal del hash de firma) y Fase B (plano del evento + panel LED). Diseño ya cerrado vía `/grill-me`, plan técnico guardado en `PLAN-ficha-tecnica-evento.md` (Software Architect) — próxima etapa a construir.
+1. **Ficha Técnica del Evento / Anexo A** — Fase A ✅ completa (2026-07-11, ver detalle abajo). Fase B (plano del evento + panel LED) sigue pendiente.
 2. Fase 6 — Facturación DTE (SII directo) y ciclo de pagos
 3. Fase 5b — Agente IA de WhatsApp (triaje, FAQs, creación de leads) — **queda para el final**, a pedido explícito del cliente
 
 Fase 5a (inbox de WhatsApp) ya tiene el código listo, pero sigue bloqueada por tu parte — falta que configures las credenciales de Meta (ver sección arriba). Eso no depende del orden de este roadmap: se puede probar en cualquier momento que quede configurado, en paralelo a lo demás.
+
+### Ficha Técnica del Evento / Anexo A — Fase A — ✅ COMPLETA (2026-07-11)
+
+El contrato decía tres veces "se adjunta como Anexo A — Ficha Técnica del Evento" pero ese anexo nunca se generaba ni se mostraba al cliente — un cliente podía estar firmando un documento que menciona un anexo inexistente. Diseñado primero con el agente de arquitectura (plan en `PLAN-ficha-tecnica-evento.md`), confirmado contigo vía `/grill-me` antes de construir.
+
+Se construyó una nueva pestaña "Ficha Técnica" en el detalle de cada Solicitud (junto a Cotizaciones y Contratos): se habilita apenas hay una Cotización aprobada, arma la tabla de ítems (precargada automáticamente desde la Cotización aprobada, editable después) y notas técnicas, con descarga en PDF propio. Al generar el contrato, esos ítems quedan congelados (de solo lectura) para que coincidan exactamente con lo que el cliente firma — si ya avanzó, no se puede generar el contrato sin completar antes esta pestaña.
+
+**El fix legal real:** los ítems ahora se insertan como una tabla "Anexo A" dentro del mismo documento HTML que el cliente firma electrónicamente (no solo en el PDF descargable) — por lo tanto quedan cubiertos por el hash de integridad (SHA-256) que garantiza que el contrato no se alteró después de firmado. Antes de este cambio, el hash no cubría ningún detalle de los servicios contratados.
+
+Para evitar confusión con la ficha técnica operativa que ya existía (la que arma bodega/proveedores después de firmar, tabla `oci`/`oci_items`), esa pantalla se renombró a "Ficha Técnica Operativa (Bodega)" — son dos documentos distintos con nombres parecidos a propósito diferenciados.
+
+Permisos: Producción puede crear y editar la Ficha Técnica del Evento; Ventas y Finanzas solo la pueden ver (mismo criterio que Bodega/Proveedores) — Administrador tiene acceso total como siempre.
+
+**Probado de punta a punta** (datos reales de prueba, ya limpiados de la base de datos): Cotización aprobada → iniciar Ficha Técnica → editar ítems y notas técnicas → generar contrato → se confirmó que los ítems quedaron congelados, que el Anexo A aparece en el documento firmado con el hash correcto, y que el PDF del contrato también lo muestra. Se confirmó también que intentar generar un contrato sin completar la Ficha Técnica se bloquea correctamente (con aviso claro), tanto en la pantalla como si alguien intentara saltarse la pantalla directamente.
+
+**Queda pendiente (Fase B, no bloquea nada de lo anterior):** el editor visual del plano del evento (con medidas reales) y la herramienta de panel de Muro LED, más la subida de fotos del lugar — funcionalidad operativa adicional, no legal.
 
 ---
 

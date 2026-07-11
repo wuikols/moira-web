@@ -86,6 +86,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Cotización no encontrada" }, { status: 404 });
   }
 
+  const { data: fichaTecnica } = await admin
+    .from("fichas_tecnicas")
+    .select("id, items_congelados_en, ficha_tecnica_items(id)")
+    .eq("cotizacion_id", propuesta.cotizacion_id)
+    .maybeSingle();
+
+  if (!fichaTecnica || !fichaTecnica.ficha_tecnica_items?.length) {
+    return NextResponse.json(
+      { error: "Completa la Ficha Técnica del Evento (pestaña 'Ficha Técnica') antes de generar el contrato." },
+      { status: 409 }
+    );
+  }
+
   const { data: ultimaVersion } = await admin
     .from("contratos")
     .select("numero_version")
@@ -108,6 +121,7 @@ export async function POST(request: Request) {
       politica_cancelacion_cliente,
       generado_por: permiso.userId,
       enviado_en: new Date().toISOString(),
+      ficha_tecnica_id: fichaTecnica.id,
     })
     .select("id, token")
     .single();
@@ -116,6 +130,13 @@ export async function POST(request: Request) {
     console.error("Error creando contrato:", contratoError);
     return NextResponse.json({ error: "No se pudo crear el contrato" }, { status: 500 });
   }
+
+  // Congela los ítems del Anexo A al momento de generar el contrato, para
+  // que coincidan exactamente con lo que el cliente va a firmar.
+  await admin
+    .from("fichas_tecnicas")
+    .update({ contrato_id: contrato.id, items_congelados_en: new Date().toISOString() })
+    .eq("id", fichaTecnica.id);
 
   const { error: hitosError } = await admin.from("contrato_hitos").insert(
     hitos.map((h, i) => ({

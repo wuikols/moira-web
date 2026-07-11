@@ -374,3 +374,68 @@ ALTER TABLE personal_freelance ADD COLUMN IF NOT EXISTS comuna text;
 -- Usuarios, Proveedores y Personal freelance.
 -- ---------------------------------------------
 ALTER TABLE configuracion_sitio ADD COLUMN IF NOT EXISTS comuna text;
+
+-- ---------------------------------------------
+-- Ficha Tecnica del Evento / Anexo A (Fase A) — anexo legal pre-firma con
+-- items + notas tecnicas, distinto de la OCI operativa post-firma
+-- (oci/oci_items, ahora rotulada "Ficha Tecnica Operativa (Bodega)" en la UI
+-- para no confundirla). 1:1 con cotizacion_id porque se arma antes de que
+-- exista fila en contratos (ver PLAN-ficha-tecnica-evento.md).
+-- ---------------------------------------------
+CREATE TABLE fichas_tecnicas (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  cotizacion_id UUID NOT NULL UNIQUE REFERENCES cotizaciones(id) ON DELETE CASCADE,
+  propuesta_id UUID NOT NULL REFERENCES propuestas(id) ON DELETE RESTRICT,
+  contrato_id UUID REFERENCES contratos(id) ON DELETE SET NULL,
+  items_congelados_en TIMESTAMPTZ,
+  notas_tecnicas TEXT,
+  creado_por UUID REFERENCES usuarios_crm(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TRIGGER fichas_tecnicas_updated_at
+  BEFORE UPDATE ON fichas_tecnicas
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE ficha_tecnica_items (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  ficha_tecnica_id UUID NOT NULL REFERENCES fichas_tecnicas(id) ON DELETE CASCADE,
+  descripcion TEXT NOT NULL,
+  cantidad NUMERIC NOT NULL,
+  precio_unitario NUMERIC NOT NULL,
+  orden INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE contratos ADD COLUMN ficha_tecnica_id UUID REFERENCES fichas_tecnicas(id);
+ALTER TABLE oci ADD COLUMN ficha_tecnica_id UUID REFERENCES fichas_tecnicas(id);
+
+ALTER TABLE fichas_tecnicas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ficha_tecnica_items ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "fichas_tecnicas select" ON fichas_tecnicas FOR SELECT
+  USING (has_permission('ficha_tecnica', 'read'));
+CREATE POLICY "fichas_tecnicas insert" ON fichas_tecnicas FOR INSERT
+  WITH CHECK (has_permission('ficha_tecnica', 'create'));
+CREATE POLICY "fichas_tecnicas update" ON fichas_tecnicas FOR UPDATE
+  USING (has_permission('ficha_tecnica', 'edit')) WITH CHECK (has_permission('ficha_tecnica', 'edit'));
+
+CREATE POLICY "ficha_tecnica_items select" ON ficha_tecnica_items FOR SELECT
+  USING (has_permission('ficha_tecnica', 'read'));
+CREATE POLICY "ficha_tecnica_items insert" ON ficha_tecnica_items FOR INSERT
+  WITH CHECK (has_permission('ficha_tecnica', 'edit'));
+CREATE POLICY "ficha_tecnica_items update" ON ficha_tecnica_items FOR UPDATE
+  USING (has_permission('ficha_tecnica', 'edit')) WITH CHECK (has_permission('ficha_tecnica', 'edit'));
+CREATE POLICY "ficha_tecnica_items delete" ON ficha_tecnica_items FOR DELETE
+  USING (has_permission('ficha_tecnica', 'edit'));
+
+-- Permisos por defecto (decision 8, mismo criterio que Bodega/Proveedores):
+-- Producción arma/edita la Ficha Tecnica; Ventas y Finanzas solo la ven.
+-- Administrador ya tiene acceso total via es_admin (bypass en has_permission).
+INSERT INTO rol_permisos (rol_id, recurso, accion)
+SELECT id, 'ficha_tecnica', accion
+FROM roles, unnest(ARRAY['read', 'create', 'edit']) AS accion
+WHERE nombre = 'Producción'
+UNION ALL
+SELECT id, 'ficha_tecnica', 'read' FROM roles WHERE nombre IN ('Ventas', 'Finanzas');

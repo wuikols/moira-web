@@ -217,7 +217,7 @@ export default function FichaTecnica({
 }) {
   return (
     <div className="bg-card rounded-xl border border-border p-5">
-      <h2 className="font-semibold text-foreground mb-4">Ficha técnica (OCI)</h2>
+      <h2 className="font-semibold text-foreground mb-4">Ficha Técnica Operativa (Bodega)</h2>
       {ociItems.length === 0 ? (
         <p className="text-sm text-muted-foreground">Sin ítems todavía.</p>
       ) : (

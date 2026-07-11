@@ -13,7 +13,9 @@ import PropuestaForm from "@/components/admin/PropuestaForm";
 import ContratosHistorial from "@/components/admin/ContratosHistorial";
 import ContratoForm from "@/components/admin/ContratoForm";
 import ActividadTimeline, { type Actividad } from "@/components/admin/ActividadTimeline";
-import type { Cliente, Cotizacion, Contrato, Propuesta, UsuarioCrmBasico } from "@/types";
+import IniciarFichaTecnicaButton from "@/components/admin/IniciarFichaTecnicaButton";
+import FichaTecnicaEventoEditor from "@/components/admin/FichaTecnicaEventoEditor";
+import type { Cliente, Cotizacion, Contrato, Propuesta, UsuarioCrmBasico, FichaTecnicaEvento } from "@/types";
 import { getServicio } from "@/config/servicios";
 import ClienteCotizanteForm from "@/components/admin/ClienteCotizanteForm";
 
@@ -48,6 +50,16 @@ export default async function CotizacionDetailPage({ params }: Props) {
     p_accion: "edit",
   });
 
+  const { data: puedeCrearFicha } = await supabase.rpc("has_permission", {
+    p_recurso: "ficha_tecnica",
+    p_accion: "create",
+  });
+
+  const { data: puedeEditarFicha } = await supabase.rpc("has_permission", {
+    p_recurso: "ficha_tecnica",
+    p_accion: "edit",
+  });
+
   const { data: usuarios } = await supabase
     .from("usuarios_crm")
     .select("id, username, nombre_completo")
@@ -69,6 +81,14 @@ export default async function CotizacionDetailPage({ params }: Props) {
   const propuestaAprobadaSinContrato = (propuestas as Propuesta[] | null)?.find(
     (p) => p.estado === "aprobada" && !contratos?.some((c) => c.propuesta_id === p.id)
   );
+
+  const hayPropuestaAprobada = (propuestas as Propuesta[] | null)?.some((p) => p.estado === "aprobada");
+
+  const { data: fichaTecnica } = await supabase
+    .from("fichas_tecnicas")
+    .select("*, ficha_tecnica_items(*)")
+    .eq("cotizacion_id", id)
+    .maybeSingle<FichaTecnicaEvento>();
 
   const { count: proyectosCount } = await supabase
     .from("proyectos")
@@ -95,6 +115,7 @@ export default async function CotizacionDetailPage({ params }: Props) {
     id,
     ...(propuestas ?? []).map((p) => p.id),
     ...(contratos ?? []).map((ct) => ct.id),
+    ...(fichaTecnica ? [fichaTecnica.id] : []),
   ];
   const { data: actividades } = await supabase
     .from("actividades")
@@ -132,6 +153,7 @@ export default async function CotizacionDetailPage({ params }: Props) {
               <TabsTrigger value="propuestas">
                 Cotizaciones{propuestas?.length ? ` (${propuestas.length})` : ""}
               </TabsTrigger>
+              <TabsTrigger value="ficha-tecnica">Ficha Técnica</TabsTrigger>
               <TabsTrigger value="contratos">
                 Contratos{contratos?.length ? ` (${contratos.length})` : ""}
               </TabsTrigger>
@@ -257,12 +279,37 @@ export default async function CotizacionDetailPage({ params }: Props) {
               <PropuestaForm cotizacionId={id} />
             </TabsContent>
 
+            <TabsContent value="ficha-tecnica" className="flex flex-col gap-6">
+              {fichaTecnica ? (
+                <FichaTecnicaEventoEditor ficha={fichaTecnica} puedeEditar={!!puedeEditarFicha} />
+              ) : hayPropuestaAprobada ? (
+                puedeCrearFicha ? (
+                  <div className="bg-card rounded-xl border border-border p-8 flex flex-col items-center gap-3 text-center">
+                    <p className="text-sm text-muted-foreground max-w-sm">
+                      Arma el Anexo A del contrato: los ítems y condiciones técnicas del evento que el
+                      cliente va a firmar.
+                    </p>
+                    <IniciarFichaTecnicaButton cotizacionId={id} />
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground py-8 text-center">
+                    Todavía no se ha iniciado la Ficha Técnica del Evento.
+                  </p>
+                )
+              ) : (
+                <p className="text-sm text-muted-foreground py-8 text-center">
+                  Aprueba una cotización para habilitar la Ficha Técnica del Evento.
+                </p>
+              )}
+            </TabsContent>
+
             <TabsContent value="contratos" className="flex flex-col gap-6">
               <ContratosHistorial contratos={(contratos ?? []) as Contrato[]} />
               {propuestaAprobadaSinContrato ? (
                 <ContratoForm
                   propuestaId={propuestaAprobadaSinContrato.id}
                   montoTotal={propuestaAprobadaSinContrato.monto_total}
+                  fichaTecnicaLista={Boolean(fichaTecnica?.ficha_tecnica_items?.length)}
                 />
               ) : (
                 !contratos?.length && (

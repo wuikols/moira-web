@@ -18,6 +18,7 @@ export const RECURSOS_CRM: RecursoCrmMeta[] = [
   { recurso: "propuestas", label: "Cotizaciones", grupo: "Ventas" },
   { recurso: "contratos", label: "Contratos", grupo: "Ventas" },
   { recurso: "proyectos", label: "Proyectos / Agenda", grupo: "Operación" },
+  { recurso: "ficha_tecnica", label: "Ficha Técnica del Evento", grupo: "Operación" },
   { recurso: "proveedores", label: "Proveedores", grupo: "Bodega y proveedores" },
   { recurso: "rfqs", label: "Cotizaciones a proveedores (RFQ)", grupo: "Bodega y proveedores" },
   { recurso: "ordenes_compra", label: "Órdenes de compra", grupo: "Bodega y proveedores" },

@@ -29,6 +29,8 @@ const TIPOS: Record<string, { label: string; icon: typeof Circle; color: string 
   propuesta_vista: { label: "El cliente abrió la cotización", icon: Mail, color: "text-secondary" },
   propuesta_aprobada: { label: "Cotización aprobada por el cliente", icon: CheckCircle2, color: "text-success" },
   propuesta_rechazada: { label: "Cotización rechazada por el cliente", icon: XCircle, color: "text-destructive" },
+  ficha_tecnica_creada: { label: "Ficha Técnica del Evento iniciada", icon: FilePlus, color: "text-accent" },
+  ficha_tecnica_items_actualizados: { label: "Ítems de la Ficha Técnica del Evento actualizados", icon: FileText, color: "text-primary" },
   contrato_generado: { label: "Contrato generado y enviado", icon: FileText, color: "text-primary" },
   contrato_firmado: { label: "Contrato firmado electrónicamente", icon: FileSignature, color: "text-success" },
   rfq_enviada: { label: "Solicitud de cotización enviada a proveedor", icon: Send, color: "text-primary" },

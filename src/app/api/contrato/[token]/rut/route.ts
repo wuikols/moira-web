@@ -47,7 +47,7 @@ export async function POST(request: Request, { params }: Params) {
 
   const { data: contrato, error } = await admin
     .from("contratos")
-    .select("id, estado, monto_total, politica_cancelacion_cliente, propuesta_id, cotizacion_id")
+    .select("id, estado, monto_total, politica_cancelacion_cliente, propuesta_id, cotizacion_id, ficha_tecnica_id")
     .eq("token", token)
     .single();
 
@@ -92,6 +92,14 @@ export async function POST(request: Request, { params }: Params) {
     .eq("contrato_id", contrato.id)
     .order("orden");
 
+  const { data: fichaItems } = contrato.ficha_tecnica_id
+    ? await admin
+        .from("ficha_tecnica_items")
+        .select("descripcion, cantidad, precio_unitario")
+        .eq("ficha_tecnica_id", contrato.ficha_tecnica_id)
+        .order("orden")
+    : { data: [] };
+
   const empresa = await getDatosEmpresa();
   if (!empresa) {
     console.error("Faltan los datos legales de la empresa (configuración/env)");
@@ -121,6 +129,11 @@ export async function POST(request: Request, { params }: Params) {
     lugarEvento: cotizacion.lugar_evento,
     montoTotal: contrato.monto_total,
     hitos: hitos ?? [],
+    items: (fichaItems ?? []).map((it) => ({
+      descripcion: it.descripcion,
+      cantidad: it.cantidad,
+      precioUnitario: it.precio_unitario,
+    })),
     politicaCancelacionCliente: contrato.politica_cancelacion_cliente ?? "",
   });
 

@@ -30,9 +30,11 @@ function hitosPorDefecto(montoTotal: number): HitoForm[] {
 export default function ContratoForm({
   propuestaId,
   montoTotal,
+  fichaTecnicaLista,
 }: {
   propuestaId: string;
   montoTotal: number;
+  fichaTecnicaLista: boolean;
 }) {
   const router = useRouter();
   const [hitos, setHitos] = useState<HitoForm[]>(hitosPorDefecto(montoTotal));
@@ -177,7 +179,14 @@ export default function ContratoForm({
         />
       </div>
 
-      <Button onClick={handleEnviar} disabled={enviando} className="w-full">
+      {!fichaTecnicaLista && (
+        <p className="text-xs text-destructive bg-destructive/10 rounded-lg px-3 py-2">
+          Completa la Ficha Técnica del Evento (pestaña &quot;Ficha Técnica&quot;) antes de generar el
+          contrato — es el Anexo A que el cliente va a firmar.
+        </p>
+      )}
+
+      <Button onClick={handleEnviar} disabled={enviando || !fichaTecnicaLista} className="w-full">
         {enviando ? "Generando..." : "Generar y enviar contrato"}
       </Button>
     </div>

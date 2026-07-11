@@ -20,6 +20,8 @@ export interface DatosContrato {
   lugarEvento: string;
   montoTotal: number;
   hitos: Pick<ContratoHito, "descripcion" | "monto" | "fecha_vencimiento">[];
+  /** Anexo A — ítems de la Ficha Técnica del Evento, congelados al generar el contrato. */
+  items: { descripcion: string; cantidad: number; precioUnitario: number }[];
   politicaCancelacionCliente: string;
   // Datos de la productora — vienen de la configuración del sitio
   // (getDatosEmpresa), nunca se leen de env directamente acá.
@@ -89,6 +91,19 @@ function construirClausulaComparecencia(datos: DatosContrato): string {
  * detalle y las notas de la revisión legal.
  */
 export function renderContratoHtml(datos: DatosContrato): string {
+  const totalItems = datos.items.reduce((acc, it) => acc + it.cantidad * it.precioUnitario, 0);
+  const filasItems = datos.items
+    .map(
+      (it) => `
+        <tr>
+          <td>${escapeHtml(it.descripcion)}</td>
+          <td>${it.cantidad}</td>
+          <td>${formatCLP(it.precioUnitario)}</td>
+          <td>${formatCLP(it.cantidad * it.precioUnitario)}</td>
+        </tr>`
+    )
+    .join("");
+
   const filasHitos = datos.hitos
     .map(
       (h) => `
@@ -127,6 +142,13 @@ export function renderContratoHtml(datos: DatosContrato): string {
     explícitamente listado en el Anexo A se entenderá como <strong>no incluido</strong>,
     sin obligación de la Productora de proveerlo. Todo servicio adicional deberá
     cotizarse y aprobarse por separado antes de su ejecución.</p>
+
+    <h2>Anexo A — Ficha Técnica del Evento</h2>
+    <table>
+      <thead><tr><th>Descripción</th><th>Cant.</th><th>Precio unitario</th><th>Subtotal</th></tr></thead>
+      <tbody>${filasItems}</tbody>
+      <tfoot><tr><td colspan="3"><strong>Total</strong></td><td><strong>${formatCLP(totalItems)}</strong></td></tr></tfoot>
+    </table>
 
     <h2>2. Precio y forma de pago</h2>
     <p><strong>2.1</strong> El precio total de los servicios es de <strong>${formatCLP(datos.montoTotal)}</strong>

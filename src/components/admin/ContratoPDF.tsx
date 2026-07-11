@@ -1,7 +1,7 @@
 import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/renderer";
 import { formatCLP, formatDate } from "@/lib/utils";
 import type { DatosEmpresa } from "@/lib/config-sitio";
-import type { Contrato, ContratoHito } from "@/types";
+import type { Contrato, ContratoHito, FichaTecnicaEventoItem } from "@/types";
 import { PdfFooter, pdfSharedStyles, PDF_COLORS, resolveLogoUrl, formatFechaEventoCorta, formatHorarioEvento, formatFechaHora } from "./pdf/PdfBrand";
 import { formatCuentasBancarias } from "@/lib/cuentas-bancarias";
 
@@ -55,6 +55,15 @@ const styles = StyleSheet.create({
   thValue: { flex: 1, fontSize: 8, fontWeight: 700, color: PDF_COLORS.mutedLight, textTransform: "uppercase", textAlign: "right" },
   tdDescTitle: { flex: 2, fontSize: 9, fontWeight: 700, color: PDF_COLORS.ink },
   tdValue: { flex: 1, fontSize: 9, color: PDF_COLORS.muted, textAlign: "right" },
+  thCant: { flex: 0.5, fontSize: 8, fontWeight: 700, color: PDF_COLORS.mutedLight, textTransform: "uppercase", textAlign: "center" },
+  tdCant: { flex: 0.5, fontSize: 9, color: PDF_COLORS.muted, textAlign: "center" },
+  tdItemTotal: { flex: 1, fontSize: 9, fontWeight: 700, color: PDF_COLORS.ink, textAlign: "right" },
+  totalItemsRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    paddingTop: 8,
+    paddingRight: 2,
+  },
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -170,6 +179,7 @@ const styles = StyleSheet.create({
 interface Props {
   contrato: Contrato;
   hitos: ContratoHito[];
+  items: FichaTecnicaEventoItem[];
   cotizacion: {
     nombre_cliente: string;
     nombre_pareja?: string;
@@ -241,7 +251,7 @@ function construirClausulaComparecencia(
   }${domicilioCliente}${telefonoContacto}${representacionCliente} (en adelante, "El Cliente"); quienes acuerdan celebrar el presente contrato de prestación de servicios bajo las siguientes cláusulas:`;
 }
 
-export default function ContratoPDF({ contrato, hitos, cotizacion: c, rutCliente, direccionCliente, telefonoCliente, representanteCliente, empresa, folio }: Props) {
+export default function ContratoPDF({ contrato, hitos, items, cotizacion: c, rutCliente, direccionCliente, telefonoCliente, representanteCliente, empresa, folio }: Props) {
   const brandColor = empresa?.colores?.primary || PDF_COLORS.brand;
   const razonSocialProductora = empresa?.razonSocial ?? "Moiras Producciones";
   const rutProductora = empresa?.rut ?? "(pendiente)";
@@ -324,6 +334,27 @@ export default function ContratoPDF({ contrato, hitos, cotizacion: c, rutCliente
               entenderá como no incluido, sin obligación de la Productora de proveerlo. Todo servicio
               adicional deberá cotizarse y aprobarse por separado antes de su ejecución.
             </Text>
+
+            <Text style={styles.h2}>Anexo A — Ficha Técnica del Evento</Text>
+            <View style={pdfSharedStyles.tableHeader}>
+              <Text style={styles.thDesc}>Descripción</Text>
+              <Text style={styles.thCant}>Cant.</Text>
+              <Text style={styles.thValue}>Precio unit.</Text>
+              <Text style={styles.thValue}>Subtotal</Text>
+            </View>
+            {items.map((it) => (
+              <View key={it.id} wrap={false} style={pdfSharedStyles.tableRow}>
+                <Text style={styles.tdDescTitle}>{it.descripcion}</Text>
+                <Text style={styles.tdCant}>{it.cantidad}</Text>
+                <Text style={styles.tdValue}>{formatCLP(it.precio_unitario)}</Text>
+                <Text style={styles.tdItemTotal}>{formatCLP(it.cantidad * it.precio_unitario)}</Text>
+              </View>
+            ))}
+            <View style={styles.totalItemsRow}>
+              <Text style={[styles.tdItemTotal, { color: PDF_COLORS.ink }]}>
+                Total: {formatCLP(items.reduce((acc, it) => acc + it.cantidad * it.precio_unitario, 0))}
+              </Text>
+            </View>
 
             <Text style={styles.h2}>2. Precio y forma de pago</Text>
             <Text style={styles.p}>

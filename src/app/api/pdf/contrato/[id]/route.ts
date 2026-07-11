@@ -63,10 +63,19 @@ export async function GET(_request: Request, { params }: Params) {
 
   const folio = await calcularFolioSecuencial(supabase, "contratos", contratoData.created_at);
 
+  const { data: fichaItems } = contratoData.ficha_tecnica_id
+    ? await supabase
+        .from("ficha_tecnica_items")
+        .select("*")
+        .eq("ficha_tecnica_id", contratoData.ficha_tecnica_id)
+        .order("orden")
+    : { data: [] };
+
   const buffer = await renderToBuffer(
     createElement(ContratoPDF, {
       contrato: contratoData,
       hitos: contrato_hitos.sort((a, b) => a.orden - b.orden),
+      items: fichaItems ?? [],
       cotizacion,
       rutCliente,
       direccionCliente,

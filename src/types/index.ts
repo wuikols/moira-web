@@ -125,9 +125,37 @@ export interface Contrato {
   generado_por?: string;
   enviado_en?: string;
   firmado_en?: string;
+  ficha_tecnica_id?: string;
   created_at: string;
   updated_at: string;
   contrato_hitos?: ContratoHito[];
+}
+
+export interface FichaTecnicaEventoItem {
+  id: string;
+  ficha_tecnica_id: string;
+  descripcion: string;
+  cantidad: number;
+  precio_unitario: number;
+  orden: number;
+}
+
+/**
+ * Anexo A del Contrato — ítems + notas técnicas del evento, congelados al
+ * generar el contrato. No confundir con la OCI (oci/oci_items), la ficha
+ * técnica operativa post-firma de bodega/proveedores.
+ */
+export interface FichaTecnicaEvento {
+  id: string;
+  cotizacion_id: string;
+  propuesta_id: string;
+  contrato_id?: string;
+  items_congelados_en?: string;
+  notas_tecnicas?: string;
+  creado_por?: string;
+  created_at: string;
+  updated_at: string;
+  ficha_tecnica_items?: FichaTecnicaEventoItem[];
 }
 
 export interface Firma {
@@ -385,6 +413,7 @@ export type RecursoCrm =
   | "ordenes_compra"
   | "bodega"
   | "personal"
+  | "ficha_tecnica"
   | "facturacion"
   | "whatsapp"
   | "usuarios"
