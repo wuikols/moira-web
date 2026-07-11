@@ -31,6 +31,7 @@ export default function ContratoRutForm({
     representante: "",
   });
   const [enviando, setEnviando] = useState(false);
+  const [nombreSugerido, setNombreSugerido] = useState(false);
 
   // Autoformato del RUT al escribir
   const handleRutChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -43,6 +44,28 @@ export default function ContratoRutForm({
     }
     setFormData((prev) => ({ ...prev, rut: raw }));
   };
+
+  // Al perder foco con un RUT válido, sugiere el nombre (solo si el campo
+  // sigue vacío — nunca pisa algo que el cliente ya escribió). Degrada en
+  // silencio si el servicio no responde o no encuentra nada — nunca bloquea
+  // el formulario. Ver PLAN-copia-pdf-firma-cliente.md §4.
+  async function handleRutBlur() {
+    if (!isValidRutCL(formData.rut) || formData.nombre.trim() !== "") return;
+    try {
+      const res = await fetch(`/api/contrato/${token}/nombre-sugerido`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rut: formData.rut }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data?.nombre && formData.nombre.trim() === "") {
+        setFormData((prev) => (prev.nombre.trim() === "" ? { ...prev, nombre: String(data.nombre).toUpperCase() } : prev));
+        setNombreSugerido(true);
+      }
+    } catch {
+      // sin sugerencia, el cliente escribe a mano — no es un error visible
+    }
+  }
 
   const rutValido = formData.rut.trim().length > 0 && isValidRutCL(formData.rut);
   const formValido = rutValido && formData.nombre.trim() !== "" && formData.direccion.trim() !== "" && formData.telefono.trim() !== "";
@@ -97,8 +120,16 @@ export default function ContratoRutForm({
             id="nombre"
             placeholder="Ej. Juan Pérez o Productora Spa"
             value={formData.nombre}
-            onChange={(e) => setFormData(prev => ({ ...prev, nombre: e.target.value.toUpperCase() }))}
+            onChange={(e) => {
+              setNombreSugerido(false);
+              setFormData(prev => ({ ...prev, nombre: e.target.value.toUpperCase() }));
+            }}
           />
+          {nombreSugerido && (
+            <span className="text-xs text-muted-foreground">
+              Sugerido automáticamente — puedes corregirlo si no es exacto.
+            </span>
+          )}
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -108,6 +139,7 @@ export default function ContratoRutForm({
             placeholder="12.345.678-9"
             value={formData.rut}
             onChange={handleRutChange}
+            onBlur={handleRutBlur}
           />
           {formData.rut.length > 3 && !isValidRutCL(formData.rut) && (
             <span className="text-xs text-destructive">El RUT ingresado no es válido.</span>
