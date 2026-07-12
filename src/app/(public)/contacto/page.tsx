@@ -3,8 +3,8 @@ import Image from "next/image";
 import { Phone, Mail, MapPin } from "lucide-react";
 import ContactoForm from "@/components/home/ContactoForm";
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
-
-const WA = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "56912345678";
+import { getConfiguracionSitio } from "@/lib/config-sitio";
+import { telefonoWhatsappCL } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Contacto",
@@ -12,7 +12,11 @@ export const metadata: Metadata = {
     "Contáctanos para cotizar tu evento o resolver cualquier consulta. Respondemos dentro de 48 horas hábiles.",
 };
 
-export default function ContactoPage() {
+export default async function ContactoPage() {
+  const config = await getConfiguracionSitio();
+  const WA = telefonoWhatsappCL(config?.telefono);
+  const telefono = config?.telefono ?? "+56 9 1234 5678";
+  const email = config?.email_contacto ?? "ventas@moirasproducciones.cl";
   return (
     <>
       <section className="relative -mt-16 md:-mt-[72px] pt-24 pb-16 md:pb-24 overflow-hidden border-b border-border bg-[#0B0B0D]">
@@ -69,7 +73,7 @@ export default function ContactoPage() {
                       WhatsApp
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      +56 9 1234 5678
+                      {telefono}
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       Respuesta en menos de 2 horas
@@ -78,7 +82,7 @@ export default function ContactoPage() {
                 </a>
 
                 <a
-                  href="mailto:ventas@moirasproducciones.cl"
+                  href={`mailto:${email}`}
                   className="flex items-start gap-4 p-4 rounded-xl bg-card border border-border hover:border-primary/30 transition-colors group"
                 >
                   <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10 shrink-0">
@@ -89,7 +93,7 @@ export default function ContactoPage() {
                       Email
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      ventas@moirasproducciones.cl
+                      {email}
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       Respuesta dentro de 48 horas hábiles

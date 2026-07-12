@@ -7,7 +7,7 @@ import GalleryPreview from "@/components/home/GalleryPreview";
 import Testimonials from "@/components/home/Testimonials";
 import CTABanner from "@/components/home/CTABanner";
 import { createClient } from "@/lib/supabase/server";
-import { urlPublicaImagen } from "@/lib/config-sitio";
+import { urlPublicaImagen, getConfiguracionSitio } from "@/lib/config-sitio";
 import type { PortafolioItem, HeroSlide } from "@/types";
 
 export const revalidate = 60;
@@ -15,6 +15,7 @@ export const revalidate = 60;
 export default async function HomePage() {
   let portafolioItems: PortafolioItem[] = [];
   let heroSlides: HeroSlideData[] = [];
+  const config = await getConfiguracionSitio();
 
   try {
     const supabase = await createClient();
@@ -46,7 +47,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero slides={heroSlides} />
+      <Hero slides={heroSlides} telefono={config?.telefono} />
       <EventTypes />
       <TrustStrip />
       <ServicesGrid />

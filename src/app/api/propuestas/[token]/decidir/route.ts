@@ -5,14 +5,10 @@ import { excedeLimiteEnvios } from "@/lib/rate-limit";
 import { renderPropuestaPdfBuffer } from "@/lib/pdf/render-propuesta";
 import { enviarCopiaDocumentoPDF } from "@/lib/email/enviar-copia-documento";
 import type { ContactoEjecutivo } from "@/lib/crm/contacto-ejecutivo";
+import { getConfiguracionSitio } from "@/lib/config-sitio";
 
 const VIGENCIA_DIAS = 15;
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.moirasproducciones.cl";
-const CONTACTO_EQUIPO_FALLBACK: ContactoEjecutivo = {
-  nombre: "Equipo Moiras Producciones",
-  email: process.env.EMAIL_EQUIPO ?? "ventas@moirasproducciones.cl",
-  telefono: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
-};
 
 const decisionSchema = z.object({
   decision: z.enum(["aprobar", "rechazar"]),
@@ -109,13 +105,21 @@ export async function POST(request: Request, { params }: Params) {
         const pdf = await renderPropuestaPdfBuffer(admin, token);
         if (!pdf || !pdf.cotizacion.email) return;
 
-        const contacto: ContactoEjecutivo = pdf.ejecutivo?.email
-          ? {
-              nombre: pdf.ejecutivo.nombre_completo,
-              email: pdf.ejecutivo.email,
-              telefono: pdf.ejecutivo.celular || pdf.ejecutivo.telefono_whatsapp,
-            }
-          : CONTACTO_EQUIPO_FALLBACK;
+        let contacto: ContactoEjecutivo;
+        if (pdf.ejecutivo?.email) {
+          contacto = {
+            nombre: pdf.ejecutivo.nombre_completo,
+            email: pdf.ejecutivo.email,
+            telefono: pdf.ejecutivo.celular || pdf.ejecutivo.telefono_whatsapp,
+          };
+        } else {
+          const config = await getConfiguracionSitio();
+          contacto = {
+            nombre: config?.nombre_comercial ? `Equipo ${config.nombre_comercial}` : "Equipo Moiras Producciones",
+            email: process.env.EMAIL_EQUIPO ?? config?.email_contacto ?? "ventas@moirasproducciones.cl",
+            telefono: config?.telefono ?? process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
+          };
+        }
 
         await enviarCopiaDocumentoPDF({
           to: pdf.cotizacion.email,

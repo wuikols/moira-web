@@ -2,11 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { Phone } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, telefonoWhatsappCL } from "@/lib/utils";
+import { getConfiguracionSitio } from "@/lib/config-sitio";
 
-const WA = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "56912345678";
-
-export default function CTABanner() {
+export default async function CTABanner() {
+  const config = await getConfiguracionSitio();
+  const WA = telefonoWhatsappCL(config?.telefono);
   return (
     <section className="relative py-24 md:py-32 overflow-hidden">
       <Image

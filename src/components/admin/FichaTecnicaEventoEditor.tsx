@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { sileo } from "sileo";
 import { Plus, Trash2, Download } from "lucide-react";
@@ -11,6 +12,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { buttonVariants } from "@/components/ui/button";
 import { cn, formatCLP } from "@/lib/utils";
 import type { FichaTecnicaEvento } from "@/types";
+import FichaTecnicaFotos from "./FichaTecnicaFotos";
+
+// Konva accede a `document`/canvas en el import del módulo — no puede
+// renderizarse en el servidor, ni siquiera dentro de un componente cliente.
+const FichaTecnicaPlanoEditor = dynamic(() => import("./FichaTecnicaPlanoEditor"), {
+  ssr: false,
+  loading: () => <p className="text-sm text-muted-foreground">Cargando editor de plano...</p>,
+});
 
 interface ItemForm {
   descripcion: string;
@@ -33,9 +42,11 @@ function itemsAFormulario(ficha: FichaTecnicaEvento): ItemForm[] {
 export default function FichaTecnicaEventoEditor({
   ficha,
   puedeEditar,
+  planoExportadoUrl,
 }: {
   ficha: FichaTecnicaEvento;
   puedeEditar: boolean;
+  planoExportadoUrl?: string | null;
 }) {
   const router = useRouter();
   const congelada = Boolean(ficha.items_congelados_en);
@@ -212,6 +223,21 @@ export default function FichaTecnicaEventoEditor({
           </Button>
         )}
       </div>
+
+      <FichaTecnicaPlanoEditor
+        fichaTecnicaId={ficha.id}
+        anchoSalonInicial={ficha.ancho_salon_m}
+        largoSalonInicial={ficha.largo_salon_m}
+        elementosIniciales={ficha.plano_elementos ?? []}
+        planoExportadoUrl={planoExportadoUrl}
+        puedeEditar={puedeEditar}
+      />
+
+      <FichaTecnicaFotos
+        fichaTecnicaId={ficha.id}
+        fotos={ficha.ficha_tecnica_fotos ?? []}
+        puedeEditar={puedeEditar}
+      />
     </div>
   );
 }

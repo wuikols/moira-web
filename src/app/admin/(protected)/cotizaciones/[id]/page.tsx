@@ -87,9 +87,17 @@ export default async function CotizacionDetailPage({ params }: Props) {
 
   const { data: fichaTecnica } = await supabase
     .from("fichas_tecnicas")
-    .select("*, ficha_tecnica_items(*)")
+    .select("*, ficha_tecnica_items(*), ficha_tecnica_fotos(*)")
     .eq("cotizacion_id", id)
     .maybeSingle<FichaTecnicaEvento>();
+
+  let planoExportadoUrl: string | null = null;
+  if (fichaTecnica?.plano_exportado_path) {
+    const { data: signed } = await supabase.storage
+      .from("ficha-tecnica")
+      .createSignedUrl(fichaTecnica.plano_exportado_path, 60);
+    planoExportadoUrl = signed?.signedUrl ?? null;
+  }
 
   const { count: proyectosCount } = await supabase
     .from("proyectos")
@@ -284,7 +292,11 @@ export default async function CotizacionDetailPage({ params }: Props) {
 
             <TabsContent value="ficha-tecnica" className="flex flex-col gap-6">
               {fichaTecnica ? (
-                <FichaTecnicaEventoEditor ficha={fichaTecnica} puedeEditar={!!puedeEditarFicha} />
+                <FichaTecnicaEventoEditor
+                  ficha={fichaTecnica}
+                  puedeEditar={!!puedeEditarFicha}
+                  planoExportadoUrl={planoExportadoUrl}
+                />
               ) : hayPropuestaAprobada ? (
                 puedeCrearFicha ? (
                   <div className="bg-card rounded-xl border border-border p-8 flex flex-col items-center gap-3 text-center">

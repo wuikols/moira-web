@@ -1,4 +1,4 @@
-import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/renderer";
 import { formatCLP } from "@/lib/utils";
 import type { FichaTecnicaEventoItem } from "@/types";
 import type { DatosEmpresa } from "@/lib/config-sitio";
@@ -44,6 +44,40 @@ const styles = StyleSheet.create({
     color: PDF_COLORS.muted,
     lineHeight: 1.5,
   },
+  seccionHeading: {
+    fontSize: 11,
+    fontWeight: 700,
+    color: PDF_COLORS.ink,
+    marginTop: 18,
+    marginBottom: 8,
+  },
+  planoImagen: {
+    width: "100%",
+    borderWidth: 1,
+    borderColor: PDF_COLORS.border,
+    borderRadius: 6,
+  },
+  fotosGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  fotoBox: {
+    width: "48%",
+  },
+  fotoImagen: {
+    width: "100%",
+    height: 140,
+    objectFit: "cover",
+    borderWidth: 1,
+    borderColor: PDF_COLORS.border,
+    borderRadius: 6,
+  },
+  fotoDescripcion: {
+    fontSize: 8,
+    color: PDF_COLORS.muted,
+    marginTop: 3,
+  },
 });
 
 function TablaItems({ items }: { items: FichaTecnicaEventoItem[] }) {
@@ -85,9 +119,19 @@ interface Props {
   };
   empresa?: DatosEmpresa;
   folio: string;
+  planoImagenUrl?: string;
+  fotos?: { url?: string; descripcion?: string }[];
 }
 
-export default function FichaTecnicaPDF({ items, notasTecnicas, cotizacion: c, empresa, folio }: Props) {
+export default function FichaTecnicaPDF({
+  items,
+  notasTecnicas,
+  cotizacion: c,
+  empresa,
+  folio,
+  planoImagenUrl,
+  fotos,
+}: Props) {
   const brandColor = empresa?.colores?.primary || PDF_COLORS.brand;
   const nombreCliente = `${c.nombre_cliente}${c.nombre_pareja ? ` & ${c.nombre_pareja}` : ""}`;
   const total = items.reduce((acc, it) => acc + it.cantidad * it.precio_unitario, 0);
@@ -136,6 +180,27 @@ export default function FichaTecnicaPDF({ items, notasTecnicas, cotizacion: c, e
                 <PdfTotalsIva montoConIva={total} brandColor={brandColor} />
               </View>
             </View>
+
+            {planoImagenUrl && (
+              <View break>
+                <Text style={styles.seccionHeading}>Plano del salón</Text>
+                <Image src={planoImagenUrl} style={styles.planoImagen} />
+              </View>
+            )}
+
+            {fotos && fotos.length > 0 && (
+              <View break={!planoImagenUrl}>
+                <Text style={styles.seccionHeading}>Fotos del lugar</Text>
+                <View style={styles.fotosGrid}>
+                  {fotos.map((foto, i) => (
+                    <View key={i} style={styles.fotoBox} wrap={false}>
+                      <Image src={foto.url} style={styles.fotoImagen} />
+                      {foto.descripcion && <Text style={styles.fotoDescripcion}>{foto.descripcion}</Text>}
+                    </View>
+                  ))}
+                </View>
+              </View>
+            )}
           </View>
 
           <View style={{ marginTop: "auto" }}>

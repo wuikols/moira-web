@@ -6,9 +6,8 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Phone, Sparkles } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, telefonoWhatsappCL } from "@/lib/utils";
 
-const WA = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "56912345678";
 const SLIDE_DURATION = 6000;
 
 export interface HeroSlideData {
@@ -69,7 +68,8 @@ const DEFAULT_SLIDES: HeroSlideData[] = [
   },
 ];
 
-export default function Hero({ slides }: { slides?: HeroSlideData[] }) {
+export default function Hero({ slides, telefono }: { slides?: HeroSlideData[]; telefono?: string }) {
+  const WA = telefonoWhatsappCL(telefono);
   const SLIDES = slides && slides.length > 0 ? slides : DEFAULT_SLIDES;
   const reduceMotion = useReducedMotion();
   const [active, setActive] = useState(0);

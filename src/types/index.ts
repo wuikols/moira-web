@@ -140,6 +140,45 @@ export interface FichaTecnicaEventoItem {
   orden: number;
 }
 
+export type PlanoElementoTipo =
+  | "mesa_redonda"
+  | "mesa_rectangular"
+  | "escenario"
+  | "pista_baile"
+  | "barra"
+  | "dj"
+  | "entrada"
+  | "muro_led"
+  | "otro";
+
+export interface PlanoElementoMuroLed {
+  moduloAnchoMm: number;
+  moduloAltoMm: number;
+  columnas: number;
+  filas: number;
+}
+
+export interface PlanoElemento {
+  id: string;
+  tipo: PlanoElementoTipo;
+  x: number;
+  y: number;
+  ancho: number;
+  alto: number;
+  rotacion: number;
+  etiqueta?: string;
+  propiedades?: PlanoElementoMuroLed;
+}
+
+export interface FichaTecnicaFoto {
+  id: string;
+  ficha_tecnica_id: string;
+  archivo_path: string;
+  descripcion?: string;
+  orden: number;
+  created_at: string;
+}
+
 /**
  * Anexo A del Contrato — ítems + notas técnicas del evento, congelados al
  * generar el contrato. No confundir con la OCI (oci/oci_items), la ficha
@@ -152,10 +191,16 @@ export interface FichaTecnicaEvento {
   contrato_id?: string;
   items_congelados_en?: string;
   notas_tecnicas?: string;
+  ancho_salon_m?: number;
+  largo_salon_m?: number;
+  plano_elementos: PlanoElemento[];
+  plano_exportado_path?: string;
+  plano_actualizado_en?: string;
   creado_por?: string;
   created_at: string;
   updated_at: string;
   ficha_tecnica_items?: FichaTecnicaEventoItem[];
+  ficha_tecnica_fotos?: FichaTecnicaFoto[];
 }
 
 export interface Firma {

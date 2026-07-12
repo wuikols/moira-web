@@ -45,6 +45,17 @@ export function formatTelefonoCL(raw: string): string {
   return ["+56", area, g1, g2].filter(Boolean).join(" ");
 }
 
+/**
+ * Convierte un teléfono chileno en cualquier formato ("+56 9 6598 2816",
+ * "56965982816", etc.) a solo dígitos con código de país, el formato que
+ * requiere un link wa.me (ej. "56965982816"). Si `raw` viene vacío, usa
+ * `fallback` (mismo criterio de respaldo en todo el sitio).
+ */
+export function telefonoWhatsappCL(raw: string | undefined | null, fallback = "56912345678"): string {
+  const digits = (raw ?? "").replace(/\D/g, "");
+  return digits || fallback;
+}
+
 export function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }

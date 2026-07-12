@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getConfiguracionSitio } from "@/lib/config-sitio";
 
 export interface ContactoEjecutivo {
   nombre: string;
@@ -6,11 +7,14 @@ export interface ContactoEjecutivo {
   telefono?: string;
 }
 
-const EQUIPO_FALLBACK: ContactoEjecutivo = {
-  nombre: "Equipo Moiras Producciones",
-  email: process.env.EMAIL_EQUIPO ?? "ventas@moirasproducciones.cl",
-  telefono: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
-};
+async function equipoFallback(): Promise<ContactoEjecutivo> {
+  const config = await getConfiguracionSitio();
+  return {
+    nombre: config?.nombre_comercial ? `Equipo ${config.nombre_comercial}` : "Equipo Moiras Producciones",
+    email: process.env.EMAIL_EQUIPO ?? config?.email_contacto ?? "ventas@moirasproducciones.cl",
+    telefono: config?.telefono ?? process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
+  };
+}
 
 /**
  * Contacto a mostrar en el correo de copia (aprobación/firma): el ejecutivo
@@ -22,7 +26,9 @@ export async function resolverContactoEjecutivo(
   admin: SupabaseClient,
   asignadoA?: string | null
 ): Promise<ContactoEjecutivo> {
-  if (!asignadoA) return EQUIPO_FALLBACK;
+  const fallback = await equipoFallback();
+
+  if (!asignadoA) return fallback;
 
   const { data } = await admin
     .from("usuarios_crm")
@@ -30,11 +36,11 @@ export async function resolverContactoEjecutivo(
     .eq("id", asignadoA)
     .maybeSingle();
 
-  if (!data || !data.activo || !data.email) return EQUIPO_FALLBACK;
+  if (!data || !data.activo || !data.email) return fallback;
 
   return {
     nombre: data.nombre_completo,
     email: data.email,
-    telefono: data.celular || data.telefono_whatsapp || EQUIPO_FALLBACK.telefono,
+    telefono: data.celular || data.telefono_whatsapp || fallback.telefono,
   };
 }

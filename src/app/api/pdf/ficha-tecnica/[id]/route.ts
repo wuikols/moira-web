@@ -5,7 +5,7 @@ import { createElement } from "react";
 import FichaTecnicaPDF from "@/components/admin/pdf/FichaTecnicaPDF";
 import { getDatosEmpresa } from "@/lib/config-sitio";
 import { calcularFolioSecuencial } from "@/lib/pdf-folio";
-import type { FichaTecnicaEvento, FichaTecnicaEventoItem } from "@/types";
+import type { FichaTecnicaEvento, FichaTecnicaEventoItem, FichaTecnicaFoto } from "@/types";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -21,7 +21,7 @@ export async function GET(_request: Request, { params }: Params) {
   const { data: ficha, error } = await supabase
     .from("fichas_tecnicas")
     .select(
-      "*, ficha_tecnica_items(*), cotizaciones(nombre_cliente, nombre_pareja, tipo_evento, fecha_evento, hora_inicio, hora_termino, lugar_evento)"
+      "*, ficha_tecnica_items(*), ficha_tecnica_fotos(*), cotizaciones(nombre_cliente, nombre_pareja, tipo_evento, fecha_evento, hora_inicio, hora_termino, lugar_evento)"
     )
     .eq("id", id)
     .single();
@@ -30,8 +30,9 @@ export async function GET(_request: Request, { params }: Params) {
     return new NextResponse("No encontrado", { status: 404 });
   }
 
-  const { cotizaciones: cotizacion, ficha_tecnica_items, ...fichaData } = ficha as FichaTecnicaEvento & {
+  const { cotizaciones: cotizacion, ficha_tecnica_items, ficha_tecnica_fotos, ...fichaData } = ficha as FichaTecnicaEvento & {
     ficha_tecnica_items: FichaTecnicaEventoItem[];
+    ficha_tecnica_fotos: FichaTecnicaFoto[];
     cotizaciones: {
       nombre_cliente: string;
       nombre_pareja?: string;
@@ -45,6 +46,23 @@ export async function GET(_request: Request, { params }: Params) {
 
   const folio = await calcularFolioSecuencial(supabase, "fichas_tecnicas", fichaData.created_at);
 
+  let planoImagenUrl: string | undefined;
+  if (fichaData.plano_exportado_path) {
+    const { data: signed } = await supabase.storage
+      .from("ficha-tecnica")
+      .createSignedUrl(fichaData.plano_exportado_path, 60);
+    planoImagenUrl = signed?.signedUrl;
+  }
+
+  const fotos = await Promise.all(
+    (ficha_tecnica_fotos ?? []).map(async (foto) => {
+      const { data: signed } = await supabase.storage
+        .from("ficha-tecnica")
+        .createSignedUrl(foto.archivo_path, 60);
+      return { url: signed?.signedUrl, descripcion: foto.descripcion };
+    })
+  );
+
   const buffer = await renderToBuffer(
     createElement(FichaTecnicaPDF, {
       empresa: (await getDatosEmpresa()) ?? undefined,
@@ -52,6 +70,8 @@ export async function GET(_request: Request, { params }: Params) {
       notasTecnicas: fichaData.notas_tecnicas,
       cotizacion,
       folio,
+      planoImagenUrl,
+      fotos: fotos.filter((f) => f.url),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     }) as any
   );

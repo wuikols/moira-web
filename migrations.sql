@@ -439,3 +439,42 @@ FROM roles, unnest(ARRAY['read', 'create', 'edit']) AS accion
 WHERE nombre = 'Producción'
 UNION ALL
 SELECT id, 'ficha_tecnica', 'read' FROM roles WHERE nombre IN ('Ventas', 'Finanzas');
+
+-- Fase B: plano interactivo + fotos del lugar (PLAN-ficha-tecnica-evento.md secciones 2.1/2.3)
+
+ALTER TABLE fichas_tecnicas
+  ADD COLUMN ancho_salon_m NUMERIC(6,2),
+  ADD COLUMN largo_salon_m NUMERIC(6,2),
+  ADD COLUMN plano_elementos JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN plano_exportado_path TEXT,
+  ADD COLUMN plano_actualizado_en TIMESTAMPTZ;
+
+CREATE TABLE ficha_tecnica_fotos (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  ficha_tecnica_id UUID NOT NULL REFERENCES fichas_tecnicas(id) ON DELETE CASCADE,
+  archivo_path TEXT NOT NULL,
+  descripcion TEXT,
+  orden INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE ficha_tecnica_fotos ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "ficha_tecnica_fotos select" ON ficha_tecnica_fotos FOR SELECT
+  USING (has_permission('ficha_tecnica', 'read'));
+CREATE POLICY "ficha_tecnica_fotos insert" ON ficha_tecnica_fotos FOR INSERT
+  WITH CHECK (has_permission('ficha_tecnica', 'edit'));
+CREATE POLICY "ficha_tecnica_fotos delete" ON ficha_tecnica_fotos FOR DELETE
+  USING (has_permission('ficha_tecnica', 'edit'));
+
+-- Bucket privado para plano exportado (PNG) + fotos del lugar
+INSERT INTO storage.buckets (id, name, public) VALUES ('ficha-tecnica', 'ficha-tecnica', false);
+
+CREATE POLICY "ficha_tecnica storage select" ON storage.objects FOR SELECT
+  USING (bucket_id = 'ficha-tecnica' AND has_permission('ficha_tecnica', 'read'));
+CREATE POLICY "ficha_tecnica storage insert" ON storage.objects FOR INSERT
+  WITH CHECK (bucket_id = 'ficha-tecnica' AND has_permission('ficha_tecnica', 'edit'));
+CREATE POLICY "ficha_tecnica storage update" ON storage.objects FOR UPDATE
+  USING (bucket_id = 'ficha-tecnica' AND has_permission('ficha_tecnica', 'edit'));
+CREATE POLICY "ficha_tecnica storage delete" ON storage.objects FOR DELETE
+  USING (bucket_id = 'ficha-tecnica' AND has_permission('ficha_tecnica', 'edit'));

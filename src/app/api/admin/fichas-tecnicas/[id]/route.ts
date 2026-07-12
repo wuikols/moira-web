@@ -3,7 +3,13 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/crm/auth";
 
-const patchSchema = z.object({ notas_tecnicas: z.string().trim().optional() }).strict();
+const patchSchema = z
+  .object({
+    notas_tecnicas: z.string().trim().optional(),
+    ancho_salon_m: z.number().positive().optional(),
+    largo_salon_m: z.number().positive().optional(),
+  })
+  .strict();
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -32,13 +38,15 @@ export async function PATCH(request: Request, { params }: Params) {
 
   const admin = createAdminClient();
 
-  const { error } = await admin
-    .from("fichas_tecnicas")
-    .update({ notas_tecnicas: parsed.data.notas_tecnicas || null })
-    .eq("id", id);
+  const datos: Record<string, unknown> = {};
+  if ("notas_tecnicas" in parsed.data) datos.notas_tecnicas = parsed.data.notas_tecnicas || null;
+  if ("ancho_salon_m" in parsed.data) datos.ancho_salon_m = parsed.data.ancho_salon_m;
+  if ("largo_salon_m" in parsed.data) datos.largo_salon_m = parsed.data.largo_salon_m;
+
+  const { error } = await admin.from("fichas_tecnicas").update(datos).eq("id", id);
 
   if (error) {
-    console.error("Error actualizando notas técnicas:", error);
+    console.error("Error actualizando Ficha Técnica del Evento:", error);
     return NextResponse.json({ error: "No se pudo guardar" }, { status: 500 });
   }
 

@@ -1,26 +1,32 @@
+import { getConfiguracionSitio } from "@/lib/config-sitio";
+import { telefonoWhatsappCL } from "@/lib/utils";
+
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.moirasproducciones.cl";
-const WA = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "56912345678";
 
 /**
  * Le explica a Google (y a otros buscadores) qué tipo de negocio es este
  * sitio, para que pueda mostrar más detalle en los resultados de búsqueda
  * (nombre, rubro, contacto, redes sociales).
  */
-export default function StructuredData() {
+export default async function StructuredData() {
+  const config = await getConfiguracionSitio();
+  const WA = telefonoWhatsappCL(config?.telefono);
+
   const data = {
     "@context": "https://schema.org",
     "@type": "EventPlanner",
-    name: "Moiras Producciones",
+    name: config?.nombre_comercial ?? "Moiras Producciones",
     description:
       "Producción integral de bodas, cumpleaños, graduaciones y eventos corporativos en todo Chile.",
     url: SITE_URL,
     logo: `${SITE_URL}/images/Favicon.png`,
     image: `${SITE_URL}/images/hero-matrimonio-v2.png`,
-    email: "ventas@moirasproducciones.cl",
+    email: config?.email_contacto ?? "ventas@moirasproducciones.cl",
     telephone: `+${WA}`,
     address: {
       "@type": "PostalAddress",
-      addressLocality: "Santiago",
+      streetAddress: config?.direccion ?? undefined,
+      addressLocality: config?.comuna ?? "Santiago",
       addressCountry: "CL",
     },
     areaServed: {

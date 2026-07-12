@@ -8,7 +8,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { buttonVariants } from "@/components/ui/button";
 import { SERVICIOS } from "@/config/servicios";
 import { SERVICIO_ICON_MAP } from "@/config/servicio-icons";
-import { cn } from "@/lib/utils";
+import { cn, telefonoWhatsappCL } from "@/lib/utils";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
@@ -21,10 +21,10 @@ const NAV_LINKS = [
   { href: "/contacto", label: "Contacto" },
 ];
 
-const WA = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "56912345678";
 const CTA_LABEL = "Cotizar mi evento";
 
-export default function Header() {
+export default function Header({ telefono }: { telefono?: string }) {
+  const WA = telefonoWhatsappCL(telefono);
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);

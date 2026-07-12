@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import LegalPage from "@/components/legal/LegalPage";
+import { getConfiguracionSitio } from "@/lib/config-sitio";
 
 export const metadata: Metadata = {
   title: "Política de privacidad",
   description: "Cómo Moiras Producciones recopila, usa y protege tus datos personales.",
 };
 
-export default function PrivacidadPage() {
+export default async function PrivacidadPage() {
+  const config = await getConfiguracionSitio();
+  const email = config?.email_contacto ?? "ventas@moirasproducciones.cl";
   return (
     <LegalPage title="Política de privacidad" updated="3 de julio de 2026">
       <p>
@@ -24,9 +27,7 @@ export default function PrivacidadPage() {
         Santiago, Chile, es responsable del tratamiento de los datos
         personales que recopilamos a través de este sitio. Puedes
         contactarnos en{" "}
-        <a href="mailto:ventas@moirasproducciones.cl">
-          ventas@moirasproducciones.cl
-        </a>
+        <a href={`mailto:${email}`}>{email}</a>
         .
       </p>
 
@@ -97,9 +98,7 @@ export default function PrivacidadPage() {
         Puedes ejercer, de forma gratuita, tus derechos de acceso,
         rectificación, supresión, oposición, portabilidad y bloqueo temporal
         sobre tus datos personales, escribiéndonos a{" "}
-        <a href="mailto:ventas@moirasproducciones.cl">
-          ventas@moirasproducciones.cl
-        </a>
+        <a href={`mailto:${email}`}>{email}</a>
         . Responderemos tu solicitud dentro de un plazo máximo de 30 días
         corridos, prorrogable por otros 30 en casos justificados; si
         solicitas el bloqueo temporal de tus datos, lo resolveremos dentro de

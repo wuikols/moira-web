@@ -25,7 +25,7 @@ export default async function UsuariosPage() {
   const [{ data: usuarios }, { data: roles }] = await Promise.all([
     supabase
       .from("usuarios_crm")
-      .select("id, username, nombre_completo, email, telefono_whatsapp, cargo, area, direccion, celular, rol_id, activo, debe_cambiar_password, created_at, rol:roles(id, nombre, es_admin, descripcion)")
+      .select("id, username, nombre_completo, email, telefono_whatsapp, cargo, area, direccion, comuna, celular, rut, rol_id, activo, debe_cambiar_password, created_at, rol:roles(id, nombre, es_admin, descripcion)")
       .order("created_at", { ascending: true }),
     supabase.from("roles").select("id, nombre, es_admin, descripcion").order("nombre"),
   ]);

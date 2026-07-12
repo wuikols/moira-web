@@ -2,14 +2,12 @@ import Link from "next/link";
 import { Mail, MapPin } from "lucide-react";
 import { SERVICIOS } from "@/config/servicios";
 import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, telefonoWhatsappCL } from "@/lib/utils";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import Logo from "./Logo";
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
 import SocialIcon from "@/components/icons/SocialIcon";
 import type { RedesSociales } from "@/types";
-
-const WA = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "56912345678";
 
 const ORDEN_REDES: (keyof RedesSociales)[] = [
   "instagram",
@@ -22,9 +20,12 @@ const ORDEN_REDES: (keyof RedesSociales)[] = [
 export default async function Footer() {
   const config = await getConfiguracionSitio();
   const redes = ORDEN_REDES.filter((r) => config?.redes_sociales?.[r]);
+  const WA = telefonoWhatsappCL(config?.telefono);
   const telefono = config?.telefono ?? "+56 9 1234 5678";
   const email = config?.email_contacto ?? "ventas@moirasproducciones.cl";
-  const direccion = config?.direccion ?? "Santiago, Chile";
+  const direccion = config?.direccion
+    ? [config.direccion, config.comuna].filter(Boolean).join(", ")
+    : "Santiago, Chile";
   const nombreComercial = config?.nombre_comercial ?? "Moiras Producciones";
 
   return (

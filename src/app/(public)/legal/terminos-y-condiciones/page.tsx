@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import LegalPage from "@/components/legal/LegalPage";
+import { getConfiguracionSitio } from "@/lib/config-sitio";
 
 export const metadata: Metadata = {
   title: "Términos y condiciones",
   description: "Términos y condiciones de uso del sitio web de Moiras Producciones.",
 };
 
-export default function TerminosPage() {
+export default async function TerminosPage() {
+  const config = await getConfiguracionSitio();
+  const email = config?.email_contacto ?? "ventas@moirasproducciones.cl";
   return (
     <LegalPage title="Términos y condiciones" updated="2 de julio de 2026">
       <p>
@@ -14,9 +17,7 @@ export default function TerminosPage() {
         (RUT 77.796.206-K), bajo el nombre comercial{" "}
         <strong>Moiras Producciones</strong>, empresa de producción de
         eventos con domicilio en Santiago, Chile, contactable en{" "}
-        <a href="mailto:ventas@moirasproducciones.cl">
-          ventas@moirasproducciones.cl
-        </a>
+        <a href={`mailto:${email}`}>{email}</a>
         . Al navegar o utilizar nuestros servicios a través de este sitio,
         aceptas los términos descritos a continuación.
       </p>
@@ -98,9 +99,7 @@ export default function TerminosPage() {
       <h2>8. Contacto</h2>
       <p>
         Para consultas sobre estos términos, escríbenos a{" "}
-        <a href="mailto:ventas@moirasproducciones.cl">
-          ventas@moirasproducciones.cl
-        </a>
+        <a href={`mailto:${email}`}>{email}</a>
         .
       </p>
     </LegalPage>
