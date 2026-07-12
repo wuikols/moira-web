@@ -1,6 +1,21 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import AdminShell from "@/components/admin/AdminShell";
+import RealtimeRefresher from "@/components/admin/RealtimeRefresher";
+
+const TABLAS_TIEMPO_REAL = [
+  "clientes",
+  "cotizaciones",
+  "propuestas",
+  "contratos",
+  "actividades",
+  "mensajes_contacto",
+  "proyectos",
+  "fichas_tecnicas",
+  "oci",
+  "ordenes_compra",
+  "rfqs",
+];
 
 export default async function AdminProtectedLayout({
   children,
@@ -73,30 +88,33 @@ export default async function AdminProtectedLayout({
     ]);
 
   return (
-    <AdminShell
-      permisos={{
-        leads: !!puedeVerLeads,
-        proyectos: !!puedeVerProyectos,
-        proveedores: !!puedeVerProveedores,
-        whatsapp: !!puedeVerWhatsapp,
-        bodega: !!puedeVerBodega,
-        personal: !!puedeVerPersonal,
-        clientes: !!puedeVerClientes,
-      }}
-      badges={{
-        cotizaciones: nuevasSolicitudes ?? 0,
-        mensajes: mensajesNuevos ?? 0,
-        whatsapp: whatsappNoLeidos ?? 0,
-      }}
-      esAdmin={esAdmin}
-      usuario={{
-        nombre: perfil.nombre_completo,
-        email: perfil.email,
-        avatarUrl: perfil.avatar_url,
-        rol: rolInfo?.nombre ?? "",
-      }}
-    >
-      {children}
-    </AdminShell>
+    <>
+      <RealtimeRefresher tables={TABLAS_TIEMPO_REAL} />
+      <AdminShell
+        permisos={{
+          leads: !!puedeVerLeads,
+          proyectos: !!puedeVerProyectos,
+          proveedores: !!puedeVerProveedores,
+          whatsapp: !!puedeVerWhatsapp,
+          bodega: !!puedeVerBodega,
+          personal: !!puedeVerPersonal,
+          clientes: !!puedeVerClientes,
+        }}
+        badges={{
+          cotizaciones: nuevasSolicitudes ?? 0,
+          mensajes: mensajesNuevos ?? 0,
+          whatsapp: whatsappNoLeidos ?? 0,
+        }}
+        esAdmin={esAdmin}
+        usuario={{
+          nombre: perfil.nombre_completo,
+          email: perfil.email,
+          avatarUrl: perfil.avatar_url,
+          rol: rolInfo?.nombre ?? "",
+        }}
+      >
+        {children}
+      </AdminShell>
+    </>
   );
 }
