@@ -19,6 +19,7 @@ import {
 import { isValidRutCL, isValidEmail, isValidTelefonoCL, formatCelularCL, formatRutMientrasEscribe } from "@/lib/utils";
 import type { Cliente } from "@/types";
 import SelectorUbicacionChile from "./SelectorUbicacionChile";
+import EliminarForzadoDialog from "./EliminarForzadoDialog";
 
 const CLIENTE_VACIO = {
   nombre: "",
@@ -31,11 +32,12 @@ const CLIENTE_VACIO = {
   email: "",
 };
 
-export default function ClientesManager({ clientes }: { clientes: Cliente[] }) {
+export default function ClientesManager({ clientes, esAdmin }: { clientes: Cliente[]; esAdmin: boolean }) {
   const router = useRouter();
   const [editando, setEditando] = useState<Cliente | "nuevo" | null>(null);
   const [form, setForm] = useState(CLIENTE_VACIO);
   const [guardando, setGuardando] = useState(false);
+  const [eliminando, setEliminando] = useState(false);
 
   function abrirNuevo() {
     setForm(CLIENTE_VACIO);
@@ -232,16 +234,41 @@ export default function ClientesManager({ clientes }: { clientes: Cliente[] }) {
             </div>
           </div>
 
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setEditando(null)}>
-              Cancelar
-            </Button>
-            <Button onClick={guardar} disabled={guardando}>
-              {guardando ? "Guardando..." : "Guardar"}
-            </Button>
+          <DialogFooter className="sm:justify-between">
+            {esAdmin && editando !== "nuevo" && editando && (
+              <Button
+                variant="destructive"
+                type="button"
+                onClick={() => setEliminando(true)}
+                className="sm:mr-auto"
+              >
+                Eliminar cliente
+              </Button>
+            )}
+            <div className="flex gap-2">
+              <Button variant="ghost" onClick={() => setEditando(null)}>
+                Cancelar
+              </Button>
+              <Button onClick={guardar} disabled={guardando}>
+                {guardando ? "Guardando..." : "Guardar"}
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {editando && editando !== "nuevo" && (
+        <EliminarForzadoDialog
+          open={eliminando}
+          onOpenChange={setEliminando}
+          tipo="cliente"
+          nombreEntidad={editando.razon_social || editando.nombre || "este cliente"}
+          impactoUrl={`/api/admin/clientes/${editando.id}/impacto-borrado`}
+          deleteUrl={`/api/admin/clientes/${editando.id}`}
+          buildBody={(motivo) => ({ motivo })}
+          redirectTo="/admin/clientes"
+        />
+      )}
     </div>
   );
 }

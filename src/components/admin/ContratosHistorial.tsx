@@ -1,6 +1,7 @@
 import { Download } from "lucide-react";
 import { formatCLP, formatDate } from "@/lib/utils";
 import type { Contrato, ContratoEstado } from "@/types";
+import ContratoEliminarBoton from "./ContratoEliminarBoton";
 
 const ESTADO_LABELS: Record<ContratoEstado, string> = {
   generado: "Enviado, esperando firma",
@@ -12,7 +13,13 @@ const ESTADO_COLORS: Record<ContratoEstado, string> = {
   firmado: "bg-success/15 text-success",
 };
 
-export default function ContratosHistorial({ contratos }: { contratos: Contrato[] }) {
+export default function ContratosHistorial({
+  contratos,
+  esAdmin,
+}: {
+  contratos: Contrato[];
+  esAdmin?: boolean;
+}) {
   if (contratos.length === 0) return null;
 
   return (
@@ -34,15 +41,18 @@ export default function ContratosHistorial({ contratos }: { contratos: Contrato[
               Enviado el {c.enviado_en ? formatDate(c.enviado_en) : "—"}
               {c.firmado_en && ` · firmado el ${formatDate(c.firmado_en)}`}
             </p>
-            <a
-              href={`/api/pdf/contrato/${c.id}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Ver PDF
-            </a>
+            <div className="flex items-center justify-between">
+              <a
+                href={`/api/pdf/contrato/${c.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Ver PDF
+              </a>
+              {esAdmin && <ContratoEliminarBoton contratoId={c.id} numeroVersion={c.numero_version} />}
+            </div>
           </div>
         ))}
       </div>

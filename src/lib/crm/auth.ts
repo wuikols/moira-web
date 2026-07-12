@@ -68,6 +68,27 @@ export async function requireAdmin(): Promise<PermissionCheck> {
   return { ok: true, userId: user.id };
 }
 
+/**
+ * Igual que requireAdmin() pero para Server Components que solo necesitan
+ * decidir si renderizan un control (ej. botón "Eliminar"), no para proteger
+ * una ruta — nunca lanza, siempre devuelve boolean.
+ */
+export async function esUsuarioAdmin(): Promise<boolean> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
+
+  const { data: perfil } = await supabase
+    .from("usuarios_crm")
+    .select("rol:roles(es_admin)")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  return !!(perfil?.rol as { es_admin?: boolean } | null)?.es_admin;
+}
+
 export function generarPasswordTemporal(): string {
   const alfabeto =
     "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";

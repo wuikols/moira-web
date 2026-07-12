@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { esUsuarioAdmin } from "@/lib/crm/auth";
 import { ArrowLeft, Download, Phone, Mail } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -99,6 +100,8 @@ export default async function CotizacionDetailPage({ params }: Props) {
   // estado y no tiene propuesta, contrato ni proyecto asociado.
   const puedeEliminarDeVerdad =
     c.estado === "nueva" && !propuestas?.length && !contratos?.length && !proyectosCount;
+
+  const esAdmin = await esUsuarioAdmin();
 
   let cliente: Cliente | null = null;
   if (c.cliente_id) {
@@ -304,7 +307,7 @@ export default async function CotizacionDetailPage({ params }: Props) {
             </TabsContent>
 
             <TabsContent value="contratos" className="flex flex-col gap-6">
-              <ContratosHistorial contratos={(contratos ?? []) as Contrato[]} />
+              <ContratosHistorial contratos={(contratos ?? []) as Contrato[]} esAdmin={esAdmin} />
               {propuestaAprobadaSinContrato ? (
                 <ContratoForm
                   propuestaId={propuestaAprobadaSinContrato.id}
@@ -336,6 +339,7 @@ export default async function CotizacionDetailPage({ params }: Props) {
             puedeEliminar={!!puedeEliminar}
             puedeEliminarDeVerdad={puedeEliminarDeVerdad}
             puedeEditar={!!puedeEditar}
+            esAdmin={esAdmin}
           />
         </div>
       </div>

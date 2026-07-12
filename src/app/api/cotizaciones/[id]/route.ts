@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { requirePermission } from "@/lib/crm/auth";
+import { requirePermission, requireAdmin } from "@/lib/crm/auth";
 import { TELEFONO_CL_REGEX, HORA_REGEX } from "@/lib/validaciones/cotizacion";
+import { borrarCotizacionCascada } from "@/lib/crm/borrado-cascada";
 
 /**
  * Allowlist estricta (decisión #6): todos los campos del evento son
@@ -38,7 +39,9 @@ const patchSchema = z
   .strict();
 
 const deleteSchema = z.object({
-  motivo: z.enum(["spam", "sin_avance"]),
+  motivo: z.enum(["spam", "sin_avance"]).optional(),
+  forzar: z.boolean().optional(),
+  motivo_forzado: z.string().trim().min(1).optional(),
 });
 
 type Params = { params: Promise<{ id: string }> };
@@ -115,14 +118,6 @@ export async function PATCH(request: Request, { params }: Params) {
 export async function DELETE(request: Request, { params }: Params) {
   const { id } = await params;
 
-  const permiso = await requirePermission("leads", "delete");
-  if (!permiso.ok) {
-    return NextResponse.json(
-      { error: permiso.status === 401 ? "No autorizado" : "Sin permiso para eliminar solicitudes" },
-      { status: permiso.status }
-    );
-  }
-
   let body: unknown;
   try {
     body = await request.json();
@@ -136,7 +131,57 @@ export async function DELETE(request: Request, { params }: Params) {
       { status: 400 }
     );
   }
-  const { motivo } = parsedBody.data;
+  const { motivo, forzar, motivo_forzado } = parsedBody.data;
+
+  // Borrado forzado: destruye también propuestas/contratos (aunque estén
+  // firmados) y todo lo que cuelga de ellos. A propósito solo Administrador
+  // puede — el resto del CRM usa requirePermission, esto usa requireAdmin
+  // porque salta las guardas legales normales (ver borrado-cascada.ts).
+  if (forzar) {
+    const permisoAdmin = await requireAdmin();
+    if (!permisoAdmin.ok) {
+      return NextResponse.json(
+        { error: permisoAdmin.status === 401 ? "No autorizado" : "Solo el Administrador puede forzar esta eliminación" },
+        { status: permisoAdmin.status }
+      );
+    }
+    if (!motivo_forzado) {
+      return NextResponse.json({ error: "Indica el motivo de la eliminación forzada" }, { status: 400 });
+    }
+
+    const admin = createAdminClient();
+    const { data: cot } = await admin.from("cotizaciones").select("id, cliente_id").eq("id", id).maybeSingle();
+    if (!cot) {
+      return NextResponse.json({ error: "Solicitud no encontrada" }, { status: 404 });
+    }
+
+    await borrarCotizacionCascada(admin, id);
+
+    if (cot.cliente_id) {
+      await admin.from("actividades").insert({
+        entidad_tipo: "cliente",
+        entidad_id: cot.cliente_id,
+        cliente_id: cot.cliente_id,
+        tipo: "lead_eliminado_forzado",
+        actor_tipo: "usuario",
+        actor_id: permisoAdmin.userId,
+        datos: { cotizacion_id: id, motivo: motivo_forzado },
+      });
+    }
+
+    return NextResponse.json({ success: true });
+  }
+
+  const permiso = await requirePermission("leads", "delete");
+  if (!permiso.ok) {
+    return NextResponse.json(
+      { error: permiso.status === 401 ? "No autorizado" : "Sin permiso para eliminar solicitudes" },
+      { status: permiso.status }
+    );
+  }
+  if (!motivo) {
+    return NextResponse.json({ error: "Falta indicar el motivo de la eliminación." }, { status: 400 });
+  }
 
   const admin = createAdminClient();
 

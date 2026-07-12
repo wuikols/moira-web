@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import EditarCotizacionDialog from "./EditarCotizacionDialog";
+import EliminarForzadoDialog from "./EliminarForzadoDialog";
 import type { Cotizacion, CotizacionEstado, UsuarioCrmBasico } from "@/types";
 
 const ESTADOS: { valor: CotizacionEstado; label: string }[] = [
@@ -33,12 +34,14 @@ export default function CotizacionActions({
   puedeEliminar,
   puedeEliminarDeVerdad,
   puedeEditar,
+  esAdmin,
 }: {
   cotizacion: Cotizacion;
   usuarios: UsuarioCrmBasico[];
   puedeEliminar?: boolean;
   puedeEliminarDeVerdad?: boolean;
   puedeEditar?: boolean;
+  esAdmin?: boolean;
 }) {
   const router = useRouter();
   const [estado, setEstado] = useState<CotizacionEstado>(cotizacion.estado);
@@ -47,6 +50,7 @@ export default function CotizacionActions({
   const [guardando, setGuardando] = useState(false);
   const [saved, setSaved] = useState(false);
   const [eliminando, setEliminando] = useState(false);
+  const [eliminandoForzado, setEliminandoForzado] = useState(false);
 
   // La cotización puede cambiar de estado sola (ej. a "ganada" al firmarse
   // un contrato) — sin esto, el panel se quedaría mostrando el estado
@@ -195,6 +199,34 @@ export default function CotizacionActions({
           )}
         </div>
       )}
+
+      {esAdmin && !puedeEliminarDeVerdad && (
+        <div className="pt-2 border-t border-border">
+          <Button
+            variant="ghost"
+            onClick={() => setEliminandoForzado(true)}
+            className="w-full text-destructive hover:text-destructive gap-2"
+          >
+            <Trash2 className="h-4 w-4" />
+            Eliminar solicitud (forzado)
+          </Button>
+          <p className="text-xs text-muted-foreground text-center mt-1">
+            Solo Administrador. Borra también cotización, contrato y todo lo asociado, aunque
+            esté firmado.
+          </p>
+        </div>
+      )}
+
+      <EliminarForzadoDialog
+        open={eliminandoForzado}
+        onOpenChange={setEliminandoForzado}
+        tipo="cotizacion"
+        nombreEntidad={`la solicitud de ${cotizacion.nombre_cliente}`}
+        impactoUrl={`/api/cotizaciones/${cotizacion.id}/impacto-borrado`}
+        deleteUrl={`/api/cotizaciones/${cotizacion.id}`}
+        buildBody={(motivo) => ({ forzar: true, motivo_forzado: motivo })}
+        redirectTo="/admin/cotizaciones"
+      />
     </div>
   );
 }
