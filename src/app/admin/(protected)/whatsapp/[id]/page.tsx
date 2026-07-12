@@ -50,7 +50,7 @@ export default async function WhatsappConversacionPage({ params }: Props) {
     .order("nombre_completo");
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-4xl">
       <div className="flex items-center gap-4 mb-6">
         <Link
           href="/admin/whatsapp"

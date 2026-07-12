@@ -98,7 +98,7 @@ export default async function ProyectoDetailPage({ params }: Props) {
     .order("created_at", { ascending: true });
 
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-7xl">
       <div className="flex items-center gap-4 mb-6">
         <Link
           href="/admin/proyectos"
@@ -114,8 +114,8 @@ export default async function ProyectoDetailPage({ params }: Props) {
         </div>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-6">
-        <div className="md:col-span-2 flex flex-col gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <div className="lg:col-span-3 flex flex-col gap-6">
           <FichaTecnica ociItems={ociItems} bodegaItems={(bodegaItems ?? []) as BodegaItem[]} />
 
           <EquipoEvento

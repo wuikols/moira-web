@@ -88,6 +88,12 @@ export default function AdminRealtimeNotifier() {
       await supabase.realtime.setAuth();
       if (cancelado) return;
 
+      // Strict Mode (dev) / Fast Refresh puede re-montar antes de que el
+      // cleanup anterior termine de desuscribir el mismo topic — sin esto,
+      // el segundo .subscribe() revienta con "cannot add ... after subscribe()".
+      const existente = supabase.getChannels().find((ch) => ch.topic === "realtime:admin-notificaciones");
+      if (existente) supabase.removeChannel(existente);
+
       channel = supabase
         .channel("admin-notificaciones", { config: { private: true } })
         .on("broadcast", { event: "INSERT" }, (message) => {

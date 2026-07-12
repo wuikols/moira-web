@@ -53,7 +53,7 @@ export default async function BodegaItemDetailPage({ params }: Props) {
   const disponible = bodegaItem.stock_total - reservado;
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-5xl">
       <div className="flex items-center gap-4 mb-6">
         <Link
           href="/admin/bodega"

@@ -15,6 +15,14 @@ export default function VisitantesEnVivo() {
 
   useEffect(() => {
     const supabase = createClient();
+
+    // React Strict Mode (dev) / Fast Refresh puede volver a montar este
+    // componente antes de que el cleanup del canal anterior termine de
+    // desuscribirlo — sin esto, el segundo .subscribe() sobre el mismo
+    // topic revienta con "cannot add presence callbacks after subscribe()".
+    const existente = supabase.getChannels().find((ch) => ch.topic === "realtime:visitantes-en-vivo");
+    if (existente) supabase.removeChannel(existente);
+
     const channel = supabase.channel("visitantes-en-vivo");
 
     channel

@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getConfiguracionSitio, getLogosSitio } from "@/lib/config-sitio";
 import ConfiguracionSitioManager from "@/components/admin/ConfiguracionSitioManager";
+import ConfiguracionTabs from "@/components/admin/ConfiguracionTabs";
+import { esUsuarioAdmin } from "@/lib/crm/auth";
 
 export const metadata: Metadata = { title: "Empresa y sitio | Admin" };
 export const revalidate = 0;
@@ -20,6 +22,7 @@ export default async function ConfiguracionSitioPage() {
 
   const config = await getConfiguracionSitio();
   const logos = await getLogosSitio();
+  const esAdmin = await esUsuarioAdmin();
 
   if (!config) {
     return (
@@ -30,7 +33,8 @@ export default async function ConfiguracionSitioPage() {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-5xl">
+      <ConfiguracionTabs activa="sitio" esAdmin={esAdmin} />
       <h1 className="text-2xl font-bold text-foreground mb-1">Empresa y sitio</h1>
       <p className="text-sm text-muted-foreground mb-8">
         Logo, colores, datos de la empresa y redes sociales — los cambios se reflejan en el sitio

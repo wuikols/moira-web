@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Nuevo ítem de bodega | Admin" };
 
 export default function NuevoBodegaItemPage() {
   return (
-    <div className="max-w-xl">
+    <div className="max-w-3xl">
       <div className="flex items-center gap-4 mb-6">
         <Link
           href="/admin/bodega"

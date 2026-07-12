@@ -109,13 +109,14 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 
 **Explícitamente fuera de esta fase:** el agente de IA (Fase 5b) y la recuperación de contraseña por WhatsApp — ambas dependen de que este inbox ya esté funcionando de verdad con tráfico real, así que no tenía sentido construirlas a ciegas todavía.
 
-## Orden de fases pendientes (actualizado 2026-07-11)
+## Orden de fases pendientes (actualizado 2026-07-12)
 
 0. Copia de PDF con firma (FES) al cliente + fix de caché + autocompletado de Nombre/Dirección — ✅ completa (2026-07-11, ver detalle abajo).
-1. Ficha Técnica del Evento / Anexo A — Fase A ✅ completa (2026-07-11, ver detalle abajo). Fase B (plano del evento + panel LED) sigue pendiente.
-2. Fase 6 — Facturación DTE (SII directo) y ciclo de pagos
-3. Fase 5b — Agente IA de WhatsApp (triaje, FAQs, creación de leads) — **queda para el final**, a pedido explícito del cliente
-
+1. Ficha Técnica del Evento / Anexo A — Fase A ✅ completa (2026-07-11) y Fase B ✅ completa (2026-07-12, ver detalle abajo).
+2. Textos legales (contrato, DPA proveedores, cláusula penalización OC) — ✅ revisados por abogado.
+3. Fase 6 — Facturación DTE (SII directo) y ciclo de pagos — **pausada a pedido del cliente**, se retoma cuando el CRM esté casi listo (no es un bloqueo técnico: Certificado Digital y CAF ya están tramitados). Alcance definido cuando se retome: Factura electrónica + Boleta electrónica + Nota de crédito.
+4. Fase 5b — Agente IA de WhatsApp (triaje, FAQs, creación de leads) — **queda para el final**, a pedido explícito del cliente
+5. Fase 7 — SEO (Google Business Profile, Blog, páginas por región) — **anotada, no iniciada**, a pedido del cliente. Orden recomendado cuando se retome: (1) Google Business Profile — rápido y gratis, mayor impacto en búsquedas locales tipo "producción de eventos cerca de mí", requiere acceso a la cuenta Google del cliente, no es trabajo de código; (2) Blog — contenido de intención de compra (ej. "cuánto cuesta un matrimonio en Chile"), paga en meses no semanas, necesita contenido nuevo seguido; (3) Páginas por región (fuera de RM) — solo si el servicio realmente cubre esas zonas, con contenido genuinamente distinto por región (Google penaliza plantillas copiadas con el nombre cambiado).
 Fase 5a (inbox de WhatsApp) ya tiene el código listo, pero sigue bloqueada por tu parte — falta que configures las credenciales de Meta (ver sección arriba). Eso no depende del orden de este roadmap: se puede probar en cualquier momento que quede configurado, en paralelo a lo demás.
 
 ### Copia de PDF con firma al cliente + mejoras al formulario de firma del Contrato — ✅ COMPLETA (2026-07-11)
@@ -151,7 +152,70 @@ Permisos: Producción puede crear y editar la Ficha Técnica del Evento; Ventas 
 
 **Probado de punta a punta** (datos reales de prueba, ya limpiados de la base de datos): Cotización aprobada → iniciar Ficha Técnica → editar ítems y notas técnicas → generar contrato → se confirmó que los ítems quedaron congelados, que el Anexo A aparece en el documento firmado con el hash correcto, y que el PDF del contrato también lo muestra. Se confirmó también que intentar generar un contrato sin completar la Ficha Técnica se bloquea correctamente (con aviso claro), tanto en la pantalla como si alguien intentara saltarse la pantalla directamente.
 
-**Queda pendiente (Fase B, no bloquea nada de lo anterior):** el editor visual del plano del evento (con medidas reales) y la herramienta de panel de Muro LED, más la subida de fotos del lugar — funcionalidad operativa adicional, no legal.
+### Ficha Técnica del Evento / Anexo A — Fase B — ✅ COMPLETA (2026-07-12)
+
+Editor visual del plano del evento, con `react-konva`: paleta de elementos arrastrables (rotar/redimensionar), conversión metros↔píxeles, aviso visual (no bloqueante, mismo criterio del resto del CRM) si un elemento se sale del salón o se superpone con otro, y elemento especial "Muro LED" con calculadora de tamaño físico real (módulo × columnas/filas). El plano se exporta a PNG, se sube a Storage, y se incluye en el PDF de la Ficha Técnica junto con las fotos del lugar (subida/borrado ya soportado).
+
+De paso se cerró un pendiente más antiguo: la configuración dinámica de "Ajustes → Empresa y sitio" no llegaba a todo el sitio como debía — Footer, Contacto público, Términos y condiciones, Política de privacidad, Header, Hero, CTABanner, datos estructurados SEO (JSON-LD) y los correos automáticos del CRM seguían usando el teléfono/email fijos del código en vez de los configurados en el panel. Ya corregido en todos esos puntos; cambiar el teléfono o email en Ajustes ahora se refleja en todo el sitio sin tocar código.
+
+**Bug corregido de paso:** editar un usuario del panel no guardaba su RUT ni Comuna (y por lo tanto tampoco Región/Provincia, que se derivan de la comuna) — la consulta que arma la lista de usuarios no traía esas columnas, así que el formulario de edición siempre las mostraba vacías y el guardado las pisaba con `null` sin avisar. Corregido.
+
+---
+
+### Borrado forzado (solo Administrador) de Clientes, Solicitudes y Contratos — ✅ COMPLETA (2026-07-11)
+
+Hasta ahora la única forma de borrar un Cliente o un Contrato, o una Solicitud que ya había avanzado más allá de "nueva" (con Cotización/Contrato/Proyecto asociado), era entrando directo a la base de datos por SQL — sin esa vía, el borrado normal del panel (con sus reglas de negocio, ver Etapa D8b) se bloqueaba a propósito. Se agregó un borrado forzado que **salta esas guardas legales**, restringido exclusivamente al rol Administrador (nunca disponible por permiso de rol común, a diferencia del resto del CRM):
+
+- Borrado en cascada respetando el orden real de llaves foráneas de la base (firmas → órdenes de compra → RFQ → OCI → proyectos → actividades → contratos → fichas técnicas → propuestas → cotizaciones → clientes).
+- Antes de confirmar, el panel muestra el "impacto" real (cuántos registros dependientes se van a borrar).
+- Modal de confirmación reforzado: avisa con fuerza si hay de por medio un contrato ya **firmado**, y exige escribir la palabra "ELIMINAR" para habilitar el botón.
+
+**Pendiente de tu parte:** usar esta función con cuidado — no tiene deshacer. Pensada para limpiar datos de prueba o errores reales, no para uso rutinario.
+
+## Etapa D9 — Rediseño SaaS Premium del panel (solo frontend) — 🔵 DISEÑADA (vía `/grill-me`, 2026-07-12), no construida aún
+
+**Origen:** el cliente considera el rediseño de la Etapa D2 (inspirado en Twenty CRM) insuficiente — quiere un nivel visual más "producto SaaS premium", con dos referencias visuales (dashboard "Nexus" de Dribbble, y un CRM real "Pompeyo Enterprise") — ambas **solo de inspiración**, no plantillas a calcar. Contexto de fondo: el cliente quiere eventualmente vender este CRM a otras productoras de eventos — ver [[project-crm-vender-a-otras-productoras]] en memoria — por eso varias decisiones abajo priorizan reusar la infraestructura de marca configurable ya construida (Etapa D1) en vez de fijar algo específico a Moiras.
+
+**Regla acordada para toda esta etapa:** solo frontend — el backend (esquema de base de datos, tablas) se mantiene intacto. Se permiten: queries nuevas de solo lectura sobre tablas existentes, y cambios chicos que reusan columnas ya existentes (ej. guardar más detalle en un campo JSON que ya existe). No se permiten tablas nuevas ni módulos de negocio nuevos — esos quedan fuera de esta etapa (ver "Diferido" abajo).
+
+**Decisiones cerradas:**
+
+| # | Decisión | Detalle |
+|---|----------|---------|
+| 1 | Paleta del panel | Se mantiene compartida con la paleta configurable del sitio público (Ajustes → Empresa y sitio, 16 presets) — no una paleta fija propia del panel. Decisión ligada a la intención de venta a otras productoras: cada futuro cliente personaliza su marca y el panel debe sentirse parte de ella. |
+| 2 | Sidebar | Sigue respetando el toggle de tema claro/oscuro existente — no queda oscuro fijo (a diferencia de la referencia Nexus), para no chocar con paletas configurables claras que una productora futura elija. |
+| 3 | Header/Sidebar — chrome | Anchos ajustados a proporciones premium (referencia Pompeyo), logo encajado en la intersección header+sidebar, sidebar reagrupado por secciones con etiquetas tipo mayúscula pequeña (equivalentes a Moiras, no automotrices). |
+| 4 | Header — contenido | Barra de búsqueda global visible de forma permanente (ya existe como Ctrl+K, se expone en el header), avatar + nombre + rol con dropdown, toggle de tema (ya existe). |
+| 5 | Campanita de notificaciones con historial | Nueva — lista los últimos eventos ya registrados en `actividades` (sin tabla nueva), estado "visto" guardado en `localStorage` del navegador (sin campo nuevo en base de datos). Reemplaza/complementa el toast en vivo actual, que solo muestra la notificación del momento y no deja repasar qué se perdió. |
+| 6 | Dashboard nuevo | Saludo personalizado por horario ("Buenas tardes, [nombre]") + frase motivacional aleatoria + fecha. 4 tarjetas KPI: Clientes registrados, Solicitudes totales, Proyectos en producción, Eventos próximos 7 días. 2 gráficos nuevos (requieren queries de solo lectura nuevas, ya aprobado): Ingresos por mes (línea, contratos firmados) y Solicitudes por tipo de evento (dona). Debajo: Próximos eventos + Últimas solicitudes (rediseño visual de lo que ya existe) + tarjeta de pagos con estado vacío ("No hay pagos registrados aún" — la función de pagos real sigue pausada, ver más abajo). |
+| 7 | Detalle de Solicitud — ancho | Se ensancha el contenedor (`max-w-4xl` → `max-w-7xl` en `src/app/admin/(protected)/cotizaciones/[id]/page.tsx:138`), corrige el espacio sobrante en pantallas anchas que el cliente mostró en captura. |
+| 8 | Detalle de Solicitud — historial de Gestión | Hoy cambios de Estado/Asignado a/Notas internas ya generan una actividad (`lead_editado`) pero solo el timeline muestra "Solicitud editada" genérico, sin decir qué cambió. Se mejora para guardar y mostrar valor anterior → nuevo (reusa la misma columna `datos` JSON que ya existe en `actividades`, sin cambiar el esquema). |
+| 9 | Módulo Configuración | Se consolidan los 5 links sueltos del submenú "Ajustes" (Empresa y sitio, Portafolio, Slider, Usuarios, Roles y permisos) en un solo ítem "Configuración" del sidebar principal, con su propia navegación interna en pestañas — libera espacio en el sidebar (hoy 10 ítems). Se suma una pestaña nueva **"Mi Perfil"**: cada usuario (no solo Administrador) edita su propio nombre/teléfono, cambia su propia contraseña (usa `supabase.auth.updateUser()`, ya viene incluido, no requiere backend propio), y sube su propia foto de perfil (la columna `avatar_url` en `usuarios_crm` ya existe — hoy solo se llena automático al entrar con Google, falta el bucket de Storage + UI para que cualquier usuario la suba a mano, incluidos los que entran por username/contraseña). Se descartan pestañas de la referencia sin equivalente en producción de eventos (Catálogos, Convenios y Asignaciones, Precios de Lista, Rendim. y Emisiones — son específicas de la industria automotriz de la referencia). |
+| 10 | Cotizaciones y Agenda | Restyle visual (tarjetas KPI, tabs por estado con contador, layout de calendario) reusando exactamente los datos que ya existen hoy — sin sumar el sistema de tareas asignables ni exportar a Excel (ver diferido). |
+
+**Diferido explícitamente — anotado, no se construye en esta etapa:**
+- **Ticketera interna de soporte/solicitudes** (staff manda ticket → llega al administrador) — función nueva de verdad, necesita tabla nueva. El cliente pidió dejarla para después.
+- **Sistema de Tareas asignables a ejecutivos** ("Agenda y Tareas" de la referencia — Pendientes/Vencidas/Completadas, asignar tarea a una persona) — distinto a la Agenda D3 actual (que es de eventos/fechas bloqueadas, no de tareas). Función nueva, tabla nueva. Para después.
+- **Exportar a Excel** (Cotizaciones) — función chica pero nueva. El cliente decidió que tiene más sentido cuando exista un futuro dashboard de métricas/metas — no aislada como está hoy.
+- **Seguimiento de pago de Solicitudes/Contratos** — sigue pausado desde antes de esta etapa (ver Bitácora 2026-07-12 más abajo), el Dashboard nuevo solo deja el espacio visual listo con estado vacío.
+
+**Plan de arquitectura técnico:** `PLAN-rediseno-saas-D9.md` (raíz del repo), generado con el agente de arquitectura antes de tocar código.
+
+**Estado de construcción (actualizado 2026-07-12): las 5 fases están completas en código, probadas en local (`tsc --noEmit` y `pnpm lint` limpios), pendiente de tu revisión en el navegador antes de desplegar.**
+
+- ✅ Fase A — historial de Gestión con antes→después, ancho del detalle de Solicitud corregido, Dashboard nuevo (saludo personalizado, 4 KPIs, gráfico de ingresos por mes, gráfico de solicitudes por tipo de evento, próximos eventos, últimas solicitudes, tarjeta de pagos en estado vacío).
+- ✅ Fase B — Configuración consolidada en pestañas + "Mi Perfil" nuevo (nombre, teléfono, contraseña, foto — cualquier usuario, no solo Administrador). Se reusó el bucket público `imagenes` ya existente en vez de crear uno nuevo, mismo patrón que Bodega/Portafolio/Slider/Logo.
+- ✅ Fase C — campanita de notificaciones con historial en el header (sin tabla nueva, reusa `actividades`).
+- ✅ Fase D — chrome compartido rediseñado: logo en la intersección header+sidebar, sidebar reagrupada por secciones (Ventas/Operación/Recursos), ítem único "Configuración" visible para cualquier usuario (antes solo Admin). Ajustado dos veces según feedback del cliente: el control de colapsar se movió al header (junto a las migas de pan) para darle todo el espacio al logo, y el buscador global dejó de ser un modal con Ctrl+K — ahora es un campo siempre visible que filtra al instante en un desplegable debajo.
+- ✅ Fase E — tarjetas KPI mensuales en Solicitudes y tarjetas KPI en Agenda (eventos confirmados, tentativos, días bloqueados, próximos 7 días), reusando datos ya existentes.
+
+**Barrido adicional de espacio sobrante (a pedido del cliente, no estaba en el plan original):** el mismo bug de contenedor angosto que se corrigió en el detalle de Solicitud (Fase A) se encontró también en Configuración, detalle de Proyecto, Bodega, Personal, Proveedores, Mi Perfil y Plantillas de WhatsApp — todos ensanchados. El hilo de WhatsApp se ensanchó de forma moderada a propósito (un chat estirado a todo el ancho se lee peor).
+
+**Bugs reales encontrados y corregidos durante las pruebas en el navegador:**
+- `ActividadTimeline.tsx` rompía el build de producción por falta de `"use client"` tras agregarle estado local.
+- Canales de Supabase Realtime (`VisitantesEnVivo`, `RealtimeRefresher`, `AdminRealtimeNotifier`) podían chocar entre sí en desarrollo (React Strict Mode / Fast Refresh) con el error "cannot add callbacks after subscribe()" — se blindaron los 3 para remover cualquier canal viejo con el mismo topic antes de crear uno nuevo.
+
+**Aún no desplegado a producción** — falta tu revisión completa en el navegador y tu aprobación antes de subir.
 
 ---
 
@@ -367,3 +431,7 @@ Esta etapa se cortó a mitad de camino porque el computador se quedó sin memori
 - **2026-07-10** — Revisión completa de los 4 documentos PDF (Solicitud, Cotización, Contrato, Orden de Compra), uno por uno: se quitaron precios y firma/términos de la Solicitud (es un documento solo interno, antes mostraba precio $0 y espacio de firma sin sentido); se agregó horario del evento (hora de inicio/término) al sitio público y a la Solicitud, para poder cobrar extra si el evento se extiende; se cambió el texto de "respondemos en 24 horas" a "48 horas hábiles" en todo el sitio; se agregó soporte para una o más cuentas bancarias de la empresa (antes solo una), con desplegable de todos los bancos y tipos de cuenta de Chile, y esos datos ahora aparecen en el Contrato para que el cliente sepa dónde transferir. Se corrigieron además varios bugs reales encontrados al revisar los PDFs ya renderizados (no solo leyendo el código): filas de tablas que se partían a la mitad entre una página y otra, un sello de "documento válido" que aparecía igual en cotizaciones rechazadas o vencidas, y fechas de evento que podían mostrarse un día antes por una conversión de zona horaria. **Bug crítico en producción, corregido el mismo día:** después de estos cambios, descargar cualquier PDF daba error del servidor (reportado por el cliente con una captura) — la causa era que las fuentes de letra no viajaban al servidor de Vercel; se corrigió la configuración de despliegue para que sí viajen, y se confirmó en producción que ya descarga bien. También se cambió el comportamiento de los 4 botones de PDF del panel para que abran el archivo en una pestaña nueva en vez de forzar la descarga.
 - **2026-07-10** — Auditoría y estandarización de los 4 patrones de validación (RUT, teléfono, email, dirección en cascada Región→Provincia→Comuna) en todos los formularios del panel que le faltaban: Proveedores, Personal freelance, Clientes, Usuarios y Empresa y sitio. Se corrigieron de paso dos ajustes visuales pedidos: el campo Dirección de la empresa quedó al lado de Email de contacto, y los desplegables de Banco/Tipo de cuenta ahora ocupan todo el ancho disponible (antes quedaban angostos).
 - **2026-07-10** — Etapa D8b completa (ver detalle arriba en la sección Etapa D8): edición completa, eliminación con reglas de negocio, y creación manual de solicitudes.
+- **2026-07-11** — Borrado forzado (solo Administrador) de Clientes, Solicitudes y Contratos (ver detalle arriba).
+- **2026-07-12** — Ficha Técnica Fase B: editor visual del plano del evento + panel LED + fotos del lugar; config dinámica de "Empresa y sitio" ya llega a todo el sitio; fix de RUT/Comuna en edición de usuario (ver detalle arriba).
+- **2026-07-12** — **Sincronización en tiempo real entre usuarios del CRM:** cambios en Clientes, Solicitudes, Cotizaciones, Contratos, Actividad, Mensajes de contacto, Proyectos, Fichas técnicas, OCI, Órdenes de compra y RFQs ahora se reflejan solos para cualquier usuario conectado viendo esa pantalla, sin recargar a mano — vía Supabase Realtime. Se habilitaron esas 11 tablas en la publicación `supabase_realtime` (ninguna la tenía antes) y se agregó `RealtimeRefresher.tsx`, montado una sola vez en el layout protegido del admin (cubre todo el panel sin cablear pantalla por pantalla), con debounce de 400ms para no refrescar de más si llegan varios cambios seguidos. RLS sigue aplicando igual que siempre — un usuario solo recibe eventos de filas que ya podría leer. Probado y desplegado en producción (commit `8fd7711`): datos de prueba insertados/editados/borrados en Supabase se reflejaron solos en el panel abierto en el navegador, sin recargar; limpieza de datos de prueba confirmada.
+- **2026-07-12** — Verificación end-to-end de gestión de usuarios (crear/editar/eliminar) en producción, con datos reales limpiados después: confirma que RUT, comuna y el resto de los campos persisten correctamente y que el fix de la Fase B (arriba) quedó bien aplicado.

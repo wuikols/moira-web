@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { LogOut, ChevronDown, Menu } from "lucide-react";
+import { LogOut, ChevronDown, Menu, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
   DropdownMenu,
@@ -15,14 +15,23 @@ import {
 } from "@/components/ui/dropdown-menu";
 import AdminBreadcrumbs from "./AdminBreadcrumbs";
 import BusquedaGlobal from "./BusquedaGlobal";
+import NotificacionesCampana from "./NotificacionesCampana";
 import ThemeToggle from "@/components/layout/ThemeToggle";
+import type { ActividadConHref } from "@/lib/crm/notificaciones";
 
 interface Props {
   nombre: string;
   email: string;
   avatarUrl: string | null;
   rol: string;
+  notificacionesIniciales: ActividadConHref[];
   onMenuClick?: () => void;
+  /** Colapsar/expandir el sidebar de escritorio — el control vive acá,
+   * junto a las migas de pan, para dejarle todo el espacio al logo en su
+   * propia celda (Etapa D9, feedback del cliente 2026-07-12). Ausente en
+   * el header móvil, que no tiene concepto de sidebar colapsable. */
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
 function iniciales(nombre: string) {
@@ -34,7 +43,16 @@ function iniciales(nombre: string) {
     .join("");
 }
 
-export default function AdminHeader({ nombre, email, avatarUrl, rol, onMenuClick }: Props) {
+export default function AdminHeader({
+  nombre,
+  email,
+  avatarUrl,
+  rol,
+  notificacionesIniciales,
+  onMenuClick,
+  collapsed,
+  onToggleCollapse,
+}: Props) {
   const router = useRouter();
 
   async function handleSignOut() {
@@ -54,11 +72,24 @@ export default function AdminHeader({ nombre, email, avatarUrl, rol, onMenuClick
         <Menu className="h-5 w-5" />
       </button>
 
+      {onToggleCollapse && (
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          title={collapsed ? "Expandir menú" : "Contraer menú"}
+          className="hidden md:flex p-2 -ml-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+        >
+          {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
+        </button>
+      )}
+
       <AdminBreadcrumbs />
 
-      <div className="flex-1" />
+      <div className="flex-1 flex justify-end px-4">
+        <BusquedaGlobal />
+      </div>
 
-      <BusquedaGlobal />
+      <NotificacionesCampana notificacionesIniciales={notificacionesIniciales} />
       <ThemeToggle />
 
       <DropdownMenu>

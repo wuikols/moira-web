@@ -13,7 +13,7 @@ export default async function WhatsappPlantillasPage() {
   const { data } = await supabase.from("whatsapp_plantillas").select("*").order("nombre");
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-4xl">
       <div className="flex items-center gap-4 mb-6">
         <Link
           href="/admin/whatsapp"

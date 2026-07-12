@@ -102,13 +102,49 @@ export async function PATCH(request: Request, { params }: Params) {
   }
 
   if (camposModificados.length > 0) {
+    // Resuelve "asignado_a" a un nombre legible en el momento de escribir
+    // (no al leer) — si ese usuario cambia de nombre después, el historial
+    // sigue reflejando el nombre que tenía en ese momento.
+    const idsUsuarios = new Set<string>();
+    if (camposModificados.includes("asignado_a")) {
+      const anteriorId = actualRecord.asignado_a as string | null;
+      const nuevoId = nuevoRecord.asignado_a as string | null;
+      if (anteriorId) idsUsuarios.add(anteriorId);
+      if (nuevoId) idsUsuarios.add(nuevoId);
+    }
+    const nombresUsuarios = new Map<string, string>();
+    if (idsUsuarios.size > 0) {
+      const { data: usuarios } = await admin
+        .from("usuarios_crm")
+        .select("id, nombre_completo")
+        .in("id", Array.from(idsUsuarios));
+      for (const u of usuarios ?? []) {
+        nombresUsuarios.set(u.id, u.nombre_completo);
+      }
+    }
+
+    const cambios = camposModificados.map((campo) => {
+      if (campo === "asignado_a") {
+        const anteriorId = actualRecord.asignado_a as string | null;
+        const nuevoId = nuevoRecord.asignado_a as string | null;
+        return {
+          campo,
+          anterior: anteriorId,
+          nuevo: nuevoId,
+          anterior_label: anteriorId ? nombresUsuarios.get(anteriorId) ?? "Usuario eliminado" : "Sin asignar",
+          nuevo_label: nuevoId ? nombresUsuarios.get(nuevoId) ?? "Usuario eliminado" : "Sin asignar",
+        };
+      }
+      return { campo, anterior: actualRecord[campo], nuevo: nuevoRecord[campo] };
+    });
+
     await admin.from("actividades").insert({
       entidad_tipo: "lead",
       entidad_id: id,
       tipo: "lead_editado",
       actor_tipo: "usuario",
       actor_id: permiso.userId,
-      datos: { campos_modificados: camposModificados },
+      datos: { cambios },
     });
   }
 

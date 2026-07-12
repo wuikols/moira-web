@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import PortafolioManager from "@/components/admin/PortafolioManager";
+import ConfiguracionTabs from "@/components/admin/ConfiguracionTabs";
+import { esUsuarioAdmin } from "@/lib/crm/auth";
 import type { PortafolioItem } from "@/types";
 
 export const metadata: Metadata = { title: "Portafolio | Admin" };
@@ -26,14 +28,15 @@ export default async function AdminPortafolioPage() {
     );
   }
 
-  const { data } = await supabase
-    .from("portafolio")
-    .select("*")
-    .order("orden", { ascending: true });
+  const [{ data }, esAdmin] = await Promise.all([
+    supabase.from("portafolio").select("*").order("orden", { ascending: true }),
+    esUsuarioAdmin(),
+  ]);
   const items: PortafolioItem[] = (data ?? []) as PortafolioItem[];
 
   return (
     <div>
+      <ConfiguracionTabs activa="portafolio" esAdmin={esAdmin} />
       <div className="flex items-center justify-between mb-8">
         <h1 className="text-2xl font-bold text-foreground">Portafolio</h1>
         <span className="text-sm text-muted-foreground">

@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, FileText, User, Briefcase, Truck, MessageCircle, Package, Users2, Loader2 } from "lucide-react";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Search, FileText, User, Briefcase, Truck, MessageCircle, Package, Users2, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface Resultado {
@@ -24,25 +23,31 @@ const ICONOS = {
   personal: Users2,
 } as const;
 
+/**
+ * Búsqueda global inline en el header (Etapa D9, feedback del cliente
+ * 2026-07-12): antes era un modal disparado con Ctrl+K; ahora es un campo
+ * siempre visible que filtra al instante en un desplegable debajo, sin
+ * atajo de teclado — igual a como funciona el buscador de la referencia
+ * que trajo el cliente.
+ */
 export default function BusquedaGlobal() {
   const router = useRouter();
-  const [abierto, setAbierto] = useState(false);
+  const contenedorRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [resultados, setResultados] = useState<Resultado[]>([]);
   const [buscando, setBuscando] = useState(false);
   const [seleccionado, setSeleccionado] = useState(0);
+  const [abierto, setAbierto] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Atajo de teclado Cmd+K / Ctrl+K
   useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setAbierto((v) => !v);
+    function onClickFuera(e: MouseEvent) {
+      if (contenedorRef.current && !contenedorRef.current.contains(e.target as Node)) {
+        setAbierto(false);
       }
     }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onClickFuera);
+    return () => document.removeEventListener("mousedown", onClickFuera);
   }, []);
 
   const buscar = useCallback((texto: string) => {
@@ -64,13 +69,17 @@ export default function BusquedaGlobal() {
       } finally {
         setBuscando(false);
       }
-    }, 250);
+    }, 200);
   }, []);
 
-  function abrir(resultado: Resultado) {
-    setAbierto(false);
+  function limpiar() {
     setQuery("");
     setResultados([]);
+    setAbierto(false);
+  }
+
+  function abrir(resultado: Resultado) {
+    limpiar();
     router.push(resultado.href);
   }
 
@@ -84,85 +93,73 @@ export default function BusquedaGlobal() {
     } else if (e.key === "Enter" && resultados[seleccionado]) {
       e.preventDefault();
       abrir(resultados[seleccionado]);
+    } else if (e.key === "Escape") {
+      setAbierto(false);
     }
   }
 
+  const mostrarPanel = abierto && query.trim().length >= 2;
+
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setAbierto(true)}
-        className="flex items-center gap-2 rounded-lg border border-border bg-input/50 px-3 h-9 text-sm text-muted-foreground hover:bg-input/70 transition-colors"
-      >
-        <Search className="h-3.5 w-3.5" />
-        <span className="hidden lg:inline">Buscar...</span>
-        <kbd className="hidden lg:inline text-[10px] font-mono border border-border rounded px-1 py-0.5 bg-muted">
-          Ctrl K
-        </kbd>
-      </button>
+    <div ref={contenedorRef} className="relative w-full max-w-sm">
+      <div className="flex items-center gap-2 rounded-lg border border-border bg-input/50 px-3 h-9 focus-within:ring-2 focus-within:ring-ring transition-shadow">
+        {buscando ? (
+          <Loader2 className="h-3.5 w-3.5 text-muted-foreground animate-spin shrink-0" />
+        ) : (
+          <Search className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+        )}
+        <input
+          value={query}
+          onFocus={() => setAbierto(true)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setAbierto(true);
+            buscar(e.target.value);
+          }}
+          onKeyDown={onInputKeyDown}
+          placeholder="Buscar cotizaciones, clientes, proyectos..."
+          className="h-full w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground min-w-0"
+        />
+        {query && (
+          <button type="button" onClick={limpiar} className="shrink-0 text-muted-foreground hover:text-foreground">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
 
-      <Dialog open={abierto} onOpenChange={setAbierto}>
-        <DialogContent className="p-0 gap-0 max-w-lg top-[20%] translate-y-0">
-          <DialogTitle className="sr-only">Búsqueda global</DialogTitle>
-
-          <div className="flex items-center gap-2 border-b border-border px-4">
-            {buscando ? (
-              <Loader2 className="h-4 w-4 text-muted-foreground animate-spin shrink-0" />
-            ) : (
-              <Search className="h-4 w-4 text-muted-foreground shrink-0" />
-            )}
-            <input
-              autoFocus
-              placeholder="Buscar cotizaciones, clientes, proyectos, proveedores..."
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                buscar(e.target.value);
-              }}
-              onKeyDown={onInputKeyDown}
-              className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-            />
-          </div>
-
-          <div className="max-h-80 overflow-y-auto p-2">
-            {query.trim().length < 2 ? (
-              <p className="px-3 py-6 text-center text-xs text-muted-foreground">
-                Escribe al menos 2 letras para buscar en todo el CRM.
-              </p>
-            ) : resultados.length === 0 && !buscando ? (
-              <p className="px-3 py-6 text-center text-xs text-muted-foreground">
-                Sin resultados para &ldquo;{query}&rdquo;.
-              </p>
-            ) : (
-              resultados.map((r, i) => {
-                const Icono = ICONOS[r.tipo];
-                return (
-                  <button
-                    key={`${r.tipo}-${r.id}`}
-                    type="button"
-                    onClick={() => abrir(r)}
-                    onMouseEnter={() => setSeleccionado(i)}
-                    className={cn(
-                      "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors",
-                      i === seleccionado ? "bg-primary/10 text-primary" : "text-foreground"
+      {mostrarPanel && (
+        <div className="absolute left-0 right-0 top-full mt-1.5 max-h-80 overflow-y-auto rounded-lg border border-border bg-card shadow-lg p-2 z-50">
+          {resultados.length === 0 && !buscando ? (
+            <p className="px-3 py-6 text-center text-xs text-muted-foreground">
+              Sin resultados para &ldquo;{query}&rdquo;.
+            </p>
+          ) : (
+            resultados.map((r, i) => {
+              const Icono = ICONOS[r.tipo];
+              return (
+                <button
+                  key={`${r.tipo}-${r.id}`}
+                  type="button"
+                  onClick={() => abrir(r)}
+                  onMouseEnter={() => setSeleccionado(i)}
+                  className={cn(
+                    "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors",
+                    i === seleccionado ? "bg-primary/10 text-primary" : "text-foreground"
+                  )}
+                >
+                  <Icono className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium truncate">{r.titulo}</span>
+                    {r.subtitulo && (
+                      <span className="block text-xs text-muted-foreground truncate">{r.subtitulo}</span>
                     )}
-                  >
-                    <Icono className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium truncate">{r.titulo}</span>
-                      {r.subtitulo && (
-                        <span className="block text-xs text-muted-foreground truncate">
-                          {r.subtitulo}
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
+                  </span>
+                </button>
+              );
+            })
+          )}
+        </div>
+      )}
+    </div>
   );
 }

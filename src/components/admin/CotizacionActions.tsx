@@ -16,15 +16,8 @@ import {
 } from "@/components/ui/select";
 import EditarCotizacionDialog from "./EditarCotizacionDialog";
 import EliminarForzadoDialog from "./EliminarForzadoDialog";
+import { ESTADOS } from "@/config/campos-solicitud";
 import type { Cotizacion, CotizacionEstado, UsuarioCrmBasico } from "@/types";
-
-const ESTADOS: { valor: CotizacionEstado; label: string }[] = [
-  { valor: "nueva", label: "Nueva" },
-  { valor: "en_revision", label: "En revisión" },
-  { valor: "cotizacion_enviada", label: "Cotización enviada" },
-  { valor: "ganada", label: "Ganada" },
-  { valor: "perdida", label: "Perdida" },
-];
 
 const SIN_ASIGNAR = "sin_asignar";
 

@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import AdminShell from "@/components/admin/AdminShell";
 import RealtimeRefresher from "@/components/admin/RealtimeRefresher";
+import { TIPOS_NOTIFICABLES, resolverHrefsActividades } from "@/lib/crm/notificaciones";
 
 const TABLAS_TIEMPO_REAL = [
   "clientes",
@@ -80,12 +81,24 @@ export default async function AdminProtectedLayout({
   });
 
   // Contadores para el globo de notificaciones del sidebar
-  const [{ count: nuevasSolicitudes }, { count: mensajesNuevos }, { count: whatsappNoLeidos }] =
+  const [{ count: nuevasSolicitudes }, { count: mensajesNuevos }, { count: whatsappNoLeidos }, { data: actividadesRecientes }] =
     await Promise.all([
       supabase.from("cotizaciones").select("id", { count: "exact", head: true }).eq("estado", "nueva"),
       supabase.from("mensajes_contacto").select("id", { count: "exact", head: true }).eq("estado", "nuevo"),
       supabase.from("whatsapp_conversaciones").select("id", { count: "exact", head: true }).eq("leido", false),
+      puedeVerLeads
+        ? supabase
+            .from("actividades")
+            .select("id, tipo, entidad_tipo, entidad_id, datos, created_at")
+            .in("tipo", TIPOS_NOTIFICABLES)
+            .order("created_at", { ascending: false })
+            .limit(20)
+        : Promise.resolve({ data: [] }),
     ]);
+
+  const notificacionesIniciales = puedeVerLeads
+    ? await resolverHrefsActividades(actividadesRecientes ?? [], supabase)
+    : [];
 
   return (
     <>
@@ -106,6 +119,7 @@ export default async function AdminProtectedLayout({
           whatsapp: whatsappNoLeidos ?? 0,
         }}
         esAdmin={esAdmin}
+        notificacionesIniciales={notificacionesIniciales}
         usuario={{
           nombre: perfil.nombre_completo,
           email: perfil.email,

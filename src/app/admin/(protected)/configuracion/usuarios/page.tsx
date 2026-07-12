@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import UsuariosManager from "@/components/admin/UsuariosManager";
+import ConfiguracionTabs from "@/components/admin/ConfiguracionTabs";
+import { esUsuarioAdmin } from "@/lib/crm/auth";
 import type { Rol, UsuarioCrmConRol } from "@/types";
 
 export default async function UsuariosPage() {
@@ -22,18 +24,22 @@ export default async function UsuariosPage() {
     );
   }
 
-  const [{ data: usuarios }, { data: roles }] = await Promise.all([
+  const [{ data: usuarios }, { data: roles }, esAdmin] = await Promise.all([
     supabase
       .from("usuarios_crm")
       .select("id, username, nombre_completo, email, telefono_whatsapp, cargo, area, direccion, comuna, celular, rut, rol_id, activo, debe_cambiar_password, created_at, rol:roles(id, nombre, es_admin, descripcion)")
       .order("created_at", { ascending: true }),
     supabase.from("roles").select("id, nombre, es_admin, descripcion").order("nombre"),
+    esUsuarioAdmin(),
   ]);
 
   return (
-    <UsuariosManager
-      usuariosIniciales={(usuarios ?? []) as unknown as UsuarioCrmConRol[]}
-      roles={(roles ?? []) as Rol[]}
-    />
+    <div>
+      <ConfiguracionTabs activa="usuarios" esAdmin={esAdmin} />
+      <UsuariosManager
+        usuariosIniciales={(usuarios ?? []) as unknown as UsuarioCrmConRol[]}
+        roles={(roles ?? []) as Rol[]}
+      />
+    </div>
   );
 }

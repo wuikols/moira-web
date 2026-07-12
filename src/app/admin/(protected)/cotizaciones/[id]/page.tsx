@@ -135,7 +135,7 @@ export default async function CotizacionDetailPage({ params }: Props) {
     .order("created_at", { ascending: false });
 
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-7xl">
       {/* Header */}
       <div className="flex items-center gap-4 mb-6">
         <Link
@@ -155,9 +155,9 @@ export default async function CotizacionDetailPage({ params }: Props) {
         </div>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Contenido principal en tabs */}
-        <div className="md:col-span-2 min-w-0">
+        <div className="lg:col-span-3 min-w-0">
           <Tabs defaultValue="resumen">
             <TabsList className="mb-4">
               <TabsTrigger value="resumen">Resumen</TabsTrigger>

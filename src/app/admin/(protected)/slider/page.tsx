@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import SliderManager from "@/components/admin/SliderManager";
+import ConfiguracionTabs from "@/components/admin/ConfiguracionTabs";
+import { esUsuarioAdmin } from "@/lib/crm/auth";
 import type { HeroSlide } from "@/types";
 
 export const metadata: Metadata = { title: "Slider de inicio | Admin" };
@@ -26,14 +28,15 @@ export default async function AdminSliderPage() {
     );
   }
 
-  const { data } = await supabase
-    .from("hero_slides")
-    .select("*")
-    .order("orden", { ascending: true });
+  const [{ data }, esAdmin] = await Promise.all([
+    supabase.from("hero_slides").select("*").order("orden", { ascending: true }),
+    esUsuarioAdmin(),
+  ]);
   const slides: HeroSlide[] = (data ?? []) as HeroSlide[];
 
   return (
     <div>
+      <ConfiguracionTabs activa="slider" esAdmin={esAdmin} />
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Slider de inicio</h1>

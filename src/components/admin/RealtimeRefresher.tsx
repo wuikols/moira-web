@@ -22,7 +22,15 @@ export default function RealtimeRefresher({ tables }: { tables: string[] }) {
 
   useEffect(() => {
     const supabase = createClient();
-    const channel = supabase.channel(`realtime-${tables.join("-")}`);
+    const topic = `realtime-${tables.join("-")}`;
+
+    // Strict Mode (dev) / Fast Refresh puede re-montar antes de que el
+    // cleanup anterior termine de desuscribir el mismo topic — sin esto,
+    // el segundo .subscribe() revienta con "cannot add ... after subscribe()".
+    const existente = supabase.getChannels().find((ch) => ch.topic === `realtime:${topic}`);
+    if (existente) supabase.removeChannel(existente);
+
+    const channel = supabase.channel(topic);
 
     function refrescarConDebounce() {
       if (timeoutRef.current) clearTimeout(timeoutRef.current);

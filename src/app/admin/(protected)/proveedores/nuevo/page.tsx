@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Nuevo proveedor | Admin" };
 
 export default function NuevoProveedorPage() {
   return (
-    <div className="max-w-xl">
+    <div className="max-w-3xl">
       <div className="flex items-center gap-4 mb-6">
         <Link
           href="/admin/proveedores"
