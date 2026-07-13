@@ -12,8 +12,6 @@ import { createClient } from "@/lib/supabase/client";
  */
 export default function VisitantesEnVivo() {
   const [cantidad, setCantidad] = useState<number>(0);
-  const [debugState, setDebugState] = useState<string>("init");
-  const [debugStatus, setDebugStatus] = useState<string>("connecting");
 
   useEffect(() => {
     const supabase = createClient();
@@ -51,7 +49,6 @@ export default function VisitantesEnVivo() {
 
       const updateCount = () => {
         const state = channel.presenceState();
-        setDebugState(JSON.stringify(state));
         const keys = Object.keys(state).filter((k) => !k.startsWith("admin_"));
         setCantidad(keys.length);
       };
@@ -60,8 +57,7 @@ export default function VisitantesEnVivo() {
         .on("presence", { event: "sync" }, updateCount)
         .on("presence", { event: "join" }, updateCount)
         .on("presence", { event: "leave" }, updateCount)
-        .subscribe((status: string, err: any) => {
-          setDebugStatus(`${status} ${err?.message || ""}`);
+        .subscribe((status: string) => {
           if (status === "SUBSCRIBED") {
             channel.track({ is_admin: true });
           }
@@ -79,21 +75,13 @@ export default function VisitantesEnVivo() {
   }, []);
 
   return (
-    <div className="flex flex-col items-end">
-      <div className="flex items-center gap-3 bg-card px-4 py-2 rounded-full border border-border shadow-sm">
-        <span className="relative flex h-3 w-3">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-3 w-3 bg-success"></span>
-        </span>
-        <div className="text-right">
-          <p className="text-sm font-medium text-foreground leading-none">
-            {cantidad} <span className="font-normal text-muted-foreground">En línea ahora</span>
-          </p>
-        </div>
+    <div className="flex items-center gap-4 p-5 bg-card rounded-xl border border-border">
+      <div className="flex items-center justify-center w-11 h-11 rounded-lg bg-success/10 shrink-0">
+        <Circle className="h-3 w-3 fill-success text-success animate-pulse" />
       </div>
-      <div className="text-[10px] text-muted-foreground mt-1 max-w-[200px] break-all text-right">
-        Status: {debugStatus} <br/>
-        State: {debugState}
+      <div>
+        <p className="text-2xl font-bold text-foreground leading-none">{cantidad}</p>
+        <p className="text-sm text-muted-foreground mt-1">En línea ahora</p>
       </div>
     </div>
   );
