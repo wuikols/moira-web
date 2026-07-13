@@ -93,7 +93,7 @@ export default function AdminShell({ permisos, badges, notificacionesIniciales, 
           onToggleCollapse={toggleCollapse}
         />
         <div className="overflow-y-auto">
-          <AdminSidebar permisos={permisos} badges={badges} collapsed={collapsed} ocultarLogo />
+          <AdminSidebar permisos={permisos} badges={badges} collapsed={collapsed} ocultarLogo esAdmin={esAdmin} />
         </div>
         <main className="overflow-auto p-6 md:p-8">{children}</main>
       </div>
@@ -106,6 +106,7 @@ export default function AdminShell({ permisos, badges, notificacionesIniciales, 
             <AdminSidebar
               permisos={permisos}
               badges={badges}
+              esAdmin={esAdmin}
               onNavigate={() => setMobileOpen(false)}
             />
           </SheetContent>

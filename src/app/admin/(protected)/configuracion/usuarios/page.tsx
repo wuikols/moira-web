@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import UsuariosManager from "@/components/admin/UsuariosManager";
-import ConfiguracionTabs from "@/components/admin/ConfiguracionTabs";
+import ConfiguracionLayout from "@/components/admin/ConfiguracionLayout";
 import { esUsuarioAdmin } from "@/lib/crm/auth";
 import type { Rol, UsuarioCrmConRol } from "@/types";
 
@@ -34,12 +34,13 @@ export default async function UsuariosPage() {
   ]);
 
   return (
-    <div>
-      <ConfiguracionTabs activa="usuarios" esAdmin={esAdmin} />
-      <UsuariosManager
-        usuariosIniciales={(usuarios ?? []) as unknown as UsuarioCrmConRol[]}
-        roles={(roles ?? []) as Rol[]}
-      />
-    </div>
+    <ConfiguracionLayout activa="usuarios" esAdmin={esAdmin}>
+      <div className="w-full">
+        <UsuariosManager
+          usuariosIniciales={(usuarios ?? []) as unknown as UsuarioCrmConRol[]}
+          roles={(roles ?? []) as Rol[]}
+        />
+      </div>
+    </ConfiguracionLayout>
   );
 }

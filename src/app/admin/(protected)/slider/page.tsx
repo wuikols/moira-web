@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import SliderManager from "@/components/admin/SliderManager";
-import ConfiguracionTabs from "@/components/admin/ConfiguracionTabs";
+import ConfiguracionLayout from "@/components/admin/ConfiguracionLayout";
 import { esUsuarioAdmin } from "@/lib/crm/auth";
 import type { HeroSlide } from "@/types";
 
@@ -35,20 +35,21 @@ export default async function AdminSliderPage() {
   const slides: HeroSlide[] = (data ?? []) as HeroSlide[];
 
   return (
-    <div>
-      <ConfiguracionTabs activa="slider" esAdmin={esAdmin} />
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Slider de inicio</h1>
-          <p className="text-sm text-muted-foreground">
-            Las diapositivas grandes que rotan en la portada del sitio (www.moirasproducciones.cl).
-            Si no hay ninguna activa, se muestran las de respaldo por defecto.
-          </p>
+    <ConfiguracionLayout activa="slider" esAdmin={esAdmin}>
+      <div className="w-full">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">Slider de inicio</h1>
+            <p className="text-sm text-muted-foreground">
+              Las diapositivas grandes que rotan en la portada del sitio (www.moirasproducciones.cl).
+              Si no hay ninguna activa, se muestran las de respaldo por defecto.
+            </p>
+          </div>
+          <span className="text-sm text-muted-foreground">{slides.length} slides</span>
         </div>
-        <span className="text-sm text-muted-foreground">{slides.length} slides</span>
-      </div>
 
-      <SliderManager slides={slides} />
-    </div>
+        <SliderManager slides={slides} />
+      </div>
+    </ConfiguracionLayout>
   );
 }

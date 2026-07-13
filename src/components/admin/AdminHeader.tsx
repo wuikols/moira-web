@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { LogOut, ChevronDown, Menu, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { LogOut, ChevronDown, Menu, ChevronsLeft, ChevronsRight, User } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
   DropdownMenu,
@@ -18,6 +18,8 @@ import BusquedaGlobal from "./BusquedaGlobal";
 import NotificacionesCampana from "./NotificacionesCampana";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import type { ActividadConHref } from "@/lib/crm/notificaciones";
+import PerfilModal from "./PerfilModal";
+import { useState } from "react";
 
 interface Props {
   nombre: string;
@@ -54,6 +56,7 @@ export default function AdminHeader({
   onToggleCollapse,
 }: Props) {
   const router = useRouter();
+  const [modalPerfilAbierto, setModalPerfilAbierto] = useState(false);
 
   async function handleSignOut() {
     const supabase = createClient();
@@ -123,12 +126,21 @@ export default function AdminHeader({
             </DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={(e) => {
+            e.preventDefault();
+            setModalPerfilAbierto(true);
+          }}>
+            <User className="h-4 w-4 mr-2" />
+            Mi Perfil
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={handleSignOut} variant="destructive">
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-4 w-4 mr-2" />
             Cerrar sesión
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <PerfilModal open={modalPerfilAbierto} onOpenChange={setModalPerfilAbierto} />
     </header>
   );
 }

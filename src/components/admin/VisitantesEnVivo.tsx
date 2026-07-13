@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/client";
  * solo en el estado de presencia de Supabase Realtime.
  */
 export default function VisitantesEnVivo() {
-  const [cantidad, setCantidad] = useState<number | null>(null);
+  const [cantidad, setCantidad] = useState<number>(0);
 
   useEffect(() => {
     const supabase = createClient();
@@ -23,13 +23,22 @@ export default function VisitantesEnVivo() {
     const existente = supabase.getChannels().find((ch) => ch.topic === "realtime:visitantes-en-vivo");
     if (existente) supabase.removeChannel(existente);
 
-    const channel = supabase.channel("visitantes-en-vivo");
+    const channel = supabase.channel("visitantes-en-vivo", {
+      config: { presence: { key: "admin_dashboard" } },
+    });
 
     channel
       .on("presence", { event: "sync" }, () => {
-        setCantidad(Object.keys(channel.presenceState()).length);
+        const keys = Object.keys(channel.presenceState()).filter((k) => k !== "admin_dashboard");
+        setCantidad(keys.length);
       })
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          channel.track({ is_admin: true });
+          const keys = Object.keys(channel.presenceState()).filter((k) => k !== "admin_dashboard");
+          setCantidad(keys.length);
+        }
+      });
 
     return () => {
       supabase.removeChannel(channel);
@@ -42,7 +51,7 @@ export default function VisitantesEnVivo() {
         <Circle className="h-3 w-3 fill-success text-success animate-pulse" />
       </div>
       <div>
-        <p className="text-2xl font-bold text-foreground leading-none">{cantidad ?? "…"}</p>
+        <p className="text-2xl font-bold text-foreground leading-none">{cantidad}</p>
         <p className="text-sm text-muted-foreground mt-1">En línea ahora</p>
       </div>
     </div>

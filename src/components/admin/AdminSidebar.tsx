@@ -62,6 +62,7 @@ interface Props {
     mensajes: number;
     whatsapp: number;
   };
+  esAdmin?: boolean;
   /** Modo solo-iconos (rail angosto). Solo tiene sentido en escritorio. */
   collapsed?: boolean;
   /** El logo vive en AdminLogoCell (grid de escritorio) — en el drawer
@@ -75,6 +76,7 @@ interface Props {
 export default function AdminSidebar({
   permisos,
   badges,
+  esAdmin = false,
   collapsed = false,
   ocultarLogo = false,
   onNavigate,
@@ -186,25 +188,24 @@ export default function AdminSidebar({
           );
         })}
 
-        {/* Configuración — un solo ítem, visible para cualquier usuario
-            (Mi Perfil es de todos); dentro, ConfiguracionTabs filtra las
-            pestañas admin-only. Antes era un submenú desplegable solo para
-            Administrador — ver Etapa D9, decisión #9. */}
-        <Link
-          href="/admin/configuracion/perfil"
-          title={collapsed ? "Configuración" : undefined}
-          onClick={onNavigate}
-          className={cn(
-            "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors mt-2",
-            collapsed && "justify-center px-0",
-            configuracionActiva
-              ? "bg-primary/20 text-primary"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground"
-          )}
-        >
-          <Settings className="h-4 w-4 shrink-0" />
-          {!collapsed && "Configuración"}
-        </Link>
+        {/* Configuración — un solo ítem, visible solo para Administrador */}
+        {esAdmin && (
+          <Link
+            href="/admin/configuracion/sitio"
+            title={collapsed ? "Configuración" : undefined}
+            onClick={onNavigate}
+            className={cn(
+              "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors mt-2",
+              collapsed && "justify-center px-0",
+              configuracionActiva
+                ? "bg-primary/20 text-primary"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            )}
+          >
+            <Settings className="h-4 w-4 shrink-0" />
+            {!collapsed && "Configuración"}
+          </Link>
+        )}
       </nav>
 
       {/* Footer */}

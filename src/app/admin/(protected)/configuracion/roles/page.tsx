@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import RolesManager from "@/components/admin/RolesManager";
-import ConfiguracionTabs from "@/components/admin/ConfiguracionTabs";
+import ConfiguracionLayout from "@/components/admin/ConfiguracionLayout";
 import type { Rol, RolPermiso } from "@/types";
 
 export const metadata: Metadata = { title: "Roles y permisos | Admin" };
@@ -44,17 +44,18 @@ export default async function RolesPage() {
   ]);
 
   return (
-    <div>
-      <ConfiguracionTabs activa="roles" esAdmin={esAdmin} />
-      <RolesManager
-        rolesIniciales={
-          (roles ?? []).map((r) => ({
-            ...r,
-            cantidad_usuarios: (r.usuarios_crm as unknown as { count: number }[])?.[0]?.count ?? 0,
-          })) as unknown as (Rol & { cantidad_usuarios: number })[]
-        }
-        permisosIniciales={(permisos ?? []) as RolPermiso[]}
-      />
-    </div>
+    <ConfiguracionLayout activa="roles" esAdmin={esAdmin}>
+      <div className="w-full">
+        <RolesManager
+          rolesIniciales={
+            (roles ?? []).map((r) => ({
+              ...r,
+              cantidad_usuarios: (r.usuarios_crm as unknown as { count: number }[])?.[0]?.count ?? 0,
+            })) as unknown as (Rol & { cantidad_usuarios: number })[]
+          }
+          permisosIniciales={(permisos ?? []) as RolPermiso[]}
+        />
+      </div>
+    </ConfiguracionLayout>
   );
 }

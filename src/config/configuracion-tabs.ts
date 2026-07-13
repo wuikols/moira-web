@@ -1,5 +1,4 @@
 import {
-  User,
   Palette,
   ImageIcon,
   GalleryHorizontal,
@@ -9,7 +8,7 @@ import {
 } from "lucide-react";
 
 export interface ConfiguracionTab {
-  clave: "perfil" | "sitio" | "portafolio" | "slider" | "usuarios" | "roles";
+  clave: "sitio" | "portafolio" | "slider" | "usuarios" | "roles";
   href: string;
   label: string;
   icon: LucideIcon;
@@ -18,7 +17,6 @@ export interface ConfiguracionTab {
 }
 
 export const CONFIGURACION_TABS: ConfiguracionTab[] = [
-  { clave: "perfil", href: "/admin/configuracion/perfil", label: "Mi Perfil", icon: User },
   { clave: "sitio", href: "/admin/configuracion/sitio", label: "Empresa y sitio", icon: Palette, soloAdmin: true },
   { clave: "portafolio", href: "/admin/portafolio", label: "Portafolio", icon: ImageIcon, soloAdmin: true },
   { clave: "slider", href: "/admin/slider", label: "Slider de inicio", icon: GalleryHorizontal, soloAdmin: true },

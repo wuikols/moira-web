@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import PortafolioManager from "@/components/admin/PortafolioManager";
-import ConfiguracionTabs from "@/components/admin/ConfiguracionTabs";
+import ConfiguracionLayout from "@/components/admin/ConfiguracionLayout";
 import { esUsuarioAdmin } from "@/lib/crm/auth";
 import type { PortafolioItem } from "@/types";
 
@@ -35,16 +35,17 @@ export default async function AdminPortafolioPage() {
   const items: PortafolioItem[] = (data ?? []) as PortafolioItem[];
 
   return (
-    <div>
-      <ConfiguracionTabs activa="portafolio" esAdmin={esAdmin} />
-      <div className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-bold text-foreground">Portafolio</h1>
-        <span className="text-sm text-muted-foreground">
-          {items.length} imágenes
-        </span>
-      </div>
+    <ConfiguracionLayout activa="portafolio" esAdmin={esAdmin}>
+      <div className="w-full">
+        <div className="flex items-center justify-between mb-8">
+          <h1 className="text-2xl font-bold text-foreground">Portafolio</h1>
+          <span className="text-sm text-muted-foreground">
+            {items.length} imágenes
+          </span>
+        </div>
 
-      <PortafolioManager items={items} />
-    </div>
+        <PortafolioManager items={items} />
+      </div>
+    </ConfiguracionLayout>
   );
 }

@@ -96,9 +96,11 @@ export default async function RootLayout({
       className={`${urbanist.variable} ${jakarta.variable} ${caveat.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">
-        {paletaCss && <style id="paleta-sitio">{paletaCss}</style>}
+      <head>
+        {paletaCss && <style id="paleta-sitio" dangerouslySetInnerHTML={{ __html: paletaCss }} />}
         <StructuredData />
+      </head>
+      <body className="min-h-full flex flex-col">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           {children}
           <SileoToaster />
