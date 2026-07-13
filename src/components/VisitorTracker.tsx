@@ -6,18 +6,26 @@ import { createClient } from "@/lib/supabase/client";
 
 const SESSION_KEY = "moiras_session_id";
 
+function generarIdSeguro(): string {
+  try {
+    return crypto.randomUUID();
+  } catch {
+    return Math.random().toString(36).substring(2, 15);
+  }
+}
+
 function obtenerSessionId(): string {
   try {
     let id = sessionStorage.getItem(SESSION_KEY);
     if (!id) {
-      id = crypto.randomUUID();
+      id = generarIdSeguro();
       sessionStorage.setItem(SESSION_KEY, id);
     }
     return id;
   } catch {
     // Si sessionStorage está bloqueado (modo incógnito estricto),
     // generamos un ID efímero para la memoria de esta carga.
-    return crypto.randomUUID();
+    return generarIdSeguro();
   }
 }
 
@@ -48,6 +56,11 @@ export default function VisitorTracker() {
     }
 
     const supabase = createClient();
+    
+    // React Strict Mode (dev) / Fast Refresh workaround:
+    const existente = supabase.getChannels().find((ch) => ch.topic === "realtime:visitantes-en-vivo");
+    if (existente) supabase.removeChannel(existente);
+
     const channel = supabase.channel("visitantes-en-vivo", {
       config: { presence: { key: sessionId } },
     });
