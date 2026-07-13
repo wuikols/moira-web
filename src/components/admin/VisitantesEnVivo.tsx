@@ -16,13 +16,27 @@ export default function VisitantesEnVivo() {
   useEffect(() => {
     const supabase = createClient();
 
-    const adminKey = `admin_${crypto.randomUUID()}`;
+    // React Strict Mode (dev) / Fast Refresh:
+    const existente = supabase.getChannels().find((ch) => ch.topic === "realtime:visitantes-en-vivo");
+    if (existente) supabase.removeChannel(existente);
+
+    // Fallback seguro por si crypto.randomUUID no está disponible en HTTP
+    const generarId = () => {
+      try {
+        return crypto.randomUUID();
+      } catch {
+        return Math.random().toString(36).substring(2, 15);
+      }
+    };
+
+    const adminKey = `admin_${generarId()}`;
     const channel = supabase.channel("visitantes-en-vivo", {
       config: { presence: { key: adminKey } },
     });
 
     const updateCount = () => {
       const state = channel.presenceState();
+      console.log("[VisitantesEnVivo] Estado de presencia recibido:", state);
       const keys = Object.keys(state).filter((k) => !k.startsWith("admin_"));
       setCantidad(keys.length);
     };
