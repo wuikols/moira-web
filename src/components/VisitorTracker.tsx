@@ -57,10 +57,6 @@ export default function VisitorTracker() {
 
     const supabase = createClient();
     
-    // React Strict Mode (dev) / Fast Refresh workaround:
-    const existente = supabase.getChannels().find((ch) => ch.topic === "realtime:visitantes-en-vivo");
-    if (existente) supabase.removeChannel(existente);
-
     const channel = supabase.channel("visitantes-en-vivo", {
       config: { presence: { key: sessionId } },
     });

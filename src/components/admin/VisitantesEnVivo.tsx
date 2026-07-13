@@ -16,10 +16,6 @@ export default function VisitantesEnVivo() {
   useEffect(() => {
     const supabase = createClient();
 
-    // React Strict Mode (dev) / Fast Refresh:
-    const existente = supabase.getChannels().find((ch) => ch.topic === "realtime:visitantes-en-vivo");
-    if (existente) supabase.removeChannel(existente);
-
     // Fallback seguro por si crypto.randomUUID no está disponible en HTTP
     const generarId = () => {
       try {
