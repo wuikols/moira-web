@@ -126,10 +126,7 @@ export default function AdminHeader({
             </DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={(e) => {
-            e.preventDefault();
-            setModalPerfilAbierto(true);
-          }}>
+          <DropdownMenuItem onSelect={() => setModalPerfilAbierto(true)}>
             <User className="h-4 w-4 mr-2" />
             Mi Perfil
           </DropdownMenuItem>
