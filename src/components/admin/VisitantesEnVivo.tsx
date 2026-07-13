@@ -27,38 +27,54 @@ export default function VisitantesEnVivo() {
       }
     };
 
-    // EVITAR CONFLICTOS DE REACT 18
+    const adminKey = `admin_${generarId()}`;
+    let channel: any = null;
+    let isMounted = true;
+
+    // Removemos cualquier canal previo para forzar una nueva conexión (por si acaso).
+    // NOTA: No hacemos esto inmediatamente para evitar el bug de leave/join en Supabase.
+    // Lo manejaremos limpiamente retrasando el join.
     const existingChannel = supabase.getChannels().find(ch => ch.topic === "realtime:visitantes-en-vivo");
     if (existingChannel) {
       supabase.removeChannel(existingChannel);
     }
 
-    const adminKey = `admin_${generarId()}`;
-    const channel = supabase.channel("visitantes-en-vivo", {
-      config: { presence: { key: adminKey } },
-    });
+    // Retrasamos la creación 200ms para asegurar que si React Strict Mode montó/desmontó rápido,
+    // el unsubscribe() del canal anterior llegue al servidor ANTES que nuestro nuevo subscribe().
+    // Esto evita que Supabase cierre silenciosamente el socket por el race condition de Phoenix.
+    const timer = setTimeout(() => {
+      if (!isMounted) return;
 
-    const updateCount = () => {
-      const state = channel.presenceState();
-      setDebugState(JSON.stringify(state));
-      const keys = Object.keys(state).filter((k) => !k.startsWith("admin_"));
-      setCantidad(keys.length);
-    };
-
-    channel
-      .on("presence", { event: "sync" }, updateCount)
-      .on("presence", { event: "join" }, updateCount)
-      .on("presence", { event: "leave" }, updateCount)
-      .subscribe((status, err) => {
-        setDebugStatus(`${status} ${err?.message || ""}`);
-        if (status === "SUBSCRIBED") {
-          channel.track({ is_admin: true });
-        }
+      channel = supabase.channel("visitantes-en-vivo", {
+        config: { presence: { key: adminKey } },
       });
 
+      const updateCount = () => {
+        const state = channel.presenceState();
+        setDebugState(JSON.stringify(state));
+        const keys = Object.keys(state).filter((k) => !k.startsWith("admin_"));
+        setCantidad(keys.length);
+      };
+
+      channel
+        .on("presence", { event: "sync" }, updateCount)
+        .on("presence", { event: "join" }, updateCount)
+        .on("presence", { event: "leave" }, updateCount)
+        .subscribe((status: string, err: any) => {
+          setDebugStatus(`${status} ${err?.message || ""}`);
+          if (status === "SUBSCRIBED") {
+            channel.track({ is_admin: true });
+          }
+        });
+    }, 200);
+
     return () => {
-      channel.unsubscribe();
-      supabase.removeChannel(channel);
+      isMounted = false;
+      clearTimeout(timer);
+      if (channel) {
+        channel.unsubscribe();
+        supabase.removeChannel(channel);
+      }
     };
   }, []);
 
