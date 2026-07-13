@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/client";
  */
 export default function VisitantesEnVivo() {
   const [cantidad, setCantidad] = useState<number>(0);
+  const [isConnecting, setIsConnecting] = useState<boolean>(true);
 
   useEffect(() => {
     const supabase = createClient();
@@ -51,6 +52,7 @@ export default function VisitantesEnVivo() {
         const state = channel.presenceState();
         const keys = Object.keys(state).filter((k) => !k.startsWith("admin_"));
         setCantidad(keys.length);
+        setIsConnecting(false);
       };
 
       channel
@@ -59,6 +61,7 @@ export default function VisitantesEnVivo() {
         .on("presence", { event: "leave" }, updateCount)
         .subscribe((status: string) => {
           if (status === "SUBSCRIBED") {
+            setIsConnecting(false);
             channel.track({ is_admin: true });
           }
         });
@@ -77,10 +80,16 @@ export default function VisitantesEnVivo() {
   return (
     <div className="flex items-center gap-4 p-5 bg-card rounded-xl border border-border">
       <div className="flex items-center justify-center w-11 h-11 rounded-lg bg-success/10 shrink-0">
-        <Circle className="h-3 w-3 fill-success text-success animate-pulse" />
+        {isConnecting ? (
+          <div className="w-3 h-3 rounded-full border-2 border-success border-t-transparent animate-spin" />
+        ) : (
+          <Circle className="h-3 w-3 fill-success text-success animate-pulse" />
+        )}
       </div>
       <div>
-        <p className="text-2xl font-bold text-foreground leading-none">{cantidad}</p>
+        <p className="text-2xl font-bold text-foreground leading-none">
+          {isConnecting ? "..." : cantidad}
+        </p>
         <p className="text-sm text-muted-foreground mt-1">En línea ahora</p>
       </div>
     </div>
