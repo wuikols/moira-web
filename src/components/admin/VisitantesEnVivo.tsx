@@ -16,31 +16,29 @@ export default function VisitantesEnVivo() {
   useEffect(() => {
     const supabase = createClient();
 
-    // React Strict Mode (dev) / Fast Refresh puede volver a montar este
-    // componente antes de que el cleanup del canal anterior termine de
-    // desuscribirlo — sin esto, el segundo .subscribe() sobre el mismo
-    // topic revienta con "cannot add presence callbacks after subscribe()".
-    const existente = supabase.getChannels().find((ch) => ch.topic === "realtime:visitantes-en-vivo");
-    if (existente) supabase.removeChannel(existente);
-
+    const adminKey = `admin_${crypto.randomUUID()}`;
     const channel = supabase.channel("visitantes-en-vivo", {
-      config: { presence: { key: "admin_dashboard" } },
+      config: { presence: { key: adminKey } },
     });
 
+    const updateCount = () => {
+      const state = channel.presenceState();
+      const keys = Object.keys(state).filter((k) => !k.startsWith("admin_"));
+      setCantidad(keys.length);
+    };
+
     channel
-      .on("presence", { event: "sync" }, () => {
-        const keys = Object.keys(channel.presenceState()).filter((k) => k !== "admin_dashboard");
-        setCantidad(keys.length);
-      })
+      .on("presence", { event: "sync" }, updateCount)
+      .on("presence", { event: "join" }, updateCount)
+      .on("presence", { event: "leave" }, updateCount)
       .subscribe((status) => {
         if (status === "SUBSCRIBED") {
           channel.track({ is_admin: true });
-          const keys = Object.keys(channel.presenceState()).filter((k) => k !== "admin_dashboard");
-          setCantidad(keys.length);
         }
       });
 
     return () => {
+      channel.unsubscribe();
       supabase.removeChannel(channel);
     };
   }, []);

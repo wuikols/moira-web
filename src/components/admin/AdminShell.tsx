@@ -41,7 +41,7 @@ interface Props {
   children: React.ReactNode;
 }
 
-export default function AdminShell({ permisos, badges, notificacionesIniciales, usuario, children }: Props) {
+export default function AdminShell({ permisos, badges, esAdmin, notificacionesIniciales, usuario, children }: Props) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 

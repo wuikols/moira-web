@@ -7,12 +7,18 @@ import { createClient } from "@/lib/supabase/client";
 const SESSION_KEY = "moiras_session_id";
 
 function obtenerSessionId(): string {
-  let id = sessionStorage.getItem(SESSION_KEY);
-  if (!id) {
-    id = crypto.randomUUID();
-    sessionStorage.setItem(SESSION_KEY, id);
+  try {
+    let id = sessionStorage.getItem(SESSION_KEY);
+    if (!id) {
+      id = crypto.randomUUID();
+      sessionStorage.setItem(SESSION_KEY, id);
+    }
+    return id;
+  } catch {
+    // Si sessionStorage está bloqueado (modo incógnito estricto),
+    // generamos un ID efímero para la memoria de esta carga.
+    return crypto.randomUUID();
   }
-  return id;
 }
 
 /**
@@ -26,15 +32,19 @@ export default function VisitorTracker() {
 
   useEffect(() => {
     const sessionId = obtenerSessionId();
-    const yaRegistrada = sessionStorage.getItem("moiras_visita_registrada");
+    try {
+      const yaRegistrada = sessionStorage.getItem("moiras_visita_registrada");
 
-    if (!yaRegistrada) {
-      sessionStorage.setItem("moiras_visita_registrada", "1");
-      fetch("/api/visitas", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ session_id: sessionId, ruta: pathname }),
-      }).catch(() => {});
+      if (!yaRegistrada) {
+        sessionStorage.setItem("moiras_visita_registrada", "1");
+        fetch("/api/visitas", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId, ruta: pathname }),
+        }).catch(() => {});
+      }
+    } catch {
+      // Ignorar si sessionStorage está bloqueado
     }
 
     const supabase = createClient();
