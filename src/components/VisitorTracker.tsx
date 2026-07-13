@@ -57,18 +57,37 @@ export default function VisitorTracker() {
 
     const supabase = createClient();
     
-    const channel = supabase.channel("visitantes-en-vivo", {
-      config: { presence: { key: sessionId } },
-    });
+    let channel: any = null;
+    let isMounted = true;
 
-    channel.subscribe((status) => {
-      if (status === "SUBSCRIBED") {
-        channel.track({ online_at: new Date().toISOString() });
-      }
-    });
+    const timer = setTimeout(() => {
+      if (!isMounted) return;
+
+      channel = supabase.channel("visitantes-en-vivo", {
+        config: {
+          presence: {
+            key: sessionId,
+          },
+        },
+      });
+
+      channel.subscribe((status: string) => {
+        if (status === "SUBSCRIBED") {
+          // Registramos al usuario en la presencia con un timestamp
+          channel.track({
+            online_at: new Date().toISOString(),
+          });
+        }
+      });
+    }, 200);
 
     return () => {
-      supabase.removeChannel(channel);
+      isMounted = false;
+      clearTimeout(timer);
+      if (channel) {
+        channel.unsubscribe();
+        supabase.removeChannel(channel);
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
