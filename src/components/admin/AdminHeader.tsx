@@ -126,10 +126,8 @@ export default function AdminHeader({
             </DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={(e) => {
+          <DropdownMenuItem onClick={(e) => {
             e.preventDefault();
-            // Retrasar la apertura del modal para permitir que el menú desplegable 
-            // inicie su cierre sin generar conflictos de 'pointer-events'
             setTimeout(() => setModalPerfilAbierto(true), 100);
           }}>
             <User className="h-4 w-4 mr-2" />
