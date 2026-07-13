@@ -1,6 +1,6 @@
 import { getConfiguracionSitio } from "@/lib/config-sitio";
 import { telefonoWhatsappCL } from "@/lib/utils";
-import Script from "next/script";
+
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.moirasproducciones.cl";
 
@@ -41,8 +41,7 @@ export default async function StructuredData() {
   };
 
   return (
-    <Script
-      id="structured-data"
+    <script
       type="application/ld+json"
       dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
     />
