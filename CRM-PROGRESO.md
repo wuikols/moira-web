@@ -86,7 +86,7 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 
 **Pendiente de tu parte:** probar el flujo con un proveedor real (o pedirme que lo pruebe de nuevo) antes de usarlo en operación real, y mandar la cláusula de penalización (`legal-drafts/clausula-penalizacion-oc.md`) a revisión de un abogado junto con los demás textos legales.
 
-## Fase 5a — WhatsApp: inbox en el CRM — ✅ CÓDIGO Y META LISTOS (2026-07-19)
+## Fase 5a — WhatsApp: inbox en el CRM — ✅ FUNCIONANDO EN PRODUCCIÓN, PROBADO DE PUNTA A PUNTA (2026-07-19)
 
 | # | Tarea | Estado |
 |---|-------|--------|
@@ -112,6 +112,13 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 5. (Opcional, más adelante) Aprobar plantillas adicionales para el inbox conversacional — necesarias para responder a un cliente fuera de la ventana de 24h.
 
 **Explícitamente fuera de esta fase:** el agente de IA (Fase 5b) y la recuperación de contraseña por WhatsApp — ambas dependen de que este inbox ya esté funcionando de verdad con tráfico real, así que no tenía sentido construirlas a ciegas todavía.
+
+**Bitácora 2026-07-19 (más tarde) — Primer mensaje de prueba real, 3 bloqueos encontrados y corregidos:** al mandar un WhatsApp de prueba al número, no llegó nada al panel. Se encontraron y corrigieron 3 causas reales, una detrás de otra:
+1. **La app seguía "Sin publicar"** — mientras no esté publicada, Meta no entrega ningún webhook de producción, ni a administradores. Se completaron los requisitos faltantes (URL de política de privacidad corregida a `/legal/privacidad` — la primera que se puso apuntaba a una ruta que no existía, dominio de la app y categoría) y se publicó la app.
+2. **El toggle "Suscribirse a webhooks" de la cuenta de WhatsApp estaba apagado** en el panel de configuración de producción — sin esto, aunque el webhook esté verificado y la app publicada, la cuenta de WhatsApp nunca queda conectada a la app para recibir eventos. Activado.
+3. **Bug real de código:** el webhook (`/api/webhooks/whatsapp`) guardaba el campo `tipo` del mensaje tal cual lo manda Meta (`"text"`, `"image"`, `"document"`, en inglés), pero la restricción de la base de datos solo acepta valores en español (`texto`, `imagen`, `documento`...). El insert violaba la restricción y fallaba — y como el código nunca revisaba el error que devuelve Supabase, fallaba en silencio: la conversación se creaba bien (mostraba el nombre de contacto), pero el mensaje nunca quedaba guardado ni visible. Corregido el mapeo de tipos y agregado registro de cualquier error real de guardado que no sea un duplicado esperado.
+
+Después de las 3 correcciones, un mensaje de prueba ("Hola") quedó guardado y visible en `/admin/whatsapp` — confirmado directamente en la base de datos.
 
 **Bitácora 2026-07-18 — Bloqueo de Meta al crear la app (resuelto sin esperar revisión):** Al intentar crear la app "Moiras Producciones CRM" en developers.facebook.com, Meta rechazó la creación automatizada: *"Business is not allowed to claim App — Your business is prohibited from advertising, including claiming apps."* El negocio "Moiras Producciones" seguía restringido por sospecha de automatización. El cliente decidió esperar la revisión de Meta (179 días de plazo) en vez de usar el porfolio alternativo "Vantus".
 
