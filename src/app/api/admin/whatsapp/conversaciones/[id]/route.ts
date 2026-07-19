@@ -4,7 +4,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/crm/auth";
 
 const patchSchema = z.object({
-  asignado_a: z.string().uuid().nullable(),
+  asignado_a: z.string().uuid().nullable().optional(),
+  modo: z.enum(["humano", "agente_ia"]).optional(),
 });
 
 type Params = { params: Promise<{ id: string }> };
@@ -35,7 +36,7 @@ export async function PATCH(request: Request, { params }: Params) {
   const admin = createAdminClient();
   const { error } = await admin
     .from("whatsapp_conversaciones")
-    .update({ asignado_a: parsed.data.asignado_a })
+    .update(parsed.data)
     .eq("id", id);
 
   if (error) {

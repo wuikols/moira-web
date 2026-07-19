@@ -35,6 +35,9 @@ export default function WhatsappHilo({
   const [plantillaId, setPlantillaId] = useState("");
   const [asignadoA, setAsignadoA] = useState(conversacion.asignado_a ?? SIN_ASIGNAR);
   const [enviando, setEnviando] = useState(false);
+  const [modo, setModo] = useState(conversacion.modo);
+  const [editandoId, setEditandoId] = useState<string | null>(null);
+  const [textoEditado, setTextoEditado] = useState("");
 
   useEffect(() => setMensajes(mensajesIniciales), [mensajesIniciales]);
 
@@ -54,6 +57,37 @@ export default function WhatsappHilo({
       router.refresh();
     } catch {
       sileo.error({ title: "No se pudo asignar la conversación" });
+    }
+  }
+
+  async function handleToggleModo() {
+    const nuevoModo = modo === "agente_ia" ? "humano" : "agente_ia";
+    setModo(nuevoModo);
+    try {
+      await fetch(`/api/admin/whatsapp/conversaciones/${conversacion.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ modo: nuevoModo }),
+      });
+      router.refresh();
+    } catch {
+      sileo.error({ title: "No se pudo cambiar el modo" });
+    }
+  }
+
+  async function handleGuardarEdicion(mensajeId: string) {
+    try {
+      const res = await fetch(`/api/admin/whatsapp/mensajes/${mensajeId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contenido: textoEditado }),
+      });
+      if (!res.ok) throw new Error();
+      setEditandoId(null);
+      sileo.success({ title: "Mensaje corregido" });
+      router.refresh();
+    } catch {
+      sileo.error({ title: "No se pudo guardar la corrección" });
     }
   }
 
@@ -92,7 +126,7 @@ export default function WhatsappHilo({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="bg-card rounded-xl border border-border p-4 flex items-center gap-3">
+      <div className="bg-card rounded-xl border border-border p-4 flex items-center gap-3 flex-wrap">
         <span className="text-sm text-muted-foreground shrink-0">Asignado a</span>
         <Select value={asignadoA} onValueChange={(v) => v && handleAsignar(v)}>
           <SelectTrigger size="sm" className="w-56">
@@ -113,6 +147,15 @@ export default function WhatsappHilo({
             ))}
           </SelectContent>
         </Select>
+
+        <Button
+          type="button"
+          size="sm"
+          variant={modo === "agente_ia" ? "default" : "outline"}
+          onClick={handleToggleModo}
+        >
+          {modo === "agente_ia" ? "🤖 Bot activo" : "🙋 Tomaste el control"}
+        </Button>
       </div>
 
       <div className="bg-card rounded-xl border border-border p-4 flex flex-col gap-3 max-h-[28rem] overflow-y-auto">
@@ -124,16 +167,42 @@ export default function WhatsappHilo({
               key={m.id}
               className={cn("flex flex-col max-w-[75%]", m.direccion === "saliente" ? "self-end items-end" : "self-start items-start")}
             >
-              <div
-                className={cn(
-                  "rounded-2xl px-4 py-2 text-sm",
-                  m.direccion === "saliente"
-                    ? "bg-primary text-primary-foreground rounded-br-sm"
-                    : "bg-muted text-foreground rounded-bl-sm"
-                )}
-              >
-                {m.contenido ?? `[${m.tipo}]`}
-              </div>
+              {editandoId === m.id ? (
+                <div className="flex flex-col gap-1.5 w-full">
+                  <Textarea
+                    rows={2}
+                    value={textoEditado}
+                    onChange={(e) => setTextoEditado(e.target.value)}
+                  />
+                  <div className="flex gap-2">
+                    <Button size="sm" onClick={() => handleGuardarEdicion(m.id)}>Guardar</Button>
+                    <Button size="sm" variant="outline" onClick={() => setEditandoId(null)}>Cancelar</Button>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className={cn(
+                    "rounded-2xl px-4 py-2 text-sm group relative",
+                    m.direccion === "saliente"
+                      ? "bg-primary text-primary-foreground rounded-br-sm"
+                      : "bg-muted text-foreground rounded-bl-sm"
+                  )}
+                >
+                  {m.contenido ?? `[${m.tipo}]`}
+                  {m.direccion === "saliente" && (
+                    <button
+                      type="button"
+                      className="text-[10px] underline opacity-60 hover:opacity-100 block mt-1"
+                      onClick={() => {
+                        setEditandoId(m.id);
+                        setTextoEditado(m.contenido ?? "");
+                      }}
+                    >
+                      Editar
+                    </button>
+                  )}
+                </div>
+              )}
               <span className="text-[10px] text-muted-foreground mt-0.5 px-1">
                 {formatDate(m.created_at)}
                 {m.direccion === "saliente" && m.estado_entrega && ` · ${m.estado_entrega}`}
