@@ -89,7 +89,7 @@ export async function llamarModeloConHerramientas(
     return { ok: false };
   }
 
-  const cliente = new OpenAI({ apiKey, baseURL: "https://openrouter.ai/api/v1" });
+  const cliente = new OpenAI({ apiKey, baseURL: "https://openrouter.ai/api/v1", timeout: 15_000 });
 
   try {
     const respuesta = await cliente.chat.completions.create({
@@ -139,7 +139,7 @@ export async function llamarModeloRespuestaFinal(
     return { ok: false };
   }
 
-  const cliente = new OpenAI({ apiKey, baseURL: "https://openrouter.ai/api/v1" });
+  const cliente = new OpenAI({ apiKey, baseURL: "https://openrouter.ai/api/v1", timeout: 15_000 });
 
   try {
     const respuesta = await cliente.chat.completions.create({

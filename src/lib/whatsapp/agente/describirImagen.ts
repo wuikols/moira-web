@@ -20,7 +20,7 @@ export async function describirImagen(
   }
 
   try {
-    const cliente = new OpenAI({ apiKey, baseURL: "https://openrouter.ai/api/v1" });
+    const cliente = new OpenAI({ apiKey, baseURL: "https://openrouter.ai/api/v1", timeout: 15_000 });
     const base64 = imagenBuffer.toString("base64");
 
     const respuesta = await cliente.chat.completions.create({
