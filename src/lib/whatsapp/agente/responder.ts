@@ -154,6 +154,10 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
   const textoRespuesta = respuestaModelo.contenido?.trim();
   if (textoRespuesta) {
     await enviarYGuardarMensajeBot(admin, conversacionId, conversacion.telefono_cliente, textoRespuesta);
+  } else if (!huboFallo) {
+    // El modelo a veces llama una herramienta sin generar texto — nunca dejar al cliente sin
+    // respuesta, aunque el dato ya haya quedado guardado.
+    await enviarYGuardarMensajeBot(admin, conversacionId, conversacion.telefono_cliente, "Perfecto, ¿seguimos?");
   }
 }
 

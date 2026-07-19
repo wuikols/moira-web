@@ -115,8 +115,5 @@ export async function POST(request: Request, { params }: Params) {
     console.error("Error guardando mensaje saliente de WhatsApp:", insertError);
   }
 
-  // Auto-pausa de seguridad: si el bot seguía activo, un mensaje manual lo apaga.
-  await admin.from("whatsapp_conversaciones").update({ modo: "humano" }).eq("id", id);
-
   return NextResponse.json({ success: true });
 }

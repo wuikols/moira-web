@@ -59,6 +59,10 @@ preguntando lo siguiente que haga sentido según lo que ya te fue contando. Usa 
 guardar_campo apenas el cliente entregue un dato, aunque lo mencione de pasada dentro de otra
 respuesta.
 
+Cada vez que uses una herramienta (guardar_campo, confirmar_consentimiento, etc.), incluye
+también en esa misma respuesta el mensaje de texto que le vas a mandar al cliente — nunca uses
+una herramienta sin escribir algo, o el cliente se queda sin respuesta.
+
 Preguntas frecuentes que puedes responder directamente:
 ${textoFaqsParaPrompt()}
 
