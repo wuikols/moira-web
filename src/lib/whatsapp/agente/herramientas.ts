@@ -1,0 +1,172 @@
+import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { CAMPOS_EVENTO, camposEventoSchema, coercionarCampo, type CampoEvento } from "./camposEvento";
+import { resolverOCrearCliente } from "@/lib/clientes/resolverOCrear";
+
+const CONSENTIMIENTO_TIPO = "whatsapp_bot_consentimiento";
+const CONSENTIMIENTO_TEXTO_VERSION = "agente-whatsapp-v1";
+
+export const guardarCampoSchema = z.object({
+  nombre: z.enum(CAMPOS_EVENTO),
+  valor: z.string().min(1),
+});
+
+export const escalarSchema = z.object({
+  motivo: z.string().min(1),
+});
+
+export const confirmarConsentimientoSchema = z.object({
+  acepta: z.boolean(),
+});
+
+export const crearSolicitudSchema = z.object({});
+
+/**
+ * Guarda un campo del evento en bot_datos_recopilados. Valida el campo
+ * individual antes de guardar — si no pasa, no se guarda nada y se le avisa
+ * al llamador que falló (cuenta como 1 fallo en el orquestador).
+ */
+export async function ejecutarGuardarCampo(
+  admin: SupabaseClient,
+  conversacionId: string,
+  datosActuales: Record<string, unknown>,
+  args: z.infer<typeof guardarCampoSchema>
+): Promise<{ ok: boolean; datos?: Record<string, unknown> }> {
+  const nombre = args.nombre as CampoEvento;
+  const valorCoercionado = coercionarCampo(nombre, args.valor);
+
+  const campoSchema = camposEventoSchema.pick({ [nombre]: true } as Record<CampoEvento, true>);
+  const validacion = campoSchema.safeParse({ [nombre]: valorCoercionado });
+  if (!validacion.success) {
+    return { ok: false };
+  }
+
+  const datosActualizados = { ...datosActuales, [nombre]: valorCoercionado };
+  const { error } = await admin
+    .from("whatsapp_conversaciones")
+    .update({ bot_datos_recopilados: datosActualizados })
+    .eq("id", conversacionId);
+
+  if (error) {
+    console.error("Error guardando campo del bot:", error);
+    return { ok: false };
+  }
+  return { ok: true, datos: datosActualizados };
+}
+
+/** Guarda si el cliente aceptó o no el consentimiento (Ley 21.719). */
+export async function ejecutarConfirmarConsentimiento(
+  admin: SupabaseClient,
+  conversacionId: string,
+  datosActuales: Record<string, unknown>,
+  args: z.infer<typeof confirmarConsentimientoSchema>
+): Promise<{ ok: boolean; datos: Record<string, unknown> }> {
+  const datosActualizados = { ...datosActuales, consentimiento_confirmado: args.acepta };
+  const { error } = await admin
+    .from("whatsapp_conversaciones")
+    .update({ bot_datos_recopilados: datosActualizados })
+    .eq("id", conversacionId);
+
+  if (error) {
+    console.error("Error guardando consentimiento del bot:", error);
+    return { ok: false, datos: datosActuales };
+  }
+  return { ok: true, datos: datosActualizados };
+}
+
+/** Pasa la conversación a modo humano y registra el motivo. Siempre "exitoso". */
+export async function ejecutarEscalar(
+  admin: SupabaseClient,
+  conversacionId: string,
+  args: z.infer<typeof escalarSchema>
+): Promise<{ ok: true; mensaje: string }> {
+  await admin
+    .from("whatsapp_conversaciones")
+    .update({ modo: "humano", bot_fallos_consecutivos: 0 })
+    .eq("id", conversacionId);
+
+  await admin.from("actividades").insert({
+    entidad_tipo: "whatsapp_conversacion",
+    entidad_id: conversacionId,
+    tipo: "whatsapp_bot_escalado",
+    actor_tipo: "sistema",
+    datos: { motivo: args.motivo },
+  });
+
+  return {
+    ok: true,
+    mensaje: "En un momento te ayuda alguien de nuestro equipo. ¡Gracias por tu paciencia!",
+  };
+}
+
+/**
+ * Crea la Solicitud si y solo si todos los campos obligatorios están
+ * completos y el cliente ya confirmó el consentimiento. Si no se cumple, se
+ * ignora sin error — el modelo se apuró, la conversación sigue.
+ */
+export async function ejecutarCrearSolicitud(
+  admin: SupabaseClient,
+  conversacionId: string,
+  datosActuales: Record<string, unknown>
+): Promise<{ ok: boolean; mensaje: string }> {
+  if (datosActuales.consentimiento_confirmado !== true) {
+    return { ok: false, mensaje: "" };
+  }
+
+  const validacion = camposEventoSchema.safeParse(datosActuales);
+  if (!validacion.success) {
+    return { ok: false, mensaje: "" };
+  }
+  const data = validacion.data;
+
+  let clienteId: string;
+  try {
+    clienteId = await resolverOCrearCliente(admin, {
+      nombre_cliente: data.nombre_cliente,
+      nombre_pareja: data.nombre_pareja,
+      email: data.email,
+      telefono: data.telefono,
+    });
+  } catch (err) {
+    console.error("Error resolviendo cliente desde el bot:", err);
+    return { ok: false, mensaje: "" };
+  }
+
+  const { data: inserted, error } = await admin
+    .from("cotizaciones")
+    .insert({ ...data, cliente_id: clienteId, origen: "whatsapp", estado: "nueva" })
+    .select("id")
+    .single();
+
+  if (error || !inserted) {
+    console.error("Error creando solicitud desde el bot:", error);
+    return { ok: false, mensaje: "" };
+  }
+
+  const cotizacionId = inserted.id as string;
+
+  await admin.from("consentimientos").insert({
+    lead_id: cotizacionId,
+    cliente_id: clienteId,
+    tipo: CONSENTIMIENTO_TIPO,
+    texto_version: CONSENTIMIENTO_TEXTO_VERSION,
+    ip: null,
+    user_agent: "whatsapp-bot",
+  });
+
+  await admin.from("actividades").insert({
+    entidad_tipo: "lead",
+    entidad_id: cotizacionId,
+    cliente_id: clienteId,
+    tipo: "lead_creado",
+    actor_tipo: "sistema",
+    datos: { origen: "whatsapp", tipo_evento: data.tipo_evento, creado_por: "agente_ia" },
+  });
+
+  return {
+    ok: true,
+    mensaje:
+      "¡Listo! Ya registramos tu solicitud. Un ejecutivo te va a contactar dentro de las " +
+      "próximas 48 horas hábiles con tu cotización. ¡Gracias!",
+  };
+}
