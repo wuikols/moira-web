@@ -478,3 +478,10 @@ CREATE POLICY "ficha_tecnica storage update" ON storage.objects FOR UPDATE
   USING (bucket_id = 'ficha-tecnica' AND has_permission('ficha_tecnica', 'edit'));
 CREATE POLICY "ficha_tecnica storage delete" ON storage.objects FOR DELETE
   USING (bucket_id = 'ficha-tecnica' AND has_permission('ficha_tecnica', 'edit'));
+
+-- Fase 5c: notificación de lead nuevo por WhatsApp (docs/superpowers/plans/2026-07-18-whatsapp-notificacion-lead-nuevo.md)
+-- PENDIENTE DE APLICAR MANUALMENTE — MCP Supabase de esta sesión no tiene acceso
+-- al proyecto moiras-producciones. Correr en Supabase → SQL Editor.
+
+ALTER TABLE configuracion_sitio
+  ADD COLUMN IF NOT EXISTS whatsapp_numeros_notificacion TEXT[] NOT NULL DEFAULT '{}';

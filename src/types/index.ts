@@ -625,6 +625,7 @@ export interface ConfiguracionSitio {
   cuentas_bancarias: CuentaBancaria[];
   max_eventos_por_dia: number;
   horario_atencion: HorarioAtencion;
+  whatsapp_numeros_notificacion: string[];
   updated_at: string;
 }
 
