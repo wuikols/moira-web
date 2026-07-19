@@ -8,6 +8,7 @@ import {
   Mail,
   ShoppingCart,
   MessageCircle,
+  MessageCircleWarning,
   Circle,
   type LucideIcon,
 } from "lucide-react";
@@ -41,6 +42,7 @@ export const TIPOS_ACTIVIDAD: Record<string, ActividadTipoMeta> = {
   rfq_enviada: { label: "Solicitud de cotización enviada a proveedor", icon: Send, color: "text-primary" },
   orden_compra_enviada: { label: "Orden de compra enviada a proveedor", icon: ShoppingCart, color: "text-primary" },
   mensaje_whatsapp: { label: "Mensaje de WhatsApp", icon: MessageCircle, color: "text-success" },
+  whatsapp_bot_escalado: { label: "Bot escaló a humano", icon: MessageCircleWarning, color: "text-secondary" },
 };
 
 export const ACTIVIDAD_TIPO_DEFAULT: ActividadTipoMeta = {
