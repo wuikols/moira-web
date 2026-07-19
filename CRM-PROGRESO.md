@@ -111,7 +111,7 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 4. **Probar de punta a punta**: enviar una Solicitud de prueba desde `/cotizar` y confirmar que llega el WhatsApp al número cargado, sin afectar el email ni la creación del lead.
 5. (Opcional, más adelante) Aprobar plantillas adicionales para el inbox conversacional — necesarias para responder a un cliente fuera de la ventana de 24h.
 
-**Explícitamente fuera de esta fase:** el agente de IA (Fase 5b, en diseño — ver más abajo) y la recuperación de contraseña por WhatsApp — ambas dependen de que este inbox ya esté funcionando de verdad con tráfico real, así que no tenía sentido construirlas a ciegas todavía.
+**Explícitamente fuera de esta fase:** el agente de IA (Fase 5b, ver sección propia más abajo) y la recuperación de contraseña por WhatsApp — ambas dependen de que este inbox ya esté funcionando de verdad con tráfico real, así que no tenía sentido construirlas a ciegas todavía.
 
 ### Pendiente anotado (2026-07-19) — Iniciar conversación nueva desde el panel
 
@@ -153,6 +153,36 @@ Plan diseñado con `/grill-me` (`docs/superpowers/plans/2026-07-18-whatsapp-noti
 **2026-07-18 (más tarde)** — El MCP de Supabase de esta sesión estaba conectado a otra cuenta (no veía `moiras-producciones`); reautenticado (`/mcp` en Claude Code) con la cuenta correcta, y la migración de arriba se aplicó directo en producción (`ALTER TABLE configuracion_sitio ADD COLUMN whatsapp_numeros_notificacion`). Revisión de seguridad (advisors) posterior sin hallazgos nuevos relacionados a este cambio.
 
 **Pendiente de tu parte:** cuando tengas Meta configurado (Fase 5a), aprobar la plantilla `notificacion_lead_nuevo` y cargar al menos un número del equipo en Ajustes → Empresa y sitio.
+
+## Fase 5b — Agente de IA para WhatsApp — ✅ CÓDIGO COMPLETO (2026-07-19), ⚠️ SIN PROBAR (faltan API keys + contenido real de FAQs)
+
+Diseñado con `/brainstorming` y planificado con `writing-plans` (spec: `docs/superpowers/specs/2026-07-19-agente-ia-whatsapp-design.md`, plan: `docs/superpowers/plans/2026-07-19-agente-ia-whatsapp.md`), construido completo el mismo día vía ejecución inline (14 commits, uno por tarea). Cuando llega un WhatsApp de un cliente y la conversación está en `modo='agente_ia'`, el bot responde solo: hace triaje, contesta FAQs, entiende audio/foto/video, recopila los datos del evento (mismos campos del cotizador web) y crea la Solicitud tras consentimiento explícito — escalando a un humano si el cliente lo pide, se frustra, o el bot falla 2 veces seguidas.
+
+| # | Tarea | Estado |
+|---|-------|--------|
+| 1 | Columnas `bot_datos_recopilados` (JSONB) y `bot_fallos_consecutivos` en `whatsapp_conversaciones` | ✅ Hecho — aplicada en producción |
+| 2 | Detector de escalamiento por palabra clave (sin IA), corre siempre antes del modelo | ✅ Hecho |
+| 3 | Contenido de FAQs (`src/config/agente-faqs.ts`) | ⚠️ Hecho con contenido genérico de ejemplo — **falta que revises y reemplaces con el contenido real de la empresa antes de activar el bot** |
+| 4 | Schemas Zod de los 4 datos/herramientas del bot + ejecutores (guardar campo, confirmar consentimiento, escalar, crear Solicitud) — replican exactamente el flujo de `POST /api/cotizaciones` | ✅ Hecho |
+| 5 | Cliente de NVIDIA NIM (texto + tool calling), modelo `nvidia/llama-3.1-nemotron-ultra-253b-v1` | ✅ Hecho — **falta `NVIDIA_NIM_API_KEY`** |
+| 6 | Prompt del sistema (arma qué campos faltan en cada turno) | ✅ Hecho |
+| 7 | Transcripción de audio con Groq Whisper (`whisper-large-v3-turbo`) | ✅ Hecho — **falta `GROQ_API_KEY`** |
+| 8 | Descripción de imagen y primer fotograma de video con Groq Vision (`llama-3.2-90b-vision-preview`) + `fluent-ffmpeg` para extraer el fotograma | ✅ Hecho |
+| 9 | Orquestador del turno (`procesarTurnoBot`): arma contexto, llama al modelo, ejecuta herramientas válidas con Zod, cuenta fallos y escala a las 2 fallas seguidas | ✅ Hecho |
+| 10 | Extraído `enviarTextoLibre()` (antes duplicado inline en la ruta de envío manual) + auto-pausa: un mensaje manual del equipo apaga el bot solo | ✅ Hecho |
+| 11 | Ruta para corregir el texto de un mensaje del bot ya enviado (typos/gramática, no reenvía nada) | ✅ Hecho |
+| 12 | Bot enganchado en el webhook: multimedia se transcribe/describe antes de guardar, y si `modo='agente_ia'` se llama al orquestador | ✅ Hecho |
+| 13 | UI en el hilo de WhatsApp: botón "🤖 Bot activo / 🙋 Tomaste el control" + botón "Editar" en mensajes salientes | ✅ Hecho |
+| 14 | Escalamiento del bot visible en el historial de Actividad (`whatsapp_bot_escalado`) | ✅ Hecho |
+
+**Dependencias nuevas:** `openai` (cliente compatible con NVIDIA NIM y Groq), `fluent-ffmpeg` + `@ffmpeg-installer/ffmpeg` (extracción de fotograma de video).
+
+`pnpm exec tsc --noEmit` limpio después de cada una de las 14 tareas. `pnpm build` completo encontró un bug real: `@ffmpeg-installer/ffmpeg` resuelve su binario con un `require()` dinámico que el bundler de Next no puede rastrear al empaquetar la ruta `/api/webhooks/whatsapp` ("Module not found: Can't resolve <dynamic>"). Corregido agregando `serverExternalPackages: ["fluent-ffmpeg", "@ffmpeg-installer/ffmpeg"]` en `next.config.ts` (excluye esos paquetes del bundle del servidor, se resuelven en runtime como en Node normal — mismo patrón recomendado por Next para binarios nativos).
+
+**Pendiente de tu parte antes de poder probar de punta a punta:**
+1. Conseguir `NVIDIA_NIM_API_KEY` (capa gratuita de NVIDIA NIM) y `GROQ_API_KEY` (capa gratuita de Groq) y cargarlas en Vercel (producción) y `.env.local` (para probar en local).
+2. Revisar y reemplazar el contenido genérico de `src/config/agente-faqs.ts` con las preguntas y respuestas reales de la empresa.
+3. Probar con WhatsApp real: cambiar manualmente una conversación de prueba a `modo='agente_ia'` (o usar el botón nuevo del panel) y seguir los 10 casos de prueba de la Tarea 15 del plan (FAQ, recopilación completa, consentimiento + creación de Solicitud, escalamiento por palabra clave, audio, foto, video, 2 fallos seguidos, auto-pausa al escribir manual, edición de mensaje del bot).
 
 ## Orden de fases pendientes (actualizado 2026-07-12)
 

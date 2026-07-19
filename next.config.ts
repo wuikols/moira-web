@@ -27,6 +27,12 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  // @ffmpeg-installer/ffmpeg resuelve su binario con un require() dinámico
+  // (path armado en runtime) que el bundler de Next no puede rastrear
+  // estáticamente — sin esto, el build de /api/webhooks/whatsapp falla con
+  // "Module not found: Can't resolve <dynamic>" (agente de IA de WhatsApp,
+  // extracción de fotograma de video, Fase 5b).
+  serverExternalPackages: ["fluent-ffmpeg", "@ffmpeg-installer/ffmpeg"],
   // Los 4 PDF del CRM cargan la fuente Inter desde node_modules en runtime
   // (path.join(process.cwd(), ...) en PdfBrand.tsx) en vez de un import
   // estático, así que Next no la rastrea sola para el bundle serverless de
