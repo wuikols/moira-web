@@ -111,7 +111,17 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 4. **Probar de punta a punta**: enviar una Solicitud de prueba desde `/cotizar` y confirmar que llega el WhatsApp al número cargado, sin afectar el email ni la creación del lead.
 5. (Opcional, más adelante) Aprobar plantillas adicionales para el inbox conversacional — necesarias para responder a un cliente fuera de la ventana de 24h.
 
-**Explícitamente fuera de esta fase:** el agente de IA (Fase 5b) y la recuperación de contraseña por WhatsApp — ambas dependen de que este inbox ya esté funcionando de verdad con tráfico real, así que no tenía sentido construirlas a ciegas todavía.
+**Explícitamente fuera de esta fase:** el agente de IA (Fase 5b, en diseño — ver más abajo) y la recuperación de contraseña por WhatsApp — ambas dependen de que este inbox ya esté funcionando de verdad con tráfico real, así que no tenía sentido construirlas a ciegas todavía.
+
+### Pendiente anotado (2026-07-19) — Iniciar conversación nueva desde el panel
+
+Surgió al diseñar la Fase 5b: hoy solo se puede responder a alguien que ya escribió primero (dentro de la ventana de 24h). Falta la función para que el equipo le escriba primero a alguien (ej. cliente que llegó por el sitio web pero nunca escribió por WhatsApp, seguimiento de una cotización, aviso de contrato listo).
+
+**Qué se necesita (función chica, separada del bot):**
+1. Una plantilla nueva aprobada por Meta, genérica y reusable — propuesta: `Hola {{1}}, te escribe el equipo de Moiras Producciones. {{2}}. Si tienes dudas, respóndenos por este medio.` (`{{1}}` = nombre del cliente, `{{2}}` = motivo específico, se escribe cada vez que se usa).
+2. Botón "Nuevo mensaje" en `/admin/whatsapp` para elegir teléfono + plantilla + rellenar las variables.
+
+No depende de la Fase 5b (agente IA) ni de que esté terminada — se puede construir en paralelo o antes.
 
 **Bitácora 2026-07-19 (más tarde) — Primer mensaje de prueba real, 3 bloqueos encontrados y corregidos:** al mandar un WhatsApp de prueba al número, no llegó nada al panel. Se encontraron y corrigieron 3 causas reales, una detrás de otra:
 1. **La app seguía "Sin publicar"** — mientras no esté publicada, Meta no entrega ningún webhook de producción, ni a administradores. Se completaron los requisitos faltantes (URL de política de privacidad corregida a `/legal/privacidad` — la primera que se puso apuntaba a una ruta que no existía, dominio de la app y categoría) y se publicó la app.
