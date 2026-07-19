@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import WhatsappHilo from "@/components/admin/WhatsappHilo";
 import type { WhatsappConversacion, WhatsappMensaje, WhatsappPlantilla, UsuarioCrmBasico } from "@/types";
@@ -50,14 +49,8 @@ export default async function WhatsappConversacionPage({ params }: Props) {
     .order("nombre_completo");
 
   return (
-    <div className="max-w-4xl">
-      <div className="flex items-center gap-4 mb-6">
-        <Link
-          href="/admin/whatsapp"
-          className="text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
+    <div>
+      <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl font-bold text-foreground">
             {(conversacion as WhatsappConversacion).nombre_contacto ||
@@ -67,6 +60,12 @@ export default async function WhatsappConversacionPage({ params }: Props) {
             {(conversacion as WhatsappConversacion).telefono_cliente}
           </p>
         </div>
+        <Link
+          href="/admin/whatsapp/plantillas"
+          className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+        >
+          Plantillas
+        </Link>
       </div>
 
       <WhatsappHilo
