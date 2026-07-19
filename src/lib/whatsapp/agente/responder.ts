@@ -66,8 +66,10 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
   // 2. Armar el mensaje del modelo (el webhook ya transcribió/describió multimedia
   //    antes de guardar el mensaje entrante, así que textoEntrante ya viene siempre
   //    como texto plano acá).
+  const esPrimerMensaje = historial.every((m) => m.direccion === "entrante");
+
   const mensajesModelo: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
-    { role: "system", content: construirPromptSistema(datosActuales) },
+    { role: "system", content: construirPromptSistema(datosActuales, esPrimerMensaje) },
     ...historial.map((m) => ({
       role: (m.direccion === "entrante" ? "user" : "assistant") as "user" | "assistant",
       content: m.contenido ?? "",
