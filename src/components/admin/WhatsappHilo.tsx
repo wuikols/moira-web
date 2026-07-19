@@ -226,6 +226,12 @@ export default function WhatsappHilo({
               placeholder="Escribe un mensaje..."
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  handleEnviar();
+                }
+              }}
             />
             <Button onClick={handleEnviar} disabled={enviando} className="w-fit">
               {enviando ? "Enviando..." : "Enviar"}
