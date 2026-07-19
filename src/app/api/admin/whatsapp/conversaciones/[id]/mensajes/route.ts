@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/crm/auth";
+import { enviarPlantillaWhatsapp } from "@/lib/whatsapp/enviar";
 
-const GRAPH_API_VERSION = "v21.0";
 const VENTANA_HORAS = 24;
 
 const mensajeSchema = z.union([
@@ -21,16 +21,6 @@ export async function POST(request: Request, { params }: Params) {
     return NextResponse.json(
       { error: permiso.status === 401 ? "No autorizado" : "Sin permiso para enviar mensajes de WhatsApp" },
       { status: permiso.status }
-    );
-  }
-
-  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
-  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-  if (!accessToken || !phoneNumberId) {
-    console.error("Faltan WHATSAPP_ACCESS_TOKEN / WHATSAPP_PHONE_NUMBER_ID en las variables de entorno");
-    return NextResponse.json(
-      { error: "WhatsApp no está configurado todavía. Contacta al administrador técnico." },
-      { status: 500 }
     );
   }
 
@@ -61,7 +51,7 @@ export async function POST(request: Request, { params }: Params) {
     !!conversacion.ultima_entrada_cliente_en &&
     Date.now() - new Date(conversacion.ultima_entrada_cliente_en).getTime() < VENTANA_HORAS * 60 * 60 * 1000;
 
-  let metaBody: Record<string, unknown>;
+  let waMessageId: string | undefined;
   let contenidoParaGuardar: string;
   let tipoParaGuardar: "texto" | "plantilla";
 
@@ -72,12 +62,48 @@ export async function POST(request: Request, { params }: Params) {
         { status: 400 }
       );
     }
-    metaBody = {
-      messaging_product: "whatsapp",
-      to: conversacion.telefono_cliente,
-      type: "text",
-      text: { body: parsed.data.contenido },
-    };
+
+    const accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
+    const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+    if (!accessToken || !phoneNumberId) {
+      console.error("Faltan WHATSAPP_ACCESS_TOKEN / WHATSAPP_PHONE_NUMBER_ID en las variables de entorno");
+      return NextResponse.json(
+        { error: "WhatsApp no está configurado todavía. Contacta al administrador técnico." },
+        { status: 500 }
+      );
+    }
+
+    try {
+      const res = await fetch(
+        `https://graph.facebook.com/v21.0/${phoneNumberId}/messages`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            messaging_product: "whatsapp",
+            to: conversacion.telefono_cliente,
+            type: "text",
+            text: { body: parsed.data.contenido },
+          }),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        console.error("Error de la API de WhatsApp:", data);
+        return NextResponse.json(
+          { error: data?.error?.message ?? "No se pudo enviar el mensaje" },
+          { status: 502 }
+        );
+      }
+      waMessageId = data?.messages?.[0]?.id;
+    } catch (err) {
+      console.error("Error llamando a la API de WhatsApp:", err);
+      return NextResponse.json({ error: "No se pudo enviar el mensaje" }, { status: 502 });
+    }
+
     contenidoParaGuardar = parsed.data.contenido;
     tipoParaGuardar = "texto";
   } else {
@@ -91,55 +117,21 @@ export async function POST(request: Request, { params }: Params) {
       return NextResponse.json({ error: "Plantilla no encontrada" }, { status: 404 });
     }
 
-    metaBody = {
-      messaging_product: "whatsapp",
-      to: conversacion.telefono_cliente,
-      type: "template",
-      template: {
-        name: plantilla.nombre,
-        language: { code: plantilla.idioma },
-        ...(parsed.data.variables?.length
-          ? {
-              components: [
-                {
-                  type: "body",
-                  parameters: parsed.data.variables.map((texto) => ({ type: "text", text: texto })),
-                },
-              ],
-            }
-          : {}),
-      },
-    };
-    contenidoParaGuardar = plantilla.cuerpo;
-    tipoParaGuardar = "plantilla";
-  }
-
-  let waMessageId: string | undefined;
-  try {
-    const res = await fetch(
-      `https://graph.facebook.com/${GRAPH_API_VERSION}/${phoneNumberId}/messages`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(metaBody),
-      }
+    const resultado = await enviarPlantillaWhatsapp(
+      conversacion.telefono_cliente,
+      plantilla.nombre,
+      plantilla.idioma,
+      parsed.data.variables ?? []
     );
 
-    const data = await res.json();
-    if (!res.ok) {
-      console.error("Error de la API de WhatsApp:", data);
-      return NextResponse.json(
-        { error: data?.error?.message ?? "No se pudo enviar el mensaje" },
-        { status: 502 }
-      );
+    if (!resultado.ok) {
+      console.error("Error de la API de WhatsApp:", resultado.error);
+      return NextResponse.json({ error: resultado.error }, { status: 502 });
     }
-    waMessageId = data?.messages?.[0]?.id;
-  } catch (err) {
-    console.error("Error llamando a la API de WhatsApp:", err);
-    return NextResponse.json({ error: "No se pudo enviar el mensaje" }, { status: 502 });
+
+    waMessageId = resultado.waMessageId;
+    contenidoParaGuardar = plantilla.cuerpo;
+    tipoParaGuardar = "plantilla";
   }
 
   const { error: insertError } = await admin.from("whatsapp_mensajes").insert({
