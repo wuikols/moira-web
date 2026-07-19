@@ -7,6 +7,7 @@ import { verificarTurnstile } from "@/lib/turnstile";
 import { buildBaseEmail, getEmailDesignTokens } from "@/lib/email-templates";
 import { TELEFONO_CL_REGEX, HORA_REGEX } from "@/lib/validaciones/cotizacion";
 import { resolverOCrearCliente } from "@/lib/clientes/resolverOCrear";
+import { notificarLeadNuevoPorWhatsapp } from "@/lib/whatsapp/notificacionLead";
 
 // Subir esta versión si cambia el texto de la cláusula de consentimiento
 // mostrada en el Paso 8 del cotizador (Ley 21.719).
@@ -153,6 +154,19 @@ export async function POST(request: Request) {
     });
   } catch (err) {
     console.error("Resend error:", err);
+  }
+
+  // Notificar al equipo por WhatsApp (best-effort, independiente del email:
+  // un fallo acá nunca debe afectar la respuesta del cotizador).
+  try {
+    await notificarLeadNuevoPorWhatsapp(admin, {
+      nombre_cliente: data.nombre_cliente,
+      tipo_evento: data.tipo_evento,
+      fecha_evento: data.fecha_evento,
+      telefono: data.telefono,
+    });
+  } catch (err) {
+    console.error("Error notificando lead nuevo por WhatsApp:", err);
   }
 
   return NextResponse.json(
