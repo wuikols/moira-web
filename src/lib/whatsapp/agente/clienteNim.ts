@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 
-const MODELO_NIM = "openai/gpt-4o-mini";
+const MODELO_NIM = "openai/gpt-4.1-mini";
 
 const HERRAMIENTAS_MODELO = [
   {

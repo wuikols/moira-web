@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 
-const MODELO_VISION = "openai/gpt-4o-mini";
+const MODELO_VISION = "openai/gpt-4.1-mini";
 
 /**
  * Describe una imagen (o el primer fotograma de un video) usando OpenRouter
