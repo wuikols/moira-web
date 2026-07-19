@@ -138,36 +138,39 @@ export async function POST(request: Request) {
           const nombreContacto = value.contacts?.[0]?.profile?.name;
           const conversacionId = await obtenerOCrearConversacion(admin, telefono, nombreContacto);
 
-          let tipo = mensaje.type;
+          let tipo = "otro";
           let contenido: string | undefined;
           let mediaPath: string | null = null;
           let mediaMime: string | undefined;
 
           if (mensaje.type === "text") {
+            tipo = "texto";
             contenido = mensaje.text?.body;
           } else if (mensaje.type === "image" && mensaje.image) {
+            tipo = "imagen";
             contenido = mensaje.image.caption;
             mediaMime = mensaje.image.mime_type;
             mediaPath = await descargarYGuardarMedia(admin, conversacionId, mensaje.image.id, mensaje.image.mime_type);
           } else if (mensaje.type === "document" && mensaje.document) {
+            tipo = "documento";
             contenido = mensaje.document.caption ?? mensaje.document.filename;
             mediaMime = mensaje.document.mime_type;
             mediaPath = await descargarYGuardarMedia(admin, conversacionId, mensaje.document.id, mensaje.document.mime_type);
           } else if (mensaje.type === "audio" && mensaje.audio) {
+            tipo = "audio";
             mediaMime = mensaje.audio.mime_type;
             mediaPath = await descargarYGuardarMedia(admin, conversacionId, mensaje.audio.id, mensaje.audio.mime_type);
           } else if (mensaje.type === "video" && mensaje.video) {
+            tipo = "video";
             contenido = mensaje.video.caption;
             mediaMime = mensaje.video.mime_type;
             mediaPath = await descargarYGuardarMedia(admin, conversacionId, mensaje.video.id, mensaje.video.mime_type);
           } else if (mensaje.type === "location" && mensaje.location) {
             tipo = "ubicacion";
             contenido = mensaje.location.name ?? mensaje.location.address ?? `${mensaje.location.latitude},${mensaje.location.longitude}`;
-          } else {
-            tipo = "otro";
           }
 
-          await admin.from("whatsapp_mensajes").insert({
+          const { error: insertError } = await admin.from("whatsapp_mensajes").insert({
             conversacion_id: conversacionId,
             wa_message_id: mensaje.id,
             direccion: "entrante",
@@ -178,6 +181,9 @@ export async function POST(request: Request) {
           });
           // Los reintentos de Meta ante una respuesta lenta pueden repetir el mismo
           // mensaje; el unique en wa_message_id descarta el duplicado silenciosamente.
+          if (insertError && insertError.code !== "23505") {
+            console.error("Error guardando mensaje entrante de WhatsApp:", insertError);
+          }
 
           await admin
             .from("whatsapp_conversaciones")
