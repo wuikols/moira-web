@@ -642,6 +642,8 @@ export interface WhatsappConversacion {
   leido: boolean;
   created_at: string;
   updated_at: string;
+  bot_datos_recopilados: Record<string, unknown>;
+  bot_fallos_consecutivos: number;
 }
 
 export type WhatsappDireccion = "entrante" | "saliente";

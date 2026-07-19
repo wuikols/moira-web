@@ -484,3 +484,11 @@ CREATE POLICY "ficha_tecnica storage delete" ON storage.objects FOR DELETE
 
 ALTER TABLE configuracion_sitio
   ADD COLUMN IF NOT EXISTS whatsapp_numeros_notificacion TEXT[] NOT NULL DEFAULT '{}';
+
+-- ---------------------------------------------
+-- Fase 5b: agente de IA para WhatsApp (docs/superpowers/plans/2026-07-19-agente-ia-whatsapp.md)
+-- Aplicado en producción el 2026-07-19.
+-- ---------------------------------------------
+ALTER TABLE whatsapp_conversaciones
+  ADD COLUMN IF NOT EXISTS bot_datos_recopilados JSONB NOT NULL DEFAULT '{}',
+  ADD COLUMN IF NOT EXISTS bot_fallos_consecutivos INT NOT NULL DEFAULT 0;
