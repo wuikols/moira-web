@@ -163,6 +163,10 @@ export async function ejecutarCrearSolicitud(
     datos: { origen: "whatsapp", tipo_evento: data.tipo_evento, creado_por: "agente_ia" },
   });
 
+  // Limpia los datos recopilados para que, si el cliente vuelve a escribir
+  // más adelante por otro evento, el bot no arrastre los datos del anterior.
+  await admin.from("whatsapp_conversaciones").update({ bot_datos_recopilados: {} }).eq("id", conversacionId);
+
   return {
     ok: true,
     mensaje:
