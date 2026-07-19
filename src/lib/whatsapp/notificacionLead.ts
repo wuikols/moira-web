@@ -6,7 +6,7 @@ import type { EventoTipo } from "@/types";
 import { formatDate } from "@/lib/utils";
 
 const NOMBRE_PLANTILLA = "notificacion_lead_nuevo";
-const IDIOMA_PLANTILLA = "es";
+const IDIOMA_PLANTILLA = "es_CL";
 
 export interface DatosLeadNotificacion {
   nombre_cliente: string;
