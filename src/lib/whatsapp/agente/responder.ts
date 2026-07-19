@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { coincideEscalamiento } from "@/config/agente-escalamiento";
 import { construirPromptSistema } from "./promptSistema";
@@ -20,6 +21,27 @@ const MAX_FALLOS = 2;
 const MENSAJE_FALLO =
   "Tuvimos un problema técnico. En un momento te ayuda alguien de nuestro equipo. ¡Gracias por tu paciencia!";
 const MAX_MENSAJES_HISTORIAL = 10;
+
+/** Manda un mensaje del bot por WhatsApp y lo deja guardado en el historial del hilo. */
+async function enviarYGuardarMensajeBot(
+  admin: SupabaseClient,
+  conversacionId: string,
+  telefono: string,
+  texto: string
+): Promise<void> {
+  const resultado = await enviarTextoLibre(telefono, texto);
+  const { error } = await admin.from("whatsapp_mensajes").insert({
+    conversacion_id: conversacionId,
+    wa_message_id: resultado.ok ? resultado.waMessageId : undefined,
+    direccion: "saliente",
+    tipo: "texto",
+    contenido: texto,
+    estado_entrega: resultado.ok ? "enviado" : "fallido",
+  });
+  if (error) {
+    console.error("Error guardando mensaje saliente del bot:", error);
+  }
+}
 
 /**
  * Procesa un turno completo del bot para una conversación: arma el contexto,
@@ -55,7 +77,7 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
   const motivoEscalamiento = coincideEscalamiento(textoEntrante);
   if (motivoEscalamiento) {
     const resultado = await ejecutarEscalar(admin, conversacionId, { motivo: `Palabra clave: ${motivoEscalamiento}` });
-    await enviarTextoLibre(conversacion.telefono_cliente, resultado.mensaje);
+    await enviarYGuardarMensajeBot(admin, conversacionId, conversacion.telefono_cliente, resultado.mensaje);
     return;
   }
 
@@ -102,12 +124,12 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
       } else if (toolCall.nombre === "escalar") {
         const parsed = escalarSchema.safeParse(toolCall.argumentos);
         const resultado = await ejecutarEscalar(admin, conversacionId, parsed.success ? parsed.data : { motivo: "Sin motivo especificado" });
-        await enviarTextoLibre(conversacion.telefono_cliente, resultado.mensaje);
+        await enviarYGuardarMensajeBot(admin, conversacionId, conversacion.telefono_cliente, resultado.mensaje);
         return;
       } else if (toolCall.nombre === "crear_solicitud") {
         const resultado = await ejecutarCrearSolicitud(admin, conversacionId, datosActuales);
         if (resultado.ok) {
-          await enviarTextoLibre(conversacion.telefono_cliente, resultado.mensaje);
+          await enviarYGuardarMensajeBot(admin, conversacionId, conversacion.telefono_cliente, resultado.mensaje);
           await admin.from("whatsapp_conversaciones").update({ bot_fallos_consecutivos: 0 }).eq("id", conversacionId);
           return;
         }
@@ -121,7 +143,7 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
     fallos += 1;
     if (fallos >= MAX_FALLOS) {
       await ejecutarEscalar(admin, conversacionId, { motivo: "El bot falló repetidamente" });
-      await enviarTextoLibre(conversacion.telefono_cliente, MENSAJE_FALLO);
+      await enviarYGuardarMensajeBot(admin, conversacionId, conversacion.telefono_cliente, MENSAJE_FALLO);
       return;
     }
     await admin.from("whatsapp_conversaciones").update({ bot_fallos_consecutivos: fallos }).eq("id", conversacionId);
@@ -131,7 +153,7 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
 
   const textoRespuesta = respuestaModelo.contenido?.trim();
   if (textoRespuesta) {
-    await enviarTextoLibre(conversacion.telefono_cliente, textoRespuesta);
+    await enviarYGuardarMensajeBot(admin, conversacionId, conversacion.telefono_cliente, textoRespuesta);
   }
 }
 
