@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/crm/auth";
 import { enviarPlantillaWhatsapp } from "@/lib/whatsapp/enviar";
+import { enviarTextoLibre } from "@/lib/whatsapp/enviarTextoLibre";
 
 const VENTANA_HORAS = 24;
 
@@ -63,46 +64,12 @@ export async function POST(request: Request, { params }: Params) {
       );
     }
 
-    const accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
-    const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-    if (!accessToken || !phoneNumberId) {
-      console.error("Faltan WHATSAPP_ACCESS_TOKEN / WHATSAPP_PHONE_NUMBER_ID en las variables de entorno");
-      return NextResponse.json(
-        { error: "WhatsApp no está configurado todavía. Contacta al administrador técnico." },
-        { status: 500 }
-      );
+    const resultadoEnvio = await enviarTextoLibre(conversacion.telefono_cliente, parsed.data.contenido);
+    if (!resultadoEnvio.ok) {
+      console.error("Error de la API de WhatsApp:", resultadoEnvio.error);
+      return NextResponse.json({ error: resultadoEnvio.error }, { status: 502 });
     }
-
-    try {
-      const res = await fetch(
-        `https://graph.facebook.com/v21.0/${phoneNumberId}/messages`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            messaging_product: "whatsapp",
-            to: conversacion.telefono_cliente,
-            type: "text",
-            text: { body: parsed.data.contenido },
-          }),
-        }
-      );
-      const data = await res.json();
-      if (!res.ok) {
-        console.error("Error de la API de WhatsApp:", data);
-        return NextResponse.json(
-          { error: data?.error?.message ?? "No se pudo enviar el mensaje" },
-          { status: 502 }
-        );
-      }
-      waMessageId = data?.messages?.[0]?.id;
-    } catch (err) {
-      console.error("Error llamando a la API de WhatsApp:", err);
-      return NextResponse.json({ error: "No se pudo enviar el mensaje" }, { status: 502 });
-    }
+    waMessageId = resultadoEnvio.waMessageId;
 
     contenidoParaGuardar = parsed.data.contenido;
     tipoParaGuardar = "texto";
@@ -147,6 +114,9 @@ export async function POST(request: Request, { params }: Params) {
   if (insertError) {
     console.error("Error guardando mensaje saliente de WhatsApp:", insertError);
   }
+
+  // Auto-pausa de seguridad: si el bot seguía activo, un mensaje manual lo apaga.
+  await admin.from("whatsapp_conversaciones").update({ modo: "humano" }).eq("id", id);
 
   return NextResponse.json({ success: true });
 }
