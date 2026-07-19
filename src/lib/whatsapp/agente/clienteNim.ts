@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 
-const MODELO_NIM = "nvidia/llama-3.1-nemotron-ultra-253b-v1";
+const MODELO_NIM = "nvidia/nemotron-3-ultra-550b-a55b";
 
 const HERRAMIENTAS_MODELO = [
   {
