@@ -82,8 +82,8 @@ Cacheada con tag `config-sitio` — mutar SIEMPRE vía las rutas
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Autocompletado de dirección (Places) en el formulario de firma del Contrato — se expone al navegador a propósito, protegida por restricción de dominio en Google Cloud, no por ocultamiento. Opcional: sin ella, el campo cae a texto libre normal. |
 | `APIFY_API_TOKEN` | Token de Apify para el rutificador (sugerencia de Nombre por RUT en el formulario de firma). Opcional: sin él, la sugerencia simplemente no aparece. |
 | `APIFY_ACTOR_RUTIFICADOR` | Slug del actor de Apify a usar (default: `conceai~rutificador-2026`) |
-| `NVIDIA_NIM_API_KEY` | API key de NVIDIA NIM (capa gratuita) para el agente de IA de WhatsApp (texto + tool calling), Fase 5b |
-| `GROQ_API_KEY` | API key de Groq (capa gratuita) para transcripción de audio y descripción de imagen/video del agente de IA de WhatsApp, Fase 5b |
+| `NVIDIA_NIM_API_KEY` | API key de NVIDIA NIM (capa gratuita) para el agente de IA de WhatsApp: texto + tool calling y descripción de imagen/video, Fase 5b |
+| `GROQ_API_KEY` | API key de Groq (capa gratuita) solo para transcripción de audio del agente de IA de WhatsApp, Fase 5b (su modelo de visión gratuito fue descontinuado, ver `describirImagen.ts`) |
 
 ## Reglas No Negociables
 
