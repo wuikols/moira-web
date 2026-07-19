@@ -109,6 +109,30 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 
 **Explícitamente fuera de esta fase:** el agente de IA (Fase 5b) y la recuperación de contraseña por WhatsApp — ambas dependen de que este inbox ya esté funcionando de verdad con tráfico real, así que no tenía sentido construirlas a ciegas todavía.
 
+## Fase 5c — Notificación de lead nuevo por WhatsApp — ✅ CÓDIGO LISTO, ⚠️ SIN PROBAR (falta Meta + migración)
+
+Plan diseñado con `/grill-me` (`docs/superpowers/plans/2026-07-18-whatsapp-notificacion-lead-nuevo.md`) y construido completo el mismo día: cuando llega una Solicitud nueva desde `/cotizar`, además del email de siempre se manda un WhatsApp automático a los números del equipo configurados en Ajustes → Empresa y sitio.
+
+| # | Tarea | Estado |
+|---|-------|--------|
+| 1 | Columna `whatsapp_numeros_notificacion` en `configuracion_sitio` | ✅ Código listo — ⚠️ SQL sin aplicar (ver abajo) |
+| 2 | `enviarPlantillaWhatsapp()` — función reusable de envío por plantilla (`src/lib/whatsapp/enviar.ts`) | ✅ Hecho |
+| 3 | Refactor del envío manual del inbox de WhatsApp para usar la función nueva (antes tenía la llamada a Meta duplicada) | ✅ Hecho |
+| 4 | Hook `notificarLeadNuevoPorWhatsapp()` enganchado en `POST /api/cotizaciones`, best-effort igual que el email | ✅ Hecho |
+| 5 | Sección nueva "Notificaciones de WhatsApp" en Ajustes → Empresa y sitio, para cargar los números del equipo | ✅ Hecho |
+
+**⚠️ Dos cosas bloquean probar esto de punta a punta, ninguna es un bug de código:**
+1. **La columna nueva de la base de datos no se ha aplicado todavía.** El MCP de Supabase de esta sesión estaba conectado a otra cuenta/proyecto, no a `moiras-producciones` — no pude aplicarla yo. El SQL ya quedó listo al final de `migrations.sql`, cópialo y córrelo en Supabase → SQL Editor:
+   ```sql
+   ALTER TABLE configuracion_sitio
+     ADD COLUMN IF NOT EXISTS whatsapp_numeros_notificacion TEXT[] NOT NULL DEFAULT '{}';
+   ```
+2. **Depende de que Fase 5a esté configurada** (mismas credenciales de Meta: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`) y de que la plantilla `notificacion_lead_nuevo` esté aprobada en Meta Business Manager — mientras no exista esa fila en `whatsapp_plantillas`, el sistema omite la notificación en silencio (solo un warning en el log del servidor) y el lead y el email se guardan/envían igual, sin verse afectados.
+
+`pnpm exec tsc --noEmit` y `pnpm lint` limpios en los archivos de esta feature (el proyecto tiene errores/avisos preexistentes sin relación, ya documentados en sesiones anteriores). `pnpm build` completo sigue chocando con el mismo problema de memoria de la máquina ya visto el 2026-07-12 (no es un bug de código), así que la verificación de tipos se hizo con `tsc` directo.
+
+**Pendiente de tu parte:** correr el SQL de arriba en Supabase, y cuando tengas Meta configurado (Fase 5a), aprobar la plantilla `notificacion_lead_nuevo` y cargar al menos un número del equipo en Ajustes → Empresa y sitio.
+
 ## Orden de fases pendientes (actualizado 2026-07-12)
 
 0. Copia de PDF con firma (FES) al cliente + fix de caché + autocompletado de Nombre/Dirección — ✅ completa (2026-07-11, ver detalle abajo).
