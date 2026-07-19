@@ -89,7 +89,7 @@ async function descargarYGuardarMedia(
   conversacionId: string,
   mediaId: string,
   mimeType: string
-): Promise<string | null> {
+): Promise<{ path: string; buffer: ArrayBuffer } | null> {
   const token = process.env.WHATSAPP_ACCESS_TOKEN;
   if (!token) return null;
 
@@ -105,14 +105,15 @@ async function descargarYGuardarMedia(
     });
     if (!archivoRes.ok) return null;
 
+    const buffer = await archivoRes.arrayBuffer();
     const extension = mimeType.split("/")[1]?.split(";")[0] ?? "bin";
     const path = `${conversacionId}/${mediaId}.${extension}`;
 
     const { error } = await admin.storage
       .from("whatsapp-media")
-      .upload(path, await archivoRes.arrayBuffer(), { contentType: mimeType });
+      .upload(path, buffer, { contentType: mimeType });
 
-    return error ? null : path;
+    return error ? null : { path, buffer };
   } catch (err) {
     console.error("Error descargando media de WhatsApp:", err);
     return null;
@@ -141,7 +142,7 @@ export async function POST(request: Request) {
 
           let tipo = "otro";
           let contenido: string | undefined;
-          let mediaPath: string | null = null;
+          let mediaResultado: { path: string; buffer: ArrayBuffer } | null = null;
           let mediaMime: string | undefined;
 
           if (mensaje.type === "text") {
@@ -151,36 +152,33 @@ export async function POST(request: Request) {
             tipo = "imagen";
             contenido = mensaje.image.caption;
             mediaMime = mensaje.image.mime_type;
-            mediaPath = await descargarYGuardarMedia(admin, conversacionId, mensaje.image.id, mensaje.image.mime_type);
+            mediaResultado = await descargarYGuardarMedia(admin, conversacionId, mensaje.image.id, mensaje.image.mime_type);
           } else if (mensaje.type === "document" && mensaje.document) {
             tipo = "documento";
             contenido = mensaje.document.caption ?? mensaje.document.filename;
             mediaMime = mensaje.document.mime_type;
-            mediaPath = await descargarYGuardarMedia(admin, conversacionId, mensaje.document.id, mensaje.document.mime_type);
+            mediaResultado = await descargarYGuardarMedia(admin, conversacionId, mensaje.document.id, mensaje.document.mime_type);
           } else if (mensaje.type === "audio" && mensaje.audio) {
             tipo = "audio";
             mediaMime = mensaje.audio.mime_type;
-            mediaPath = await descargarYGuardarMedia(admin, conversacionId, mensaje.audio.id, mensaje.audio.mime_type);
+            mediaResultado = await descargarYGuardarMedia(admin, conversacionId, mensaje.audio.id, mensaje.audio.mime_type);
           } else if (mensaje.type === "video" && mensaje.video) {
             tipo = "video";
             contenido = mensaje.video.caption;
             mediaMime = mensaje.video.mime_type;
-            mediaPath = await descargarYGuardarMedia(admin, conversacionId, mensaje.video.id, mensaje.video.mime_type);
+            mediaResultado = await descargarYGuardarMedia(admin, conversacionId, mensaje.video.id, mensaje.video.mime_type);
           } else if (mensaje.type === "location" && mensaje.location) {
             tipo = "ubicacion";
             contenido = mensaje.location.name ?? mensaje.location.address ?? `${mensaje.location.latitude},${mensaje.location.longitude}`;
           }
 
           // Si es audio/imagen/video, convertir a texto para que el bot lo entienda.
+          // Reusa el buffer que descargarYGuardarMedia ya trajo — evita volver a bajarlo de Storage.
           let contenidoParaBot: string | undefined = contenido;
-          if ((tipo === "audio" || tipo === "imagen" || tipo === "video") && mediaPath) {
-            const { data: archivoDescargado } = await admin.storage.from("whatsapp-media").download(mediaPath);
-            if (archivoDescargado) {
-              const buffer = await archivoDescargado.arrayBuffer();
-              const tipoMultimedia = tipo === "imagen" ? "imagen" : tipo === "video" ? "video" : "audio";
-              const resultado = await convertirMultimediaATexto(tipoMultimedia, buffer, mediaMime ?? "application/octet-stream");
-              if (resultado.ok) contenidoParaBot = resultado.texto;
-            }
+          if ((tipo === "audio" || tipo === "imagen" || tipo === "video") && mediaResultado) {
+            const tipoMultimedia = tipo === "imagen" ? "imagen" : tipo === "video" ? "video" : "audio";
+            const resultado = await convertirMultimediaATexto(tipoMultimedia, mediaResultado.buffer, mediaMime ?? "application/octet-stream");
+            if (resultado.ok) contenidoParaBot = resultado.texto;
           }
 
           const { error: insertError } = await admin.from("whatsapp_mensajes").insert({
@@ -189,7 +187,7 @@ export async function POST(request: Request) {
             direccion: "entrante",
             tipo,
             contenido: contenidoParaBot ?? contenido,
-            media_path: mediaPath,
+            media_path: mediaResultado?.path ?? null,
             media_mime_type: mediaMime,
           });
           // Los reintentos de Meta ante una respuesta lenta pueden repetir el mismo
