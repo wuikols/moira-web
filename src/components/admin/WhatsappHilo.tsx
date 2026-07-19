@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sileo } from "sileo";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn, formatDate } from "@/lib/utils";
+import { cn, formatHoraMensaje } from "@/lib/utils";
 import type { WhatsappConversacion, WhatsappMensaje, WhatsappPlantilla, UsuarioCrmBasico } from "@/types";
 
 const VENTANA_HORAS = 24;
@@ -38,8 +38,13 @@ export default function WhatsappHilo({
   const [modo, setModo] = useState(conversacion.modo);
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [textoEditado, setTextoEditado] = useState("");
+  const finDeMensajesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => setMensajes(mensajesIniciales), [mensajesIniciales]);
+
+  useEffect(() => {
+    finDeMensajesRef.current?.scrollIntoView({ block: "end" });
+  }, [mensajes]);
 
   const dentroDeVentana =
     !!conversacion.ultima_entrada_cliente_en &&
@@ -204,12 +209,13 @@ export default function WhatsappHilo({
                 </div>
               )}
               <span className="text-[10px] text-muted-foreground mt-0.5 px-1">
-                {formatDate(m.created_at)}
+                {formatHoraMensaje(m.created_at)}
                 {m.direccion === "saliente" && m.estado_entrega && ` · ${m.estado_entrega}`}
               </span>
             </div>
           ))
         )}
+        <div ref={finDeMensajesRef} />
       </div>
 
       <div className="bg-card rounded-xl border border-border p-4 flex flex-col gap-3">

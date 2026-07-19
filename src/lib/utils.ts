@@ -21,6 +21,17 @@ export function formatDate(dateStr: string): string {
   }).format(new Date(dateStr));
 }
 
+/** Hora de un mensaje de chat: solo HH:MM si es de hoy, fecha corta + hora si es de otro día. */
+export function formatHoraMensaje(dateStr: string): string {
+  const fecha = new Date(dateStr);
+  const esHoy = fecha.toDateString() === new Date().toDateString();
+  return new Intl.DateTimeFormat("es-CL", {
+    ...(esHoy ? {} : { day: "numeric", month: "short" }),
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(fecha);
+}
+
 /**
  * Autoformatea un teléfono chileno mientras se escribe, sin importar el
  * formato de entrada: +56 9 XXXX XXXX (móvil) o +56 X XXXX XXXX / +56 XX XXXX XXXX
