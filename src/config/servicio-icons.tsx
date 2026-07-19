@@ -9,9 +9,10 @@ import {
   Clapperboard,
   ChefHat,
   Drama,
+  type LucideIcon,
 } from "lucide-react";
 
-export const SERVICIO_ICON_MAP: Record<string, React.ElementType> = {
+export const SERVICIO_ICON_MAP: Record<string, LucideIcon> = {
   Compass,
   Flower2,
   Construction,
