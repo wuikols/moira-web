@@ -203,15 +203,8 @@ export async function POST(request: Request) {
             .update({ ultima_entrada_cliente_en: new Date().toISOString(), leido: false })
             .eq("id", conversacionId);
 
-          const { data: conversacionActual } = await admin
-            .from("whatsapp_conversaciones")
-            .select("modo")
-            .eq("id", conversacionId)
-            .single();
-
-          if (conversacionActual?.modo === "agente_ia") {
-            await procesarTurnoBot(conversacionId);
-          }
+          // procesarTurnoBot ya revisa el modo de la conversación y no hace nada si no es agente_ia.
+          await procesarTurnoBot(conversacionId);
         }
 
         for (const status of (value.statuses ?? []) as MetaStatus[]) {
