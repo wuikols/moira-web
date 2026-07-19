@@ -104,7 +104,12 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 4. Usuario del sistema `CRM API Sistema` creado en Business Settings, con acceso total a la app y a la cuenta de WhatsApp — token de acceso **permanente** (`Nunca` expira) generado con permisos `whatsapp_business_management` + `whatsapp_business_messaging`.
 5. Las 4 variables ya están en Vercel (producción): `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`.
 
-**Pendiente de tu parte:** pedir en Meta Business Manager la aprobación de al menos una plantilla de mensaje (necesaria para escribirle primero a un cliente o responder fuera de la ventana de 24h) — incluida `notificacion_lead_nuevo` de la Fase 5c. Sin eso, el inbox puede recibir y responder dentro de la ventana de 24h, pero no iniciar conversaciones nuevas.
+**Pendiente de tu parte — pídeme ayuda cuando quieras seguir:**
+1. **Esperar aprobación de Meta** de la plantilla `notificacion_lead_nuevo` (enviada a revisión el 2026-07-19, categoría Servicio/Utility, idioma Spanish (CHL) — normalmente minutos a ~24h). Revisar en `business.facebook.com/latest/whatsapp_manager/message_templates`.
+2. **Cargar la plantilla aprobada en el panel** — Ajustes → Plantillas de WhatsApp → nuevo registro: `nombre = notificacion_lead_nuevo`, `idioma = es_CL`, `cuerpo` exacto: `Nuevo lead: {{1}} — {{2}} el {{3}}. Tel: {{4}}. Revisa el CRM para más detalles.`
+3. **Cargar al menos un número del equipo** en Ajustes → Empresa y sitio → sección "Notificaciones de WhatsApp" (si no se ha hecho aún).
+4. **Probar de punta a punta**: enviar una Solicitud de prueba desde `/cotizar` y confirmar que llega el WhatsApp al número cargado, sin afectar el email ni la creación del lead.
+5. (Opcional, más adelante) Aprobar plantillas adicionales para el inbox conversacional — necesarias para responder a un cliente fuera de la ventana de 24h.
 
 **Explícitamente fuera de esta fase:** el agente de IA (Fase 5b) y la recuperación de contraseña por WhatsApp — ambas dependen de que este inbox ya esté funcionando de verdad con tráfico real, así que no tenía sentido construirlas a ciegas todavía.
 
