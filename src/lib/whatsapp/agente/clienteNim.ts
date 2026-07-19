@@ -60,6 +60,7 @@ const HERRAMIENTAS_MODELO = [
 ];
 
 export interface ToolCallModelo {
+  id: string;
   nombre: string;
   argumentos: Record<string, unknown>;
 }
@@ -70,6 +71,8 @@ export interface RespuestaModelo {
   toolCalls?: ToolCallModelo[];
 }
 
+type MensajeModelo = OpenAI.Chat.Completions.ChatCompletionMessageParam;
+
 /**
  * Llama al modelo de texto (OpenRouter, gpt-4o-mini) con las 4 herramientas del
  * bot disponibles. Se migró de NVIDIA NIM (Nemotron Ultra) porque su latencia
@@ -78,7 +81,7 @@ export interface RespuestaModelo {
  * cualquier error de red o de la API se devuelve como { ok: false }.
  */
 export async function llamarModeloConHerramientas(
-  mensajes: Array<{ role: "system" | "user" | "assistant"; content: string }>
+  mensajes: MensajeModelo[]
 ): Promise<RespuestaModelo> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
@@ -111,12 +114,47 @@ export async function llamarModeloConHerramientas(
         } catch {
           argumentos = {};
         }
-        return { nombre: tc.function.name, argumentos };
+        return { id: tc.id, nombre: tc.function.name, argumentos };
       });
 
     return { ok: true, contenido: mensaje.content ?? undefined, toolCalls };
   } catch (err) {
     console.error("Error llamando al modelo de NVIDIA NIM:", err);
+    return { ok: false };
+  }
+}
+
+/**
+ * Segundo turno del tool-calling: se llama después de ejecutar las herramientas
+ * y devolverle al modelo su resultado (mensajes role "tool"), para que redacte
+ * la respuesta en texto natural que sí se le manda al cliente. tool_choice
+ * "none" fuerza texto — ya ejecutamos lo que pidió, no debe volver a llamar nada.
+ */
+export async function llamarModeloRespuestaFinal(
+  mensajes: MensajeModelo[]
+): Promise<{ ok: boolean; contenido?: string }> {
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey) {
+    console.error("Falta OPENROUTER_API_KEY en las variables de entorno");
+    return { ok: false };
+  }
+
+  const cliente = new OpenAI({ apiKey, baseURL: "https://openrouter.ai/api/v1" });
+
+  try {
+    const respuesta = await cliente.chat.completions.create({
+      model: MODELO_NIM,
+      messages: mensajes,
+      tools: HERRAMIENTAS_MODELO,
+      tool_choice: "none",
+      temperature: 0.3,
+      max_tokens: 200,
+    });
+
+    const contenido = respuesta.choices[0]?.message?.content;
+    return contenido ? { ok: true, contenido } : { ok: false };
+  } catch (err) {
+    console.error("Error llamando al modelo (respuesta final):", err);
     return { ok: false };
   }
 }

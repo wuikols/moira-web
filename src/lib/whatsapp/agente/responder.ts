@@ -2,7 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { coincideEscalamiento } from "@/config/agente-escalamiento";
 import { construirPromptSistema } from "./promptSistema";
-import { llamarModeloConHerramientas } from "./clienteNim";
+import { llamarModeloConHerramientas, llamarModeloRespuestaFinal } from "./clienteNim";
+import type OpenAI from "openai";
 import { transcribirAudio } from "./transcribirAudio";
 import { describirImagen } from "./describirImagen";
 import { extraerPrimerFotograma } from "./extraerFotogramaVideo";
@@ -90,7 +91,7 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
   //    como texto plano acá).
   const esPrimerMensaje = historial.every((m) => m.direccion === "entrante");
 
-  const mensajesModelo: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
+  const mensajesModelo: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
     { role: "system", content: construirPromptSistema(datosActuales, esPrimerMensaje) },
     ...historial.map((m) => ({
       role: (m.direccion === "entrante" ? "user" : "assistant") as "user" | "assistant",
@@ -99,6 +100,7 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
   ];
 
   const respuestaModelo = await llamarModeloConHerramientas(mensajesModelo);
+  const resultadosToolCalls: Array<{ id: string; contenido: string }> = [];
 
   if (!respuestaModelo.ok) {
     huboFallo = true;
@@ -111,8 +113,12 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
           continue;
         }
         const resultado = await ejecutarGuardarCampo(admin, conversacionId, datosActuales, parsed.data);
-        if (resultado.ok && resultado.datos) datosActuales = resultado.datos;
-        else huboFallo = true;
+        if (resultado.ok && resultado.datos) {
+          datosActuales = resultado.datos;
+          resultadosToolCalls.push({ id: toolCall.id, contenido: "Dato guardado." });
+        } else {
+          huboFallo = true;
+        }
       } else if (toolCall.nombre === "confirmar_consentimiento") {
         const parsed = confirmarConsentimientoSchema.safeParse(toolCall.argumentos);
         if (!parsed.success) {
@@ -121,6 +127,7 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
         }
         const resultado = await ejecutarConfirmarConsentimiento(admin, conversacionId, datosActuales, parsed.data);
         datosActuales = resultado.datos;
+        resultadosToolCalls.push({ id: toolCall.id, contenido: "Consentimiento registrado." });
       } else if (toolCall.nombre === "escalar") {
         const parsed = escalarSchema.safeParse(toolCall.argumentos);
         const resultado = await ejecutarEscalar(admin, conversacionId, parsed.success ? parsed.data : { motivo: "Sin motivo especificado" });
@@ -135,6 +142,33 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
         }
         // Se ignora silenciosamente si aún faltan datos o consentimiento — no es un fallo.
       }
+    }
+  }
+
+  // Si el modelo llamó una herramienta (guardar_campo/confirmar_consentimiento) sin escribir
+  // texto en la misma respuesta, le devolvemos el resultado y le pedimos que redacte la
+  // respuesta final — así nunca se guarda el dato en silencio, sin avisarle al cliente.
+  if (respuestaModelo.ok && !huboFallo && !respuestaModelo.contenido?.trim() && resultadosToolCalls.length > 0) {
+    const mensajesSeguimiento: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
+      ...mensajesModelo,
+      {
+        role: "assistant",
+        content: respuestaModelo.contenido ?? null,
+        tool_calls: (respuestaModelo.toolCalls ?? []).map((tc) => ({
+          id: tc.id,
+          type: "function" as const,
+          function: { name: tc.nombre, arguments: JSON.stringify(tc.argumentos) },
+        })),
+      },
+      ...resultadosToolCalls.map((r) => ({
+        role: "tool" as const,
+        tool_call_id: r.id,
+        content: r.contenido,
+      })),
+    ];
+    const seguimiento = await llamarModeloRespuestaFinal(mensajesSeguimiento);
+    if (seguimiento.ok && seguimiento.contenido) {
+      respuestaModelo.contenido = seguimiento.contenido;
     }
   }
 
@@ -154,10 +188,6 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
   const textoRespuesta = respuestaModelo.contenido?.trim();
   if (textoRespuesta) {
     await enviarYGuardarMensajeBot(admin, conversacionId, conversacion.telefono_cliente, textoRespuesta);
-  } else if (!huboFallo) {
-    // El modelo a veces llama una herramienta sin generar texto — nunca dejar al cliente sin
-    // respuesta, aunque el dato ya haya quedado guardado.
-    await enviarYGuardarMensajeBot(admin, conversacionId, conversacion.telefono_cliente, "Perfecto, ¿seguimos?");
   }
 }
 
