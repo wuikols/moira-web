@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 
-const MODELO_NIM = "nvidia/nemotron-3-ultra-550b-a55b";
+const MODELO_NIM = "openai/gpt-4o-mini";
 
 const HERRAMIENTAS_MODELO = [
   {
@@ -71,30 +71,28 @@ export interface RespuestaModelo {
 }
 
 /**
- * Llama al modelo de NVIDIA NIM con las 4 herramientas del bot disponibles.
- * Nunca lanza excepciones: cualquier error de red o de la API se devuelve
- * como { ok: false }.
+ * Llama al modelo de texto (OpenRouter, gpt-4o-mini) con las 4 herramientas del
+ * bot disponibles. Se migró de NVIDIA NIM (Nemotron Ultra) porque su latencia
+ * en capa gratuita rondaba los 3s solo de llamada — con el resto del pipeline
+ * el bot tardaba demasiado en responder por WhatsApp. Nunca lanza excepciones:
+ * cualquier error de red o de la API se devuelve como { ok: false }.
  */
 export async function llamarModeloConHerramientas(
   mensajes: Array<{ role: "system" | "user" | "assistant"; content: string }>
 ): Promise<RespuestaModelo> {
-  const apiKey = process.env.NVIDIA_NIM_API_KEY;
+  const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
-    console.error("Falta NVIDIA_NIM_API_KEY en las variables de entorno");
+    console.error("Falta OPENROUTER_API_KEY en las variables de entorno");
     return { ok: false };
   }
 
-  const cliente = new OpenAI({ apiKey, baseURL: "https://integrate.api.nvidia.com/v1" });
+  const cliente = new OpenAI({ apiKey, baseURL: "https://openrouter.ai/api/v1" });
 
   try {
     const respuesta = await cliente.chat.completions.create({
       model: MODELO_NIM,
       messages: mensajes,
       tools: HERRAMIENTAS_MODELO,
-      // Nemotron Ultra razona (chain-of-thought) por defecto — lo apagamos porque
-      // agrega varios segundos por turno y este bot solo necesita triaje simple.
-      // @ts-expect-error -- parámetro específico de NVIDIA NIM, no está en el tipo de OpenAI
-      chat_template_kwargs: { enable_thinking: false },
       temperature: 0.3,
       // Respuesta corta a propósito: sin streaming, cada token extra suma latencia
       // directa a lo que espera el cliente por WhatsApp.

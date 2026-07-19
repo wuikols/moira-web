@@ -1,26 +1,26 @@
 import OpenAI from "openai";
 
-const MODELO_VISION = "nvidia/llama-3.1-nemotron-nano-vl-8b-v1";
+const MODELO_VISION = "openai/gpt-4o-mini";
 
 /**
- * Describe una imagen (o el primer fotograma de un video) usando NVIDIA NIM
- * (capa gratuita, API compatible con OpenAI). Groq descontinuó su modelo de
- * visión gratuito y no tiene reemplazo disponible en esta cuenta — NIM sí
- * ofrece uno (confirmado funcionando). Nunca lanza: cualquier fallo se
- * devuelve como { ok: false }.
+ * Describe una imagen (o el primer fotograma de un video) usando OpenRouter
+ * (mismo proveedor y key que el texto — gpt-4o-mini es multimodal). Antes
+ * pasó por Groq (descontinuó su modelo de visión gratuito) y por NVIDIA NIM
+ * (funcionaba pero sumaba un tercer proveedor distinto sin necesidad). Nunca
+ * lanza: cualquier fallo se devuelve como { ok: false }.
  */
 export async function describirImagen(
   imagenBuffer: Buffer,
   mimeType: string
 ): Promise<{ ok: boolean; descripcion?: string }> {
-  const apiKey = process.env.NVIDIA_NIM_API_KEY;
+  const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
-    console.error("Falta NVIDIA_NIM_API_KEY en las variables de entorno");
+    console.error("Falta OPENROUTER_API_KEY en las variables de entorno");
     return { ok: false };
   }
 
   try {
-    const cliente = new OpenAI({ apiKey, baseURL: "https://integrate.api.nvidia.com/v1" });
+    const cliente = new OpenAI({ apiKey, baseURL: "https://openrouter.ai/api/v1" });
     const base64 = imagenBuffer.toString("base64");
 
     const respuesta = await cliente.chat.completions.create({
