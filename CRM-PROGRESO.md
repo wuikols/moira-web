@@ -86,7 +86,7 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 
 **Pendiente de tu parte:** probar el flujo con un proveedor real (o pedirme que lo pruebe de nuevo) antes de usarlo en operación real, y mandar la cláusula de penalización (`legal-drafts/clausula-penalizacion-oc.md`) a revisión de un abogado junto con los demás textos legales.
 
-## Fase 5a — WhatsApp: inbox en el CRM — ✅ CÓDIGO LISTO, ⚠️ SIN PROBAR (falta Meta)
+## Fase 5a — WhatsApp: inbox en el CRM — ✅ CÓDIGO Y META LISTOS (2026-07-19)
 
 | # | Tarea | Estado |
 |---|-------|--------|
@@ -97,21 +97,22 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 | 5 | Pantalla para cargar a mano las plantillas ya aprobadas en Meta | ✅ Hecho |
 | 6 | Notificación en tiempo real cuando llega un mensaje nuevo | ✅ Hecho |
 
-**⚠️ No se pudo probar de punta a punta — configuración de Meta en curso, con un bloqueo activo (ver Bitácora 2026-07-18 abajo).** El código quedó lo más completo y correcto posible (verificado con `tsc`, `pnpm build`, y una prueba aislada de la validación de firma), pero sin credenciales reales no hay forma de mandar ni recibir un WhatsApp real.
+**✅ Configuración completa de Meta (2026-07-19):**
+1. Business Manager "Moiras Producciones" — número dedicado `+56 9 6598 2816` verificado y **registrado** en la API de WhatsApp (Phone Number ID `1202046699662760`, WABA ID `1537670623910029`).
+2. App `Moiras Producciones CRM` creada en developers.facebook.com (ID `3580505282102135`), pese a que el negocio seguía con la restricción de automatización — la creación manual (no vía API) no chocó con ella.
+3. Webhook configurado y verificado: `https://www.moirasproducciones.cl/api/webhooks/whatsapp`, auto-suscrito a `messages`, `calls`, `account_update`, `message_template_status_update`, `message_template_quality_update`.
+4. Usuario del sistema `CRM API Sistema` creado en Business Settings, con acceso total a la app y a la cuenta de WhatsApp — token de acceso **permanente** (`Nunca` expira) generado con permisos `whatsapp_business_management` + `whatsapp_business_messaging`.
+5. Las 4 variables ya están en Vercel (producción): `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`.
 
-**Checklist de activación:**
-1. ✅ Business Manager creado (`business.facebook.com`) — número de WhatsApp dedicado ya definido: `+56 9 6598 2816`.
-2. 🔴 **Bloqueado** — Crear la app en developers.facebook.com y agregar el producto WhatsApp. El intento del 2026-07-18 chocó con una restricción de Meta sobre el negocio "Moiras Producciones" (ver Bitácora). Esperando que Meta apruebe la revisión antes de reintentar.
-3. Registrar el número `+56 9 6598 2816` en el producto WhatsApp de la app (una vez creada la app).
-4. Configurar el webhook de Meta apuntando a `https://www.moirasproducciones.cl/api/webhooks/whatsapp`.
-5. Pedir aprobación de al menos una plantilla en Meta (necesaria para poder escribirle primero a un cliente o responder fuera de la ventana de 24h) — incluida la plantilla `notificacion_lead_nuevo` de la Fase 5c.
-6. Agregar en Vercel las 4 variables nuevas: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`.
+**Pendiente de tu parte:** pedir en Meta Business Manager la aprobación de al menos una plantilla de mensaje (necesaria para escribirle primero a un cliente o responder fuera de la ventana de 24h) — incluida `notificacion_lead_nuevo` de la Fase 5c. Sin eso, el inbox puede recibir y responder dentro de la ventana de 24h, pero no iniciar conversaciones nuevas.
 
 **Explícitamente fuera de esta fase:** el agente de IA (Fase 5b) y la recuperación de contraseña por WhatsApp — ambas dependen de que este inbox ya esté funcionando de verdad con tráfico real, así que no tenía sentido construirlas a ciegas todavía.
 
-**Bitácora 2026-07-18 — Bloqueo de Meta al crear la app:** Al intentar crear la app "Moiras Producciones CRM" en developers.facebook.com (caso de uso "Conecta con los clientes a través de WhatsApp", conectada al porfolio empresarial "Moiras Producciones"), Meta rechazó la creación: *"Business is not allowed to claim App — Your business is prohibited from advertising, including claiming apps."* Verificado en Business Manager → Ajustes → Páginas del porfolio "Moiras Producciones": el negocio está **restringido desde el mismo 18 jul. 2026**, motivo declarado por Meta: *"Parece que esta cuenta se ha creado o usado con una automatización que no cumple nuestras normas"* (sospecha de actividad de bot). Existe botón "Solicitar revisión" en `business.facebook.com/business-support-home/` con 179 días de plazo — **decisión del cliente: esperar a que Meta apruebe la revisión antes de seguir**, en vez de usar el otro porfolio disponible ("Vantus", sin restricción) como atajo. Nada de esto tocó código ni producción — es 100% configuración externa en la cuenta de Meta del cliente.
+**Bitácora 2026-07-18 — Bloqueo de Meta al crear la app (resuelto sin esperar revisión):** Al intentar crear la app "Moiras Producciones CRM" en developers.facebook.com, Meta rechazó la creación automatizada: *"Business is not allowed to claim App — Your business is prohibited from advertising, including claiming apps."* El negocio "Moiras Producciones" seguía restringido por sospecha de automatización. El cliente decidió esperar la revisión de Meta (179 días de plazo) en vez de usar el porfolio alternativo "Vantus".
 
-## Fase 5c — Notificación de lead nuevo por WhatsApp — ✅ CÓDIGO Y MIGRACIÓN LISTOS, ⚠️ SIN PROBAR (falta Meta)
+**Bitácora 2026-07-19 — Meta configurado igual, sin esperar la revisión:** El cliente creó la app manualmente (sin usar el flujo automatizado que había fallado) y esta vez sí funcionó pese a que el negocio seguía restringido — la restricción de "publicidad/reclamar apps" no bloqueó la creación manual ni el registro del número. Se completó todo el flujo: registro del número (confirmado con `"success": true` vía Graph API Explorer, después de que el botón "Registrarte" del panel diera error genérico dos veces), configuración y verificación del webhook, creación de un usuario del sistema (`CRM API Sistema`) con token de acceso permanente, y carga de las 4 variables en Vercel. Deploy a producción en curso para activarlas.
+
+## Fase 5c — Notificación de lead nuevo por WhatsApp — ✅ CÓDIGO Y MIGRACIÓN LISTOS, ⚠️ SIN PROBAR (falta plantilla aprobada)
 
 Plan diseñado con `/grill-me` (`docs/superpowers/plans/2026-07-18-whatsapp-notificacion-lead-nuevo.md`) y construido completo el mismo día: cuando llega una Solicitud nueva desde `/cotizar`, además del email de siempre se manda un WhatsApp automático a los números del equipo configurados en Ajustes → Empresa y sitio.
 
@@ -123,7 +124,7 @@ Plan diseñado con `/grill-me` (`docs/superpowers/plans/2026-07-18-whatsapp-noti
 | 4 | Hook `notificarLeadNuevoPorWhatsapp()` enganchado en `POST /api/cotizaciones`, best-effort igual que el email | ✅ Hecho |
 | 5 | Sección nueva "Notificaciones de WhatsApp" en Ajustes → Empresa y sitio, para cargar los números del equipo | ✅ Hecho |
 
-**⚠️ Lo único que sigue bloqueando probar esto de punta a punta es Meta** (no es un bug de código): depende de que Fase 5a esté configurada (mismas credenciales `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`) y de que la plantilla `notificacion_lead_nuevo` esté aprobada en Meta Business Manager — mientras no exista esa fila en `whatsapp_plantillas`, el sistema omite la notificación en silencio (solo un warning en el log del servidor) y el lead y el email se guardan/envían igual, sin verse afectados.
+**✅ Fase 5a ya está configurada (2026-07-19)** — mismas credenciales `WHATSAPP_ACCESS_TOKEN`/`WHATSAPP_PHONE_NUMBER_ID` ya en Vercel. **Lo único que falta:** aprobar la plantilla `notificacion_lead_nuevo` en Meta Business Manager — mientras no exista esa fila en `whatsapp_plantillas`, el sistema omite la notificación en silencio (solo un warning en el log del servidor) y el lead y el email se guardan/envían igual, sin verse afectados.
 
 `pnpm exec tsc --noEmit` y `pnpm lint` limpios en los archivos de esta feature (el proyecto tiene errores/avisos preexistentes sin relación, ya documentados en sesiones anteriores). `pnpm build` completo sigue chocando con el mismo problema de memoria de la máquina ya visto el 2026-07-12 (no es un bug de código), así que la verificación de tipos se hizo con `tsc` directo.
 
