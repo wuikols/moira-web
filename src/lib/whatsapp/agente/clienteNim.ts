@@ -96,7 +96,9 @@ export async function llamarModeloConHerramientas(
       // @ts-expect-error -- parámetro específico de NVIDIA NIM, no está en el tipo de OpenAI
       chat_template_kwargs: { enable_thinking: false },
       temperature: 0.3,
-      max_tokens: 400,
+      // Respuesta corta a propósito: sin streaming, cada token extra suma latencia
+      // directa a lo que espera el cliente por WhatsApp.
+      max_tokens: 200,
     });
 
     const mensaje = respuesta.choices[0]?.message;
