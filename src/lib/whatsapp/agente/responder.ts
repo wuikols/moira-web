@@ -17,6 +17,7 @@ import {
   ejecutarCrearSolicitud,
 } from "./herramientas";
 import { enviarTextoLibre } from "@/lib/whatsapp/enviarTextoLibre";
+import { marcarLeidoYEscribiendo } from "@/lib/whatsapp/marcarEscribiendo";
 
 const MAX_FALLOS = 2;
 const MENSAJE_FALLO =
@@ -30,6 +31,10 @@ async function enviarYGuardarMensajeBot(
   telefono: string,
   texto: string
 ): Promise<void> {
+  // Demora aleatoria de 2-4s para que la respuesta no se sienta instantánea —
+  // el indicador de "escribiendo..." de WhatsApp se ve durante este tiempo.
+  await new Promise((resolve) => setTimeout(resolve, 2000 + Math.random() * 2000));
+
   const resultado = await enviarTextoLibre(telefono, texto);
   const { error } = await admin.from("whatsapp_mensajes").insert({
     conversacion_id: conversacionId,
@@ -63,7 +68,7 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
 
   const { data: mensajesRecientes } = await admin
     .from("whatsapp_mensajes")
-    .select("direccion, tipo, contenido")
+    .select("direccion, tipo, contenido, wa_message_id")
     .eq("conversacion_id", conversacionId)
     .order("created_at", { ascending: false })
     .limit(MAX_MENSAJES_HISTORIAL);
@@ -71,6 +76,10 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
   const historial = (mensajesRecientes ?? []).reverse();
   const ultimoMensaje = historial[historial.length - 1];
   if (!ultimoMensaje || ultimoMensaje.direccion !== "entrante") return;
+
+  if (ultimoMensaje.wa_message_id) {
+    await marcarLeidoYEscribiendo(ultimoMensaje.wa_message_id);
+  }
 
   const textoEntrante = ultimoMensaje.contenido ?? "";
 
