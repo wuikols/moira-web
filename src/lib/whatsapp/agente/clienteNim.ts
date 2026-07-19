@@ -91,6 +91,10 @@ export async function llamarModeloConHerramientas(
       model: MODELO_NIM,
       messages: mensajes,
       tools: HERRAMIENTAS_MODELO,
+      // Nemotron Ultra razona (chain-of-thought) por defecto — lo apagamos porque
+      // agrega varios segundos por turno y este bot solo necesita triaje simple.
+      // @ts-expect-error -- parámetro específico de NVIDIA NIM, no está en el tipo de OpenAI
+      chat_template_kwargs: { enable_thinking: false },
       temperature: 0.3,
       max_tokens: 400,
     });
