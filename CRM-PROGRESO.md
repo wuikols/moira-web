@@ -97,17 +97,19 @@ https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 | 5 | Pantalla para cargar a mano las plantillas ya aprobadas en Meta | ✅ Hecho |
 | 6 | Notificación en tiempo real cuando llega un mensaje nuevo | ✅ Hecho |
 
-**⚠️ No se pudo probar de punta a punta — te falta configurar WhatsApp Business en Meta.** Confirmaste que hoy no tienes ni número nuevo ni cuenta de Meta Business Manager. El código quedó lo más completo y correcto posible (verificado con `tsc`, `pnpm build`, y una prueba aislada de la validación de firma), pero sin credenciales reales no hay forma de mandar ni recibir un WhatsApp real.
+**⚠️ No se pudo probar de punta a punta — configuración de Meta en curso, con un bloqueo activo (ver Bitácora 2026-07-18 abajo).** El código quedó lo más completo y correcto posible (verificado con `tsc`, `pnpm build`, y una prueba aislada de la validación de firma), pero sin credenciales reales no hay forma de mandar ni recibir un WhatsApp real.
 
-**Lo que necesitas hacer cuando quieras activarlo (te acompaño paso a paso):**
-1. Crear una cuenta de Meta Business Manager y verificar el negocio — esto puede tardar días.
-2. Crear una app en developers.facebook.com y agregar el producto WhatsApp.
-3. Conseguir un número de teléfono **nuevo**, dedicado solo a este sistema (no el que ya usas hoy).
+**Checklist de activación:**
+1. ✅ Business Manager creado (`business.facebook.com`) — número de WhatsApp dedicado ya definido: `+56 9 6598 2816`.
+2. 🔴 **Bloqueado** — Crear la app en developers.facebook.com y agregar el producto WhatsApp. El intento del 2026-07-18 chocó con una restricción de Meta sobre el negocio "Moiras Producciones" (ver Bitácora). Esperando que Meta apruebe la revisión antes de reintentar.
+3. Registrar el número `+56 9 6598 2816` en el producto WhatsApp de la app (una vez creada la app).
 4. Configurar el webhook de Meta apuntando a `https://www.moirasproducciones.cl/api/webhooks/whatsapp`.
-5. Pedir aprobación de al menos una plantilla en Meta (necesaria para poder escribirle primero a un cliente o responder fuera de la ventana de 24h).
+5. Pedir aprobación de al menos una plantilla en Meta (necesaria para poder escribirle primero a un cliente o responder fuera de la ventana de 24h) — incluida la plantilla `notificacion_lead_nuevo` de la Fase 5c.
 6. Agregar en Vercel las 4 variables nuevas: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`.
 
 **Explícitamente fuera de esta fase:** el agente de IA (Fase 5b) y la recuperación de contraseña por WhatsApp — ambas dependen de que este inbox ya esté funcionando de verdad con tráfico real, así que no tenía sentido construirlas a ciegas todavía.
+
+**Bitácora 2026-07-18 — Bloqueo de Meta al crear la app:** Al intentar crear la app "Moiras Producciones CRM" en developers.facebook.com (caso de uso "Conecta con los clientes a través de WhatsApp", conectada al porfolio empresarial "Moiras Producciones"), Meta rechazó la creación: *"Business is not allowed to claim App — Your business is prohibited from advertising, including claiming apps."* Verificado en Business Manager → Ajustes → Páginas del porfolio "Moiras Producciones": el negocio está **restringido desde el mismo 18 jul. 2026**, motivo declarado por Meta: *"Parece que esta cuenta se ha creado o usado con una automatización que no cumple nuestras normas"* (sospecha de actividad de bot). Existe botón "Solicitar revisión" en `business.facebook.com/business-support-home/` con 179 días de plazo — **decisión del cliente: esperar a que Meta apruebe la revisión antes de seguir**, en vez de usar el otro porfolio disponible ("Vantus", sin restricción) como atajo. Nada de esto tocó código ni producción — es 100% configuración externa en la cuenta de Meta del cliente.
 
 ## Fase 5c — Notificación de lead nuevo por WhatsApp — ✅ CÓDIGO Y MIGRACIÓN LISTOS, ⚠️ SIN PROBAR (falta Meta)
 
