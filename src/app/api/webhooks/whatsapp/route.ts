@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "crypto";
 import { createAdminClient } from "@/lib/supabase/server";
+import { procesarTurnoBot, convertirMultimediaATexto } from "@/lib/whatsapp/agente/responder";
 
 const GRAPH_API_VERSION = "v21.0";
 
@@ -170,12 +171,24 @@ export async function POST(request: Request) {
             contenido = mensaje.location.name ?? mensaje.location.address ?? `${mensaje.location.latitude},${mensaje.location.longitude}`;
           }
 
+          // Si es audio/imagen/video, convertir a texto para que el bot lo entienda.
+          let contenidoParaBot: string | undefined = contenido;
+          if ((tipo === "audio" || tipo === "imagen" || tipo === "video") && mediaPath) {
+            const { data: archivoDescargado } = await admin.storage.from("whatsapp-media").download(mediaPath);
+            if (archivoDescargado) {
+              const buffer = await archivoDescargado.arrayBuffer();
+              const tipoMultimedia = tipo === "imagen" ? "imagen" : tipo === "video" ? "video" : "audio";
+              const resultado = await convertirMultimediaATexto(tipoMultimedia, buffer, mediaMime ?? "application/octet-stream");
+              if (resultado.ok) contenidoParaBot = resultado.texto;
+            }
+          }
+
           const { error: insertError } = await admin.from("whatsapp_mensajes").insert({
             conversacion_id: conversacionId,
             wa_message_id: mensaje.id,
             direccion: "entrante",
             tipo,
-            contenido,
+            contenido: contenidoParaBot ?? contenido,
             media_path: mediaPath,
             media_mime_type: mediaMime,
           });
@@ -189,6 +202,16 @@ export async function POST(request: Request) {
             .from("whatsapp_conversaciones")
             .update({ ultima_entrada_cliente_en: new Date().toISOString(), leido: false })
             .eq("id", conversacionId);
+
+          const { data: conversacionActual } = await admin
+            .from("whatsapp_conversaciones")
+            .select("modo")
+            .eq("id", conversacionId)
+            .single();
+
+          if (conversacionActual?.modo === "agente_ia") {
+            await procesarTurnoBot(conversacionId);
+          }
         }
 
         for (const status of (value.statuses ?? []) as MetaStatus[]) {
