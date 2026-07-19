@@ -11,6 +11,7 @@ import { SERVICIO_ICON_MAP } from "@/config/servicio-icons";
 import { cn, telefonoWhatsappCL } from "@/lib/utils";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
+import { motion, AnimatePresence } from "motion/react";
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
 
 const NAV_LINKS = [
@@ -31,7 +32,12 @@ export default function Header({ telefono }: { telefono?: string }) {
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 border-b border-border/60 bg-background/92 backdrop-blur-xl supports-backdrop-filter:bg-background/85">
+    <motion.header 
+      initial={{ y: -100 }}
+      animate={{ y: 0 }}
+      transition={{ type: "spring", stiffness: 100, damping: 20 }}
+      className="fixed top-0 left-0 right-0 z-50 border-b border-border/60 bg-background/92 backdrop-blur-xl supports-backdrop-filter:bg-background/85"
+    >
       <div className="container-site">
         <nav className="flex items-center justify-between h-16 md:h-[72px]">
           {/* Logo */}
@@ -53,7 +59,7 @@ export default function Header({ telefono }: { telefono?: string }) {
                       "flex items-center gap-1 rounded-full px-4 py-2 text-sm font-medium transition-colors",
                       pathname.startsWith("/servicios")
                         ? "bg-primary text-primary-foreground shadow-sm"
-                        : "text-foreground/75 hover:bg-foreground/5 hover:text-foreground"
+                        : "text-foreground/75 hover-menu-item"
                     )}
                     onMouseEnter={() => setServicesOpen(true)}
                     onMouseLeave={() => setServicesOpen(false)}
@@ -69,34 +75,41 @@ export default function Header({ telefono }: { telefono?: string }) {
                     />
                   </button>
 
-                  <div
-                    className={cn(
-                      "absolute top-full left-1/2 -translate-x-1/2 w-[880px] max-w-[92vw] pt-3 transition-all duration-200",
-                      servicesOpen
-                        ? "opacity-100 translate-y-0 pointer-events-auto"
-                        : "opacity-0 -translate-y-1.5 pointer-events-none"
-                    )}
-                    onMouseEnter={() => setServicesOpen(true)}
-                    onMouseLeave={() => setServicesOpen(false)}
-                  >
+                  <AnimatePresence>
+                    {servicesOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -15, x: "-50%" }}
+                        animate={{ opacity: 1, y: 0, x: "-50%" }}
+                        exit={{ opacity: 0, y: -10, x: "-50%" }}
+                        transition={{ duration: 0.2, ease: "easeOut" }}
+                        className="absolute top-full left-1/2 w-[880px] max-w-[92vw] pt-3"
+                        onMouseEnter={() => setServicesOpen(true)}
+                        onMouseLeave={() => setServicesOpen(false)}
+                      >
                     <div className="rounded-xl border border-border bg-popover/95 backdrop-blur-xl shadow-2xl shadow-black/40 p-3 grid grid-cols-4 gap-1">
                       {SERVICIOS.map((s) => {
                         const Icon = SERVICIO_ICON_MAP[s.icono] ?? Camera;
+                        const isActive = pathname === `/servicios/${s.slug}`;
                         return (
                           <Link
                             key={s.slug}
                             href={`/servicios/${s.slug}`}
-                            className="flex items-start gap-3 p-3 rounded-lg hover:bg-foreground/5 transition-colors group/item"
+                            className={cn(
+                              "flex items-start gap-3 p-3 rounded-lg transition-colors group/item",
+                              isActive
+                                ? "bg-primary text-primary-foreground shadow-sm"
+                                : "hover-menu-item"
+                            )}
                             onClick={() => setServicesOpen(false)}
                           >
-                            <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10 shrink-0 mt-0.5">
-                              <Icon className="h-4 w-4 text-primary" />
+                            <div className={cn("flex items-center justify-center w-8 h-8 rounded-lg shrink-0 mt-0.5", isActive ? "bg-white/20" : "bg-primary/10")}>
+                              <Icon className={cn("h-4 w-4", isActive ? "text-primary-foreground" : "text-primary")} />
                             </div>
                             <div className="min-w-0">
-                              <span className="block text-sm font-semibold text-foreground group-hover/item:text-primary transition-colors line-clamp-2">
+                              <span className={cn("block text-sm font-semibold transition-colors", isActive ? "text-primary-foreground" : "text-foreground group-hover/item:text-primary")}>
                                 {s.titulo}
                               </span>
-                              <span className="block text-xs text-muted-foreground mt-0.5 line-clamp-1">
+                              <span className={cn("block text-xs mt-0.5", isActive ? "text-primary-foreground/80" : "text-muted-foreground")}>
                                 {s.descripcion_corta}
                               </span>
                             </div>
@@ -110,8 +123,10 @@ export default function Header({ telefono }: { telefono?: string }) {
                       >
                         Ver todos los servicios
                       </Link>
-                    </div>
-                  </div>
+                      </div>
+                    </motion.div>
+                  )}
+                  </AnimatePresence>
                 </li>
               ) : (
                 <li key={link.href}>
@@ -121,7 +136,7 @@ export default function Header({ telefono }: { telefono?: string }) {
                       "rounded-full px-4 py-2 text-sm font-medium transition-colors",
                       pathname === link.href
                         ? "bg-primary text-primary-foreground shadow-sm"
-                        : "text-foreground/75 hover:bg-foreground/5 hover:text-foreground"
+                        : "text-foreground/75 hover-menu-item"
                     )}
                   >
                     {link.label}
@@ -138,9 +153,9 @@ export default function Header({ telefono }: { telefono?: string }) {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Contactar por WhatsApp"
-              className="group flex items-center justify-center text-foreground/70 transition-colors"
+              className="group flex items-center justify-center text-foreground/70 transition-colors hover-whatsapp-icon"
             >
-              <WhatsAppIcon className="h-5 w-5 transition-colors group-hover:text-[#25D366]" />
+              <WhatsAppIcon className="h-5 w-5 transition-colors" />
             </a>
             <ThemeToggle />
             <Link href="/cotizar" className={cn(buttonVariants({ size: "sm" }), "px-5")}>
@@ -175,7 +190,7 @@ export default function Header({ telefono }: { telefono?: string }) {
                           "flex w-full items-center justify-between px-4 py-3 text-base font-medium rounded-lg transition-colors",
                           pathname.startsWith("/servicios")
                             ? "text-primary bg-primary/10"
-                            : "text-foreground/80 hover:text-foreground hover:bg-foreground/5"
+                            : "text-foreground/80 hover-menu-item"
                         )}
                         onClick={() => setMobileServicesOpen((v) => !v)}
                         aria-expanded={mobileServicesOpen}
@@ -190,16 +205,24 @@ export default function Header({ telefono }: { telefono?: string }) {
                       </button>
                       {mobileServicesOpen && (
                         <div className="ml-4 flex flex-col gap-0.5 mb-1">
-                          {SERVICIOS.map((s) => (
-                            <Link
-                              key={s.slug}
-                              href={`/servicios/${s.slug}`}
-                              className="block px-4 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors rounded-md"
-                              onClick={() => setMobileOpen(false)}
-                            >
-                              {s.titulo}
-                            </Link>
-                          ))}
+                          {SERVICIOS.map((s) => {
+                            const isActive = pathname === `/servicios/${s.slug}`;
+                            return (
+                              <Link
+                                key={s.slug}
+                                href={`/servicios/${s.slug}`}
+                                className={cn(
+                                  "block px-4 py-2 text-sm transition-colors rounded-md",
+                                  isActive
+                                    ? "bg-primary text-primary-foreground font-medium shadow-sm"
+                                    : "text-muted-foreground hover-menu-item"
+                                )}
+                                onClick={() => setMobileOpen(false)}
+                              >
+                                {s.titulo}
+                              </Link>
+                            );
+                          })}
                           <Link
                             href="/servicios"
                             className="block px-4 py-2 text-sm font-semibold text-primary hover:underline rounded-md"
@@ -218,7 +241,7 @@ export default function Header({ telefono }: { telefono?: string }) {
                         "block px-4 py-3 text-base font-medium rounded-lg transition-colors",
                         pathname === link.href || pathname.startsWith(link.href + "/")
                           ? "text-primary bg-primary/10"
-                          : "text-foreground/80 hover:text-foreground hover:bg-foreground/5"
+                          : "text-foreground/80 hover-menu-item"
                       )}
                       onClick={() => setMobileOpen(false)}
                     >
@@ -232,9 +255,9 @@ export default function Header({ telefono }: { telefono?: string }) {
                     href={`https://wa.me/${WA}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-foreground/5 transition-colors"
+                    className="group flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium text-foreground/80 transition-colors hover-whatsapp"
                   >
-                    <WhatsAppIcon className="h-4 w-4 transition-colors group-hover:text-[#25D366]" />
+                    <WhatsAppIcon className="h-4 w-4 transition-colors" />
                     Hablar por WhatsApp
                   </a>
                   <Link
@@ -251,6 +274,6 @@ export default function Header({ telefono }: { telefono?: string }) {
           </div>
         </nav>
       </div>
-    </header>
+    </motion.header>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { motion } from "motion/react";
 import { loginConUsername, recuperarPasswordPorUsername } from "./actions";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -100,7 +101,12 @@ export default function AdminLoginPage() {
       />
       <div className="absolute inset-0 bg-background/88" />
 
-      <div className="relative z-10 w-full max-w-md">
+      <motion.div 
+        initial={{ opacity: 0, y: 30, scale: 0.95 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.6, type: "spring", stiffness: 200, damping: 20 }}
+        className="relative z-10 w-full max-w-md"
+      >
         {/* Logo */}
         <div className="flex flex-col items-center text-center mb-8">
           <Logo priority className="h-20 mb-3" />
@@ -266,7 +272,7 @@ export default function AdminLoginPage() {
             </>
           )}
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

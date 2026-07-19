@@ -17,6 +17,14 @@ const ORDEN_REDES: (keyof RedesSociales)[] = [
   "linkedin",
 ];
 
+const SOCIAL_HOVER_CLASSES: Record<keyof RedesSociales, string> = {
+  instagram: "hover-instagram",
+  facebook: "hover-facebook",
+  tiktok: "hover-tiktok",
+  youtube: "hover-youtube",
+  linkedin: "hover-linkedin",
+};
+
 export default async function Footer() {
   const config = await getConfiguracionSitio();
   const redes = ORDEN_REDES.filter((r) => config?.redes_sociales?.[r]);
@@ -49,7 +57,10 @@ export default async function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={red}
-                    className="text-muted-foreground hover:text-primary transition-colors"
+                    className={cn(
+                      "text-muted-foreground transition-colors",
+                      SOCIAL_HOVER_CLASSES[red]
+                    )}
                   >
                     <SocialIcon red={red} className="h-5 w-5" />
                   </a>
@@ -68,7 +79,7 @@ export default async function Footer() {
                 <li key={s.slug}>
                   <Link
                     href={`/servicios/${s.slug}`}
-                    className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                    className="text-sm text-muted-foreground hover-text-orange transition-colors"
                   >
                     {s.titulo}
                   </Link>
@@ -77,7 +88,7 @@ export default async function Footer() {
               <li>
                 <Link
                   href="/servicios"
-                  className="text-sm font-semibold text-primary hover:underline"
+                  className="text-sm font-semibold text-primary hover:underline hover-text-orange"
                 >
                   Ver todos los servicios
                 </Link>
@@ -94,7 +105,7 @@ export default async function Footer() {
               <li>
                 <Link
                   href="/legal/terminos-y-condiciones"
-                  className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                  className="text-sm text-muted-foreground hover-text-orange transition-colors"
                 >
                   Términos y condiciones
                 </Link>
@@ -102,7 +113,7 @@ export default async function Footer() {
               <li>
                 <Link
                   href="/legal/privacidad"
-                  className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                  className="text-sm text-muted-foreground hover-text-orange transition-colors"
                 >
                   Política de privacidad
                 </Link>
@@ -110,7 +121,7 @@ export default async function Footer() {
               <li>
                 <Link
                   href="/legal/cookies"
-                  className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                  className="text-sm text-muted-foreground hover-text-orange transition-colors"
                 >
                   Política de cookies
                 </Link>
@@ -129,22 +140,22 @@ export default async function Footer() {
                   href={`https://wa.me/${WA}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors"
+                  className="group flex items-center gap-2 text-sm text-muted-foreground transition-colors hover-whatsapp-icon"
                 >
-                  <WhatsAppIcon className="h-4 w-4 shrink-0 transition-colors group-hover:text-[#25D366]" />
+                  <WhatsAppIcon className="h-4 w-4 shrink-0 transition-colors" />
                   <span>{telefono}</span>
                 </a>
               </li>
               <li>
                 <a
                   href={`mailto:${email}`}
-                  className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors"
+                  className="flex items-center gap-2 text-sm text-muted-foreground hover-text-orange transition-colors"
                 >
                   <Mail className="h-4 w-4 shrink-0" />
                   <span>{email}</span>
                 </a>
               </li>
-              <li className="flex items-center gap-2 text-sm text-muted-foreground">
+              <li className="flex items-center gap-2 text-sm text-muted-foreground hover-text-orange transition-colors">
                 <MapPin className="h-4 w-4 shrink-0" />
                 <span>{direccion}</span>
               </li>
@@ -163,17 +174,17 @@ export default async function Footer() {
           <div className="flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
             <p>© {new Date().getFullYear()} {nombreComercial}. Todos los derechos reservados.</p>
             <div className="flex gap-5">
-              <Link href="/nosotros" className="hover:text-foreground transition-colors">
+              <Link href="/nosotros" className="hover-text-orange transition-colors">
                 Nosotros
               </Link>
-              <Link href="/contacto" className="hover:text-foreground transition-colors">
+              <Link href="/contacto" className="hover-text-orange transition-colors">
                 Contacto
               </Link>
               <a
                 href="/admin/login"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-foreground transition-colors"
+                className="hover-text-orange transition-colors"
               >
                 Acceso Colaborador
               </a>

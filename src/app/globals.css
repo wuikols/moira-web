@@ -245,4 +245,21 @@
     pointer-events: none;
     border: none;
   }
+
+  .hover-whatsapp:hover { color: #25D366 !important; background-color: rgba(37, 211, 102, 0.1) !important; }
+  .hover-whatsapp-icon:hover { color: #25D366 !important; }
+  .hover-instagram:hover { color: #E4405F !important; }
+  .hover-facebook:hover { color: #1877F2 !important; }
+  .hover-tiktok:hover { color: var(--color-foreground) !important; }
+  .hover-youtube:hover { color: #FF0000 !important; }
+  .hover-linkedin:hover { color: #0A66C2 !important; }
+
+  .hover-menu-item:hover {
+    background-color: rgba(255, 106, 0, 0.1) !important;
+    color: #FF6A00 !important;
+  }
+  
+  .hover-text-orange:hover {
+    color: #FF6A00 !important;
+  }
 }

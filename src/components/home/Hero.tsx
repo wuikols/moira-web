@@ -7,6 +7,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Phone, Sparkles } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn, telefonoWhatsappCL } from "@/lib/utils";
+import BackgroundParticles3D from "./BackgroundParticles3D";
 
 const SLIDE_DURATION = 6000;
 
@@ -122,6 +123,9 @@ export default function Hero({ slides, telefono }: { slides?: HeroSlideData[]; t
           )}
         />
         <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#0B0B0D]/70 to-transparent lg:hidden" />
+        
+        {/* Efecto 3D de partículas flotantes */}
+        <BackgroundParticles3D />
       </div>
 
       <div className="relative z-10 container-site">
@@ -206,7 +210,12 @@ export default function Hero({ slides, telefono }: { slides?: HeroSlideData[]; t
             </AnimatePresence>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 mb-10">
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.2, type: "spring", stiffness: 200 }}
+            className="flex flex-col sm:flex-row gap-4 mb-10"
+          >
             <Link href="/cotizar" className={cn(buttonVariants({ size: "lg" }))}>
               Cotizar mi evento
             </Link>
@@ -223,7 +232,7 @@ export default function Hero({ slides, telefono }: { slides?: HeroSlideData[]; t
               <Phone className="h-4 w-4" />
               Hablar por WhatsApp
             </a>
-          </div>
+          </motion.div>
 
           <div className={cn("flex items-center gap-2", slide.flip && "lg:justify-end")}>
             {SLIDES.map((s, i) => (
