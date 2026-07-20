@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sileo } from "sileo";
 import EmojiPicker, { type EmojiClickData } from "emoji-picker-react";
-import { Smile } from "lucide-react";
+import { Smile, Contact } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import WhatsappUbicacion from "@/components/admin/WhatsappUbicacion";
 import {
   Select,
   SelectContent,
@@ -113,6 +114,44 @@ export default function WhatsappHilo({
       textarea.focus();
       textarea.setSelectionRange(inicio + data.emoji.length, inicio + data.emoji.length);
     });
+  }
+
+  async function handleEnviarUbicacion(place: { direccion: string; lat: number; lng: number }) {
+    setEnviando(true);
+    try {
+      const res = await fetch(`/api/admin/whatsapp/conversaciones/${conversacion.id}/mensajes`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ubicacion: place }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "No se pudo enviar la ubicación");
+      sileo.success({ title: "Ubicación enviada" });
+      router.refresh();
+    } catch (err) {
+      sileo.error({ title: err instanceof Error ? err.message : "No se pudo enviar" });
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  async function handleEnviarContacto() {
+    setEnviando(true);
+    try {
+      const res = await fetch(`/api/admin/whatsapp/conversaciones/${conversacion.id}/mensajes`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contacto: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "No se pudo enviar el contacto");
+      sileo.success({ title: "Contacto enviado" });
+      router.refresh();
+    } catch (err) {
+      sileo.error({ title: err instanceof Error ? err.message : "No se pudo enviar" });
+    } finally {
+      setEnviando(false);
+    }
   }
 
   async function handleEnviar() {
@@ -262,6 +301,16 @@ export default function WhatsappHilo({
                   <EmojiPicker onEmojiClick={handleEmojiClick} />
                 </PopoverContent>
               </Popover>
+              <WhatsappUbicacion onEnviar={handleEnviarUbicacion} enviando={enviando} />
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                onClick={handleEnviarContacto}
+                disabled={enviando}
+              >
+                <Contact className="h-4 w-4" />
+              </Button>
               <Button onClick={handleEnviar} disabled={enviando} className="w-fit">
                 {enviando ? "Enviando..." : "Enviar"}
               </Button>
