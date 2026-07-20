@@ -24,6 +24,9 @@ interface Props {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  /** Si se pasa, además de actualizar el texto entrega lat/lng del lugar
+   *  elegido — usado para mandar ubicaciones por WhatsApp. */
+  onPlaceSelected?: (place: { direccion: string; lat: number; lng: number }) => void;
 }
 
 let scriptCargando: Promise<void> | null = null;
@@ -73,10 +76,11 @@ function cargarGoogleMapsScript(apiKey: string): Promise<void> {
   return scriptCargando;
 }
 
-export default function GoogleAddressAutocomplete({ id, value, onChange, placeholder }: Props) {
+export default function GoogleAddressAutocomplete({ id, value, onChange, placeholder, onPlaceSelected }: Props) {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   const inputRef = useRef<HTMLInputElement>(null);
   const onChangeRef = useRef(onChange);
+  const onPlaceSelectedRef = useRef(onPlaceSelected);
 
   // Mantiene la referencia al último onChange sin agregarlo como dependencia
   // del efecto de abajo (que solo debe correr una vez por apiKey/id, no cada
@@ -85,6 +89,9 @@ export default function GoogleAddressAutocomplete({ id, value, onChange, placeho
   // de refs puros.
   useEffect(() => {
     onChangeRef.current = onChange;
+  });
+  useEffect(() => {
+    onPlaceSelectedRef.current = onPlaceSelected;
   });
 
   useEffect(() => {
@@ -96,7 +103,7 @@ export default function GoogleAddressAutocomplete({ id, value, onChange, placeho
         if (cancelado || !inputRef.current || !window.google?.maps?.places) return;
 
         const autocomplete = new window.google.maps.places.Autocomplete(inputRef.current, {
-          fields: ["formatted_address"],
+          fields: ["formatted_address", "geometry"],
           componentRestrictions: { country: "cl" },
         });
 
@@ -104,6 +111,11 @@ export default function GoogleAddressAutocomplete({ id, value, onChange, placeho
           const place = autocomplete.getPlace();
           if (place?.formatted_address) {
             onChangeRef.current(place.formatted_address.toUpperCase());
+          }
+          const lat = place?.geometry?.location?.lat();
+          const lng = place?.geometry?.location?.lng();
+          if (place?.formatted_address && lat !== undefined && lng !== undefined) {
+            onPlaceSelectedRef.current?.({ direccion: place.formatted_address, lat, lng });
           }
         });
       })
@@ -139,7 +151,10 @@ declare global {
             options?: { fields?: string[]; componentRestrictions?: { country: string } }
           ) => {
             addListener: (event: "place_changed", handler: () => void) => void;
-            getPlace: () => { formatted_address?: string };
+            getPlace: () => {
+              formatted_address?: string;
+              geometry?: { location?: { lat: () => number; lng: () => number } };
+            };
           };
         };
       };
