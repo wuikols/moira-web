@@ -3,8 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sileo } from "sileo";
+import EmojiPicker, { type EmojiClickData } from "emoji-picker-react";
+import { Smile } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -39,6 +42,7 @@ export default function WhatsappHilo({
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [textoEditado, setTextoEditado] = useState("");
   const finDeMensajesRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => setMensajes(mensajesIniciales), [mensajesIniciales]);
 
@@ -94,6 +98,21 @@ export default function WhatsappHilo({
     } catch {
       sileo.error({ title: "No se pudo guardar la corrección" });
     }
+  }
+
+  function handleEmojiClick(data: EmojiClickData) {
+    const textarea = textareaRef.current;
+    if (!textarea) {
+      setTexto((t) => t + data.emoji);
+      return;
+    }
+    const inicio = textarea.selectionStart ?? texto.length;
+    const fin = textarea.selectionEnd ?? texto.length;
+    setTexto(texto.slice(0, inicio) + data.emoji + texto.slice(fin));
+    requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(inicio + data.emoji.length, inicio + data.emoji.length);
+    });
   }
 
   async function handleEnviar() {
@@ -222,6 +241,7 @@ export default function WhatsappHilo({
         {dentroDeVentana ? (
           <>
             <Textarea
+              ref={textareaRef}
               rows={2}
               placeholder="Escribe un mensaje..."
               value={texto}
@@ -233,9 +253,19 @@ export default function WhatsappHilo({
                 }
               }}
             />
-            <Button onClick={handleEnviar} disabled={enviando} className="w-fit">
-              {enviando ? "Enviando..." : "Enviar"}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Popover>
+                <PopoverTrigger className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-border bg-input/50 hover:bg-input/70 transition-colors outline-none">
+                  <Smile className="h-4 w-4" />
+                </PopoverTrigger>
+                <PopoverContent className="p-0 w-auto border-none">
+                  <EmojiPicker onEmojiClick={handleEmojiClick} />
+                </PopoverContent>
+              </Popover>
+              <Button onClick={handleEnviar} disabled={enviando} className="w-fit">
+                {enviando ? "Enviando..." : "Enviar"}
+              </Button>
+            </div>
           </>
         ) : (
           <>
