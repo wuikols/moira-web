@@ -107,10 +107,8 @@ botones con el selector:
             />
             <div className="flex items-center gap-2">
               <Popover>
-                <PopoverTrigger asChild>
-                  <Button type="button" size="icon" variant="outline">
-                    <Smile className="h-4 w-4" />
-                  </Button>
+                <PopoverTrigger className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-border bg-input/50 hover:bg-input/70 transition-colors outline-none">
+                  <Smile className="h-4 w-4" />
                 </PopoverTrigger>
                 <PopoverContent className="p-0 w-auto border-none">
                   <EmojiPicker onEmojiClick={handleEmojiClick} />
@@ -518,10 +516,8 @@ export default function WhatsappUbicacion({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button type="button" size="icon" variant="outline">
-          <MapPin className="h-4 w-4" />
-        </Button>
+      <PopoverTrigger className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-border bg-input/50 hover:bg-input/70 transition-colors outline-none">
+        <MapPin className="h-4 w-4" />
       </PopoverTrigger>
       <PopoverContent className="w-72 flex flex-col gap-2">
         <GoogleAddressAutocomplete
@@ -909,10 +905,11 @@ del composer (junto a emoji/ubicación/contacto), más el `<input>` oculto:
                 onChange={handleArchivoElegido}
               />
               <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button type="button" size="icon" variant="outline" disabled={enviando}>
-                    <Paperclip className="h-4 w-4" />
-                  </Button>
+                <DropdownMenuTrigger
+                  disabled={enviando}
+                  className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-border bg-input/50 hover:bg-input/70 transition-colors outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Paperclip className="h-4 w-4" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
                   <DropdownMenuItem onClick={() => abrirSelectorArchivo("imagen")}>
