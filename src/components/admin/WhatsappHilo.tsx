@@ -4,10 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sileo } from "sileo";
 import EmojiPicker, { type EmojiClickData } from "emoji-picker-react";
-import { Smile, Contact } from "lucide-react";
+import { Smile, Contact, Paperclip, Image as ImageIcon, FileText, Music, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import WhatsappUbicacion from "@/components/admin/WhatsappUbicacion";
 import {
   Select,
@@ -44,6 +50,8 @@ export default function WhatsappHilo({
   const [textoEditado, setTextoEditado] = useState("");
   const finDeMensajesRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [tipoAdjunto, setTipoAdjunto] = useState<"imagen" | "documento" | "audio" | "video" | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => setMensajes(mensajesIniciales), [mensajesIniciales]);
 
@@ -151,6 +159,45 @@ export default function WhatsappHilo({
       sileo.error({ title: err instanceof Error ? err.message : "No se pudo enviar" });
     } finally {
       setEnviando(false);
+    }
+  }
+
+  const ACCEPT_POR_TIPO: Record<string, string> = {
+    imagen: "image/jpeg,image/png",
+    documento: ".txt,.xls,.xlsx,.doc,.docx,.ppt,.pptx,.pdf",
+    audio: "audio/aac,audio/amr,audio/mpeg,audio/mp4,audio/ogg",
+    video: "video/3gpp,video/mp4",
+  };
+
+  function abrirSelectorArchivo(tipo: "imagen" | "documento" | "audio" | "video") {
+    setTipoAdjunto(tipo);
+    requestAnimationFrame(() => fileInputRef.current?.click());
+  }
+
+  async function handleArchivoElegido(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !tipoAdjunto) return;
+
+    setEnviando(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("tipo", tipoAdjunto);
+
+      const res = await fetch(`/api/admin/whatsapp/conversaciones/${conversacion.id}/media`, {
+        method: "POST",
+        body: form,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "No se pudo enviar el archivo");
+      sileo.success({ title: "Archivo enviado" });
+      router.refresh();
+    } catch (err) {
+      sileo.error({ title: err instanceof Error ? err.message : "No se pudo enviar" });
+    } finally {
+      setEnviando(false);
+      setTipoAdjunto(null);
     }
   }
 
@@ -293,6 +340,35 @@ export default function WhatsappHilo({
               }}
             />
             <div className="flex items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                className="hidden"
+                accept={tipoAdjunto ? ACCEPT_POR_TIPO[tipoAdjunto] : undefined}
+                onChange={handleArchivoElegido}
+              />
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  disabled={enviando}
+                  className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-border bg-input/50 hover:bg-input/70 transition-colors outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Paperclip className="h-4 w-4" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem onClick={() => abrirSelectorArchivo("imagen")}>
+                    <ImageIcon className="h-4 w-4 mr-2" /> Imagen
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => abrirSelectorArchivo("documento")}>
+                    <FileText className="h-4 w-4 mr-2" /> Documento
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => abrirSelectorArchivo("audio")}>
+                    <Music className="h-4 w-4 mr-2" /> Audio
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => abrirSelectorArchivo("video")}>
+                    <Video className="h-4 w-4 mr-2" /> Video
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
               <Popover>
                 <PopoverTrigger className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-border bg-input/50 hover:bg-input/70 transition-colors outline-none">
                   <Smile className="h-4 w-4" />
