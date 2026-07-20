@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
 import WhatsappHilo from "@/components/admin/WhatsappHilo";
 import type { WhatsappConversacion, WhatsappMensaje, WhatsappPlantilla, UsuarioCrmBasico } from "@/types";
 
@@ -48,6 +48,15 @@ export default async function WhatsappConversacionPage({ params }: Props) {
     .eq("activo", true)
     .order("nombre_completo");
 
+  const admin = createAdminClient();
+  const mensajesConMedia = await Promise.all(
+    ((mensajes ?? []) as WhatsappMensaje[]).map(async (m) => {
+      if (!m.media_path) return m;
+      const { data } = await admin.storage.from("whatsapp-media").createSignedUrl(m.media_path, 3600);
+      return { ...m, mediaUrl: data?.signedUrl };
+    })
+  );
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -70,7 +79,7 @@ export default async function WhatsappConversacionPage({ params }: Props) {
 
       <WhatsappHilo
         conversacion={conversacion as WhatsappConversacion}
-        mensajesIniciales={(mensajes ?? []) as WhatsappMensaje[]}
+        mensajesIniciales={mensajesConMedia}
         plantillas={(plantillas ?? []) as WhatsappPlantilla[]}
         usuarios={(usuarios ?? []) as UsuarioCrmBasico[]}
       />

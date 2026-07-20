@@ -671,6 +671,8 @@ export interface WhatsappMensaje {
   estado_entrega?: WhatsappEstadoEntrega;
   enviado_por?: string;
   created_at: string;
+  /** URL firmada de Storage, generada al cargar la página — no existe en la tabla. */
+  mediaUrl?: string;
 }
 
 export type WhatsappPlantillaEstado = "pendiente" | "aprobada" | "rechazada";

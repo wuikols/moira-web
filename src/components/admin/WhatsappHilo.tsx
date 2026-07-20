@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { sileo } from "sileo";
 import EmojiPicker, { type EmojiClickData } from "emoji-picker-react";
 import { Smile, Contact, Paperclip, Image as ImageIcon, FileText, Music, Video } from "lucide-react";
@@ -27,6 +28,32 @@ import type { WhatsappConversacion, WhatsappMensaje, WhatsappPlantilla, UsuarioC
 
 const VENTANA_HORAS = 24;
 const SIN_ASIGNAR = "sin_asignar";
+
+function renderContenidoMensaje(m: WhatsappMensaje) {
+  if (m.mediaUrl) {
+    if (m.tipo === "imagen") {
+      return (
+        <div className="relative w-56 h-56 rounded-lg overflow-hidden">
+          <Image src={m.mediaUrl} alt={m.contenido ?? "Imagen"} fill sizes="224px" className="object-cover" />
+        </div>
+      );
+    }
+    if (m.tipo === "audio") {
+      return <audio controls src={m.mediaUrl} className="max-w-[240px]" />;
+    }
+    if (m.tipo === "video") {
+      return <video controls src={m.mediaUrl} className="max-w-xs rounded-lg" />;
+    }
+    if (m.tipo === "documento") {
+      return (
+        <a href={m.mediaUrl} target="_blank" rel="noreferrer" className="underline">
+          {m.contenido || "Ver documento"}
+        </a>
+      );
+    }
+  }
+  return m.contenido ?? `[${m.tipo}]`;
+}
 
 export default function WhatsappHilo({
   conversacion,
@@ -298,7 +325,7 @@ export default function WhatsappHilo({
                       : "bg-muted text-foreground rounded-bl-sm"
                   )}
                 >
-                  {m.contenido ?? `[${m.tipo}]`}
+                  {renderContenidoMensaje(m)}
                   {m.direccion === "saliente" && (
                     <button
                       type="button"
