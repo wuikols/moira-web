@@ -655,7 +655,8 @@ export type WhatsappTipoMensaje =
   | "video"
   | "ubicacion"
   | "plantilla"
-  | "otro";
+  | "otro"
+  | "contacto";
 export type WhatsappEstadoEntrega = "enviado" | "entregado" | "leido" | "fallido";
 
 export interface WhatsappMensaje {
