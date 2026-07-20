@@ -38,10 +38,11 @@ interface Props {
     avatarUrl: string | null;
     rol: string;
   };
+  currentUserId: string;
   children: React.ReactNode;
 }
 
-export default function AdminShell({ permisos, badges, esAdmin, notificacionesIniciales, usuario, children }: Props) {
+export default function AdminShell({ permisos, badges, esAdmin, notificacionesIniciales, usuario, currentUserId, children }: Props) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -66,7 +67,7 @@ export default function AdminShell({ permisos, badges, esAdmin, notificacionesIn
   return (
     <div className="min-h-[100dvh] bg-muted">
       {(permisos.leads || permisos.proyectos || permisos.proveedores || permisos.whatsapp) && (
-        <AdminRealtimeNotifier />
+        <AdminRealtimeNotifier currentUserId={currentUserId} />
       )}
 
       {/* Escritorio: grid 2x2 — logo encajado en la intersección

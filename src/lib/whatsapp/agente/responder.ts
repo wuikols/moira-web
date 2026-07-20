@@ -18,6 +18,7 @@ import {
 } from "./herramientas";
 import { enviarTextoLibre } from "@/lib/whatsapp/enviarTextoLibre";
 import { marcarLeidoYEscribiendo } from "@/lib/whatsapp/marcarEscribiendo";
+import { getConfiguracionSitio } from "@/lib/config-sitio";
 
 const MAX_FALLOS = 2;
 const MENSAJE_FALLO =
@@ -65,6 +66,9 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
     .single();
 
   if (!conversacion || conversacion.modo !== "agente_ia") return;
+
+  const configSitio = await getConfiguracionSitio();
+  if (configSitio?.bot_pausado_global) return;
 
   const { data: mensajesRecientes } = await admin
     .from("whatsapp_mensajes")

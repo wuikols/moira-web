@@ -626,6 +626,7 @@ export interface ConfiguracionSitio {
   max_eventos_por_dia: number;
   horario_atencion: HorarioAtencion;
   whatsapp_numeros_notificacion: string[];
+  bot_pausado_global: boolean;
   updated_at: string;
 }
 

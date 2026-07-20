@@ -46,6 +46,69 @@ interface WhatsappMensajeRow {
   contenido?: string;
 }
 
+/** true si nadie es responsable todavía (evita perder leads sin asignar) o
+ *  si el responsable es el usuario actual. */
+function debeNotificar(asignadoA: string | null | undefined, currentUserId: string): boolean {
+  return !asignadoA || asignadoA === currentUserId;
+}
+
+/**
+ * Consulta al vuelo quién tiene asignada la conversación (el broadcast del
+ * mensaje no trae ese dato) y dispara la notificación de escritorio + sonido
+ * si corresponde. Nunca lanza — un fallo acá no debe romper el resto de la
+ * app en tiempo real.
+ */
+async function notificarEscritorioWhatsapp(
+  mensaje: WhatsappMensajeRow,
+  currentUserId: string,
+  router: ReturnType<typeof useRouter>
+): Promise<void> {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+  try {
+    const supabase = createClient();
+    const { data: conversacion } = await supabase
+      .from("whatsapp_conversaciones")
+      .select("asignado_a, nombre_contacto, telefono_cliente")
+      .eq("id", mensaje.conversacion_id)
+      .single();
+
+    if (!conversacion || !debeNotificar(conversacion.asignado_a, currentUserId)) return;
+
+    const titulo = conversacion.nombre_contacto || conversacion.telefono_cliente;
+    const cuerpo = mensaje.contenido ?? `[${mensaje.tipo}]`;
+
+    const notif = new Notification(titulo, { body: cuerpo, icon: "/api/logo/oscuro" });
+    notif.onclick = () => {
+      window.focus();
+      router.push(`/admin/whatsapp/${mensaje.conversacion_id}`);
+      notif.close();
+    };
+    reproducirBeep();
+  } catch (err) {
+    console.error("Error mostrando notificación de escritorio de WhatsApp:", err);
+  }
+}
+
+function reproducirBeep(): void {
+  try {
+    const AudioContextCtor =
+      window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new AudioContextCtor();
+    const oscilador = ctx.createOscillator();
+    const ganancia = ctx.createGain();
+    oscilador.frequency.value = 880;
+    ganancia.gain.setValueAtTime(0.15, ctx.currentTime);
+    ganancia.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+    oscilador.connect(ganancia);
+    ganancia.connect(ctx.destination);
+    oscilador.start();
+    oscilador.stop(ctx.currentTime + 0.3);
+  } catch {
+    // Autoplay bloqueado u API no disponible — sin sonido, no es crítico.
+  }
+}
+
 interface BroadcastChangePayload {
   payload: {
     table: string;
@@ -71,10 +134,16 @@ interface BroadcastChangePayload {
  * Supabase recomienda actualmente, y Postgres Changes no entregó eventos de
  * forma consistente en pruebas para este proyecto.
  */
-export default function AdminRealtimeNotifier() {
+export default function AdminRealtimeNotifier({ currentUserId }: { currentUserId: string }) {
   const router = useRouter();
   const routerRef = useRef(router);
   routerRef.current = router;
+
+  useEffect(() => {
+    if ("Notification" in window && Notification.permission === "default") {
+      void Notification.requestPermission();
+    }
+  }, []);
 
   useEffect(() => {
     const supabase = createClient();
@@ -133,6 +202,7 @@ export default function AdminRealtimeNotifier() {
                 onClick: () => routerRef.current.push(`/admin/whatsapp/${w.conversacion_id}`),
               },
             });
+            void notificarEscritorioWhatsapp(w, currentUserId, routerRef.current);
           }
 
           routerRef.current.refresh();

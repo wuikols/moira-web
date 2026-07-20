@@ -126,6 +126,7 @@ export default async function AdminProtectedLayout({
           avatarUrl: perfil.avatar_url,
           rol: rolInfo?.nombre ?? "",
         }}
+        currentUserId={user.id}
       >
         {children}
       </AdminShell>

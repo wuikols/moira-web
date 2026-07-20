@@ -18,7 +18,7 @@ export default function WhatsappSidebarLista({
   const pathname = usePathname();
 
   return (
-    <div className="w-80 shrink-0 border-r border-border bg-card overflow-y-auto h-full">
+    <div className="flex-1 overflow-y-auto">
       {conversaciones.length === 0 ? (
         <div className="py-16 text-center text-muted-foreground px-4">
           <MessageCircle className="h-8 w-8 mx-auto mb-3" />
@@ -29,23 +29,26 @@ export default function WhatsappSidebarLista({
           {conversaciones.map((c) => {
             const activo = pathname === `/admin/whatsapp/${c.id}`;
             const ultimo = c.ultimoMensaje;
+            const noLeido = !c.leido;
             return (
               <Link
                 key={c.id}
                 href={`/admin/whatsapp/${c.id}`}
                 className={cn(
                   "flex items-center justify-between gap-3 px-4 py-3 transition-colors",
-                  activo ? "bg-primary/10" : "hover:bg-muted/50"
+                  activo ? "bg-primary/10" : noLeido ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-muted/50"
                 )}
               >
                 <div className="min-w-0">
-                  <p className="font-medium text-foreground truncate flex items-center gap-2">
-                    {c.nombre_contacto || c.telefono_cliente}
-                    {!c.leido && (
-                      <span className="h-2 w-2 rounded-full bg-primary shrink-0" aria-label="No leído" />
+                  <p
+                    className={cn(
+                      "truncate",
+                      noLeido ? "font-bold text-foreground" : "font-medium text-foreground"
                     )}
+                  >
+                    {c.nombre_contacto || c.telefono_cliente}
                   </p>
-                  <p className="text-sm text-muted-foreground truncate">
+                  <p className={cn("text-sm truncate", noLeido ? "text-foreground font-medium" : "text-muted-foreground")}>
                     {ultimo
                       ? ultimo.direccion === "saliente"
                         ? `Tú: ${ultimo.contenido ?? `[${ultimo.tipo}]`}`
@@ -53,9 +56,15 @@ export default function WhatsappSidebarLista({
                       : "Sin mensajes"}
                   </p>
                 </div>
-                <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
-                  {formatDate(c.updated_at)}
-                </span>
+                <div className="flex flex-col items-end gap-1 shrink-0">
+                  <span className="text-xs text-muted-foreground whitespace-nowrap">{formatDate(c.updated_at)}</span>
+                  {noLeido && (
+                    <span
+                      className="h-2.5 w-2.5 rounded-full bg-primary"
+                      aria-label="No leído"
+                    />
+                  )}
+                </div>
               </Link>
             );
           })}

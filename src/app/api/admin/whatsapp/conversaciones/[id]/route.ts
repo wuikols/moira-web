@@ -6,6 +6,7 @@ import { requirePermission } from "@/lib/crm/auth";
 const patchSchema = z.object({
   asignado_a: z.string().uuid().nullable().optional(),
   modo: z.enum(["humano", "agente_ia"]).optional(),
+  leido: z.boolean().optional(),
 });
 
 type Params = { params: Promise<{ id: string }> };

@@ -73,6 +73,7 @@ export default function WhatsappHilo({
   const [asignadoA, setAsignadoA] = useState(conversacion.asignado_a ?? SIN_ASIGNAR);
   const [enviando, setEnviando] = useState(false);
   const [modo, setModo] = useState(conversacion.modo);
+  const [leido, setLeido] = useState(conversacion.leido);
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [textoEditado, setTextoEditado] = useState("");
   const finDeMensajesRef = useRef<HTMLDivElement>(null);
@@ -117,6 +118,21 @@ export default function WhatsappHilo({
       router.refresh();
     } catch {
       sileo.error({ title: "No se pudo cambiar el modo" });
+    }
+  }
+
+  async function handleToggleLeido() {
+    const nuevoLeido = !leido;
+    setLeido(nuevoLeido);
+    try {
+      await fetch(`/api/admin/whatsapp/conversaciones/${conversacion.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ leido: nuevoLeido }),
+      });
+      router.refresh();
+    } catch {
+      sileo.error({ title: "No se pudo cambiar el estado de leído" });
     }
   }
 
@@ -292,6 +308,10 @@ export default function WhatsappHilo({
           onClick={handleToggleModo}
         >
           {modo === "agente_ia" ? "🤖 Bot activo" : "🙋 Tomaste el control"}
+        </Button>
+
+        <Button type="button" size="sm" variant="outline" onClick={handleToggleLeido}>
+          {leido ? "Marcar como no leído" : "Marcar como leído"}
         </Button>
       </div>
 
