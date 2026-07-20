@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { sileo } from "sileo";
-import EmojiPicker, { type EmojiClickData } from "emoji-picker-react";
+import EmojiPicker, { EmojiStyle, type EmojiClickData } from "emoji-picker-react";
 import { Smile, Contact, Paperclip, Image as ImageIcon, FileText, Music, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -401,7 +401,7 @@ export default function WhatsappHilo({
                   <Smile className="h-4 w-4" />
                 </PopoverTrigger>
                 <PopoverContent className="p-0 w-auto border-none">
-                  <EmojiPicker onEmojiClick={handleEmojiClick} />
+                  <EmojiPicker onEmojiClick={handleEmojiClick} emojiStyle={EmojiStyle.NATIVE} />
                 </PopoverContent>
               </Popover>
               <WhatsappUbicacion onEnviar={handleEnviarUbicacion} enviando={enviando} />
