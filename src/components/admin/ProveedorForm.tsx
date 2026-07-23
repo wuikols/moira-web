@@ -149,7 +149,7 @@ export default function ProveedorForm({
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="tipo">Tipo de proveedor</Label>
           <Select value={tipo} onValueChange={(v) => setTipo(v as ProveedorTipo)}>
-            <SelectTrigger id="tipo">
+            <SelectTrigger id="tipo" className="w-full">
               <SelectValue placeholder="Selecciona un tipo" />
             </SelectTrigger>
             <SelectContent>
@@ -232,7 +232,7 @@ export default function ProveedorForm({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="banco">Banco</Label>
               <Select value={banco} onValueChange={(v) => setBanco(v ?? "")}>
-                <SelectTrigger id="banco">
+                <SelectTrigger id="banco" className="w-full">
                   <SelectValue placeholder="Selecciona un banco" />
                 </SelectTrigger>
                 <SelectContent>
@@ -247,7 +247,7 @@ export default function ProveedorForm({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="tipo_cuenta">Tipo de cuenta</Label>
               <Select value={tipoCuenta} onValueChange={(v) => setTipoCuenta(v ?? "")}>
-                <SelectTrigger id="tipo_cuenta">
+                <SelectTrigger id="tipo_cuenta" className="w-full">
                   <SelectValue placeholder="Selecciona un tipo" />
                 </SelectTrigger>
                 <SelectContent>

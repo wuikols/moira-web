@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowUpDown, ArrowUp, ArrowDown, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 export interface ColumnaDef<T> {
@@ -22,6 +23,8 @@ export interface FiltroDef<T> {
   titulo: string;
   opciones: { valor: string; label: string }[];
   aplicar: (fila: T, valor: string) => boolean;
+  /** "pills" (default): fila de botones — cómodo con pocas opciones. "select": dropdown — mejor con muchas. */
+  variante?: "pills" | "select";
 }
 
 const POR_PAGINA = 15;
@@ -124,48 +127,77 @@ export default function DataTable<T>({
           />
         </div>
 
-        {todosLosFiltros.map((f, i) => (
-          <div key={f.titulo} className="flex items-center gap-1.5 overflow-x-auto">
-            {todosLosFiltros.length > 1 && (
-              <span className="text-xs font-medium text-muted-foreground whitespace-nowrap pr-0.5">
-                {f.titulo}:
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setFiltrosActivos((prev) => prev.map((v, idx) => (idx === i ? "todos" : v)));
-                setPagina(0);
-              }}
-              className={cn(
-                "px-3 h-9 rounded-lg text-xs font-medium whitespace-nowrap transition-colors",
-                filtrosActivos[i] === "todos"
-                  ? "bg-primary/15 text-primary"
-                  : "text-muted-foreground hover:bg-muted"
+        {todosLosFiltros.map((f, i) =>
+          f.variante === "select" ? (
+            <div key={f.titulo} className="flex items-center gap-1.5">
+              {todosLosFiltros.length > 1 && (
+                <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+                  {f.titulo}:
+                </span>
               )}
-            >
-              Todos
-            </button>
-            {f.opciones.map((op) => (
+              <Select
+                value={filtrosActivos[i]}
+                onValueChange={(v) => {
+                  setFiltrosActivos((prev) => prev.map((val, idx) => (idx === i ? v ?? "todos" : val)));
+                  setPagina(0);
+                }}
+              >
+                <SelectTrigger size="sm" className="w-64">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todos</SelectItem>
+                  {f.opciones.map((op) => (
+                    <SelectItem key={op.valor} value={op.valor}>
+                      {op.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : (
+            <div key={f.titulo} className="flex items-center gap-1.5 overflow-x-auto">
+              {todosLosFiltros.length > 1 && (
+                <span className="text-xs font-medium text-muted-foreground whitespace-nowrap pr-0.5">
+                  {f.titulo}:
+                </span>
+              )}
               <button
-                key={op.valor}
                 type="button"
                 onClick={() => {
-                  setFiltrosActivos((prev) => prev.map((v, idx) => (idx === i ? op.valor : v)));
+                  setFiltrosActivos((prev) => prev.map((v, idx) => (idx === i ? "todos" : v)));
                   setPagina(0);
                 }}
                 className={cn(
                   "px-3 h-9 rounded-lg text-xs font-medium whitespace-nowrap transition-colors",
-                  filtrosActivos[i] === op.valor
+                  filtrosActivos[i] === "todos"
                     ? "bg-primary/15 text-primary"
                     : "text-muted-foreground hover:bg-muted"
                 )}
               >
-                {op.label}
+                Todos
               </button>
-            ))}
-          </div>
-        ))}
+              {f.opciones.map((op) => (
+                <button
+                  key={op.valor}
+                  type="button"
+                  onClick={() => {
+                    setFiltrosActivos((prev) => prev.map((v, idx) => (idx === i ? op.valor : v)));
+                    setPagina(0);
+                  }}
+                  className={cn(
+                    "px-3 h-9 rounded-lg text-xs font-medium whitespace-nowrap transition-colors",
+                    filtrosActivos[i] === op.valor
+                      ? "bg-primary/15 text-primary"
+                      : "text-muted-foreground hover:bg-muted"
+                  )}
+                >
+                  {op.label}
+                </button>
+              ))}
+            </div>
+          )
+        )}
       </div>
 
       {filasProcesadas.length === 0 ? (

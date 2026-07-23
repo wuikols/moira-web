@@ -100,6 +100,7 @@ export default function ProveedoresTable({ proveedores }: { proveedores: Proveed
 
   const filtroTipo: FiltroDef<Proveedor> = {
     titulo: "Tipo",
+    variante: "select",
     opciones: [
       ...PROVEEDOR_TIPOS.map((t) => ({ valor: t, label: PROVEEDOR_TIPO_LABEL[t] })),
       { valor: "sin_categorizar", label: "Sin categorizar" },
