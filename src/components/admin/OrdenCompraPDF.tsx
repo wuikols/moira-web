@@ -42,7 +42,7 @@ interface ProveedorInfo {
   rut?: string;
   contacto_nombre?: string;
   email?: string;
-  telefono?: string;
+  telefonos?: string[];
   direccion?: string;
 }
 
@@ -95,7 +95,9 @@ export default function OrdenCompraPDF({ oc, items, proveedor, empresa, folio }:
               <Text style={pdfSharedStyles.infoHeading}>Contacto</Text>
               {proveedor.contacto_nombre && <Text style={pdfSharedStyles.infoText}>Atención a: {proveedor.contacto_nombre}</Text>}
               {proveedor.email && <Text style={pdfSharedStyles.infoText}>Correo: {proveedor.email}</Text>}
-              {proveedor.telefono && <Text style={pdfSharedStyles.infoText}>Teléfono: {proveedor.telefono}</Text>}
+              {proveedor.telefonos && proveedor.telefonos.length > 0 && (
+                <Text style={pdfSharedStyles.infoText}>Teléfono: {proveedor.telefonos.join(" / ")}</Text>
+              )}
             </View>
             <View style={pdfSharedStyles.infoCol3}>
               <Text style={pdfSharedStyles.infoHeading}>Solicitante</Text>

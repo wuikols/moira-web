@@ -20,7 +20,7 @@ export async function GET(_request: Request, { params }: Params) {
 
   const { data: oc, error } = await supabase
     .from("ordenes_compra")
-    .select("*, oc_items(*), proveedor:proveedores(nombre, rut, contacto_nombre, email, telefono, direccion)")
+    .select("*, oc_items(*), proveedor:proveedores(nombre, rut, contacto_nombre, email, telefonos, direccion)")
     .eq("id", id)
     .single();
 
@@ -30,7 +30,7 @@ export async function GET(_request: Request, { params }: Params) {
 
   const { oc_items, proveedor, ...ocData } = oc as OrdenCompra & {
     oc_items: OcItem[];
-    proveedor: { nombre: string; rut?: string; contacto_nombre?: string; email?: string; telefono?: string; direccion?: string };
+    proveedor: { nombre: string; rut?: string; contacto_nombre?: string; email?: string; telefonos?: string[]; direccion?: string };
   };
 
   const folio = await calcularFolioSecuencial(supabase, "ordenes_compra", ocData.created_at);

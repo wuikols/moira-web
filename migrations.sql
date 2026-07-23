@@ -555,3 +555,17 @@ SELECT id, 'proveedores_bancarios', accion
 FROM roles, unnest(ARRAY['read', 'edit']) AS accion
 WHERE nombre = 'Finanzas y Contabilidad'
 ON CONFLICT DO NOTHING;
+
+-- ---------------------------------------------
+-- Proveedores: sitio web + varios teléfonos de contacto (reemplaza el
+-- teléfono único). Aplicado en producción el 2026-07-23.
+-- ---------------------------------------------
+ALTER TABLE proveedores ADD COLUMN IF NOT EXISTS sitio_web text;
+ALTER TABLE proveedores ADD COLUMN IF NOT EXISTS telefonos text[] NOT NULL DEFAULT '{}';
+
+-- Migra el teléfono único existente al arreglo nuevo antes de soltar la columna.
+UPDATE proveedores
+SET telefonos = ARRAY[telefono]
+WHERE telefono IS NOT NULL AND telefono <> '' AND telefonos = '{}';
+
+ALTER TABLE proveedores DROP COLUMN telefono;

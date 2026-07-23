@@ -12,7 +12,8 @@ const proveedorSchema = z.object({
   rubro: z.string().trim().optional(),
   contacto_nombre: z.string().trim().optional(),
   email: z.string().trim().email().optional().or(z.literal("")),
-  telefono: z.string().trim().refine((v) => !v || isValidTelefonoCL(v), "Teléfono inválido").optional(),
+  telefonos: z.array(z.string().trim().refine((v) => !v || isValidTelefonoCL(v), "Teléfono inválido")).optional(),
+  sitio_web: z.string().trim().url("Sitio web inválido").optional().or(z.literal("")),
   direccion: z.string().trim().optional(),
   comuna: z.string().trim().optional(),
   notas: z.string().trim().optional(),
@@ -54,6 +55,7 @@ export async function PATCH(request: Request, { params }: Params) {
   const datos: Record<string, unknown> = {
     ...parsed.data,
     email: parsed.data.email || undefined,
+    sitio_web: parsed.data.sitio_web || undefined,
     email_confirmacion_pago: parsed.data.email_confirmacion_pago || undefined,
   };
 

@@ -64,7 +64,7 @@ export default function ProveedoresTable({ proveedores }: { proveedores: Proveed
     {
       clave: "contacto",
       titulo: "Contacto",
-      valor: (p) => `${p.contacto_nombre ?? ""} ${p.email ?? ""} ${p.telefono ?? ""}`,
+      valor: (p) => `${p.contacto_nombre ?? ""} ${p.email ?? ""} ${(p.telefonos ?? []).join(" ")}`,
       ocultarEnMovil: true,
       render: (p) => (
         <span className="text-muted-foreground">{p.contacto_nombre || p.email || "—"}</span>

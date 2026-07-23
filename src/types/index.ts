@@ -403,7 +403,8 @@ export interface Proveedor {
   rubro?: string;
   contacto_nombre?: string;
   email?: string;
-  telefono?: string;
+  telefonos: string[];
+  sitio_web?: string;
   direccion?: string;
   comuna?: string;
   notas?: string;

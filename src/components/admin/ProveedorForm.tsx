@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { sileo } from "sileo";
+import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -36,7 +37,10 @@ export default function ProveedorForm({
   const [rubro, setRubro] = useState(proveedor?.rubro ?? "");
   const [contactoNombre, setContactoNombre] = useState(proveedor?.contacto_nombre ?? "");
   const [email, setEmail] = useState(proveedor?.email ?? "");
-  const [telefono, setTelefono] = useState(proveedor?.telefono ?? "");
+  const [telefonos, setTelefonos] = useState<string[]>(
+    proveedor?.telefonos?.length ? proveedor.telefonos : [""]
+  );
+  const [sitioWeb, setSitioWeb] = useState(proveedor?.sitio_web ?? "");
   const [direccion, setDireccion] = useState(proveedor?.direccion ?? "");
   const [comuna, setComuna] = useState(proveedor?.comuna ?? "");
   const [notas, setNotas] = useState(proveedor?.notas ?? "");
@@ -47,11 +51,22 @@ export default function ProveedorForm({
   const [guardando, setGuardando] = useState(false);
   const [rutTouched, setRutTouched] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
-  const [telefonoTouched, setTelefonoTouched] = useState(false);
 
   const rutValido = !rut || isValidRutCL(rut);
   const emailValido = !email || isValidEmail(email);
-  const telefonoValido = !telefono || isValidTelefonoCL(telefono);
+  const telefonosValidos = telefonos.every((t) => !t || isValidTelefonoCL(t));
+
+  function agregarTelefono() {
+    setTelefonos((prev) => [...prev, ""]);
+  }
+
+  function quitarTelefono(idx: number) {
+    setTelefonos((prev) => prev.filter((_, i) => i !== idx));
+  }
+
+  function actualizarTelefono(idx: number, valor: string) {
+    setTelefonos((prev) => prev.map((t, i) => (i === idx ? valor : t)));
+  }
 
   async function handleGuardar() {
     if (!nombre.trim()) {
@@ -66,8 +81,8 @@ export default function ProveedorForm({
       sileo.error({ title: "El email ingresado no es válido" });
       return;
     }
-    if (!telefonoValido) {
-      sileo.error({ title: "El teléfono ingresado no es válido" });
+    if (!telefonosValidos) {
+      sileo.error({ title: "Hay un teléfono ingresado que no es válido" });
       return;
     }
 
@@ -82,7 +97,8 @@ export default function ProveedorForm({
         rubro: tipo === "otros" ? rubro || undefined : undefined,
         contacto_nombre: contactoNombre || undefined,
         email: email || undefined,
-        telefono: telefono || undefined,
+        telefonos: telefonos.map((t) => t.trim()).filter(Boolean),
+        sitio_web: sitioWeb || undefined,
         direccion: direccion || undefined,
         comuna: comuna || undefined,
         notas: notas || undefined,
@@ -185,35 +201,62 @@ export default function ProveedorForm({
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="telefono">Teléfono</Label>
+          <Label htmlFor="email">Email</Label>
           <Input
-            id="telefono"
-            type="tel"
-            placeholder="+56 9 1234 5678"
-            value={telefono}
-            onChange={(e) => setTelefono(formatTelefonoCL(e.target.value))}
-            onBlur={() => setTelefonoTouched(true)}
-            aria-invalid={telefonoTouched && !telefonoValido}
+            id="email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            onBlur={() => setEmailTouched(true)}
+            aria-invalid={emailTouched && !emailValido}
           />
-          {telefonoTouched && !telefonoValido && (
-            <span className="text-xs text-destructive">Ingresa un teléfono chileno completo, ej: +56 9 1234 5678.</span>
+          {emailTouched && !emailValido && (
+            <span className="text-xs text-destructive">Ingresa un correo válido, con @ y dominio.</span>
           )}
         </div>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="sitio-web">Sitio web</Label>
         <Input
-          id="email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          onBlur={() => setEmailTouched(true)}
-          aria-invalid={emailTouched && !emailValido}
+          id="sitio-web"
+          type="url"
+          placeholder="https://..."
+          value={sitioWeb}
+          onChange={(e) => setSitioWeb(e.target.value)}
         />
-        {emailTouched && !emailValido && (
-          <span className="text-xs text-destructive">Ingresa un correo válido, con @ y dominio.</span>
-        )}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <Label>Teléfonos</Label>
+          <Button type="button" variant="outline" size="sm" onClick={agregarTelefono} className="gap-1.5">
+            <Plus className="h-3.5 w-3.5" />
+            Agregar
+          </Button>
+        </div>
+        {telefonos.map((t, idx) => {
+          const valido = !t || isValidTelefonoCL(t);
+          return (
+            <div key={idx} className="flex items-center gap-2">
+              <div className="flex-1 flex flex-col gap-1.5">
+                <Input
+                  type="tel"
+                  placeholder="+56 9 1234 5678"
+                  value={t}
+                  onChange={(e) => actualizarTelefono(idx, formatTelefonoCL(e.target.value))}
+                  aria-invalid={!valido}
+                />
+                {!valido && <span className="text-xs text-destructive">Teléfono inválido.</span>}
+              </div>
+              {telefonos.length > 1 && (
+                <Button type="button" variant="ghost" size="icon" onClick={() => quitarTelefono(idx)} title="Quitar">
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       <SelectorUbicacionChile comuna={comuna} onChange={setComuna} />
