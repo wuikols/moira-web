@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { sileo } from "sileo";
 import { Trash2 } from "lucide-react";
@@ -29,14 +29,11 @@ export default function WhatsappPlantillasManager({
   plantillasIniciales: WhatsappPlantilla[];
 }) {
   const router = useRouter();
-  const [plantillas, setPlantillas] = useState(plantillasIniciales);
   const [nombre, setNombre] = useState("");
-  const [idioma, setIdioma] = useState("es");
+  const [idioma, setIdioma] = useState("es_CL");
   const [categoria, setCategoria] = useState("");
   const [cuerpo, setCuerpo] = useState("");
   const [guardando, setGuardando] = useState(false);
-
-  useEffect(() => setPlantillas(plantillasIniciales), [plantillasIniciales]);
 
   async function handleCrear() {
     if (!nombre.trim() || !cuerpo.trim()) {
@@ -93,10 +90,19 @@ export default function WhatsappPlantillasManager({
     <div className="flex flex-col gap-6">
       <div className="bg-card rounded-xl border border-border p-5 flex flex-col gap-3">
         <h2 className="font-semibold text-foreground">Nueva plantilla</h2>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-3">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="nombre-plantilla">Nombre (igual al de Meta)</Label>
             <Input id="nombre-plantilla" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="idioma-plantilla">Idioma (igual al de Meta)</Label>
+            <Input
+              id="idioma-plantilla"
+              placeholder="es_CL, es, en_US..."
+              value={idioma}
+              onChange={(e) => setIdioma(e.target.value)}
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="categoria-plantilla">Categoría</Label>
@@ -122,10 +128,10 @@ export default function WhatsappPlantillasManager({
         </Button>
       </div>
 
-      {plantillas.length > 0 && (
+      {plantillasIniciales.length > 0 && (
         <div className="bg-card rounded-xl border border-border p-5 flex flex-col gap-3">
           <h2 className="font-semibold text-foreground">Plantillas cargadas</h2>
-          {plantillas.map((p) => (
+          {plantillasIniciales.map((p) => (
             <div key={p.id} className="border border-border rounded-lg p-3 flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-medium text-foreground">{p.nombre}</p>
