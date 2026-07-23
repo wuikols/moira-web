@@ -191,11 +191,36 @@ El texto/tool-calling y la visión se migraron de NVIDIA NIM a **OpenRouter** (`
 **Orden de prioridad, confirmado por el cliente el 2026-07-23: Fase 5b → Módulo de Pagos → Fase 7 → Fase 6.** Ya no es "5b al final" — pasó a ser lo primero. El Módulo de Pagos se agregó como fase nueva, a construir apenas se cierre la 5b. Detalle de cada fase más abajo (las descripciones de 5b/7/6 no cambiaron, solo el orden).
 
 1. **Fase 5b — Agente IA de WhatsApp** — código completo, sin bloqueo de API keys, FAQs reales ya cargadas (13 preguntas, ver `src/config/agente-faqs.ts`). Solo falta: probar con WhatsApp real (los 10 casos de prueba de la Tarea 15 del plan).
-2. **Módulo de Pagos (nuevo, agregado 2026-07-23)** — 🔵 anotado, sin diseñar todavía. Pedido del cliente: tarjeta "Pagos" del Dashboard con datos reales (hoy vacía a propósito, quedó diferida en la Etapa D9) + pestaña "Pagos" en cada Solicitud, con registro manual y también vía medios de pago digitales (POS o link de pago — Transbank, Getnet, etc.). Toca dinero real — antes de construir hay que pasarlo por `/grill-me` igual que Proveedores (ver decisiones abiertas en la sección propia más abajo cuando se diseñe).
+2. **Módulo de Pagos (agregado 2026-07-23)** — ✅ código completo en producción, diseñado vía `/grill-me` y construido el mismo día. Ver sección propia más abajo con el detalle completo y los pendientes de prueba.
 3. **Fase 7 — SEO** (Google Business Profile, Blog, páginas por región) — no iniciada. Orden recomendado: (1) Google Business Profile — rápido y gratis, mayor impacto en búsquedas locales tipo "producción de eventos cerca de mí", requiere acceso a la cuenta Google del cliente, no es trabajo de código; (2) Blog — contenido de intención de compra (ej. "cuánto cuesta un matrimonio en Chile"), paga en meses no semanas, necesita contenido nuevo seguido; (3) Páginas por región (fuera de RM) — solo si el servicio realmente cubre esas zonas, con contenido genuinamente distinto por región (Google penaliza plantillas copiadas con el nombre cambiado).
 4. **Fase 6 — Facturación DTE** (SII directo) y ciclo de pagos — queda al final. No es un bloqueo técnico: Certificado Digital y CAF ya están tramitados. Alcance definido cuando se retome: Factura electrónica + Boleta electrónica + Nota de crédito. **Nota:** revisar si el Módulo de Pagos (fase 2 de este orden) termina cubriendo parte de lo que se pensaba hacer acá, para no duplicar trabajo.
 
 (D9 — rediseño SaaS del panel — sigue aparte, no se reordenó: código listo, sigue pendiente de tu revisión en el navegador, sin fecha fija.)
+
+### Módulo de Pagos — ✅ código completo en producción (2026-07-23), pendiente de prueba
+
+Diseñado vía `/grill-me` completo antes de construir (varias decisiones cerradas contigo una por una). Registra los pagos de clientes contra el calendario de cuotas del contrato (`contrato_hitos`, ya existía) y reemplaza el placeholder estático de la tarjeta "Pagos" del Dashboard.
+
+**Migración aplicada en producción:**
+- Tabla `pagos` (`contrato_id`, `monto`, `fecha_pago`, `medio_pago`, `referencia`, `comprobante_path`, `registrado_por`) — solo medios de pago digitales: `transferencia`, `tarjeta_debito`, `tarjeta_credito`, `pos`, `link_pago`, `otro`. **Sin efectivo**, a pedido tuyo.
+- Bucket privado `pagos-comprobantes` (mismo patrón que `proveedor-documentos`/`personal-documentos`/`ficha-tecnica` — URL firmada de 60 segundos, nunca un link público guardado).
+- Recurso granular nuevo `pagos` (Ver/Crear/Editar/Eliminar) en Roles y Permisos — sembrado con Administrador (total) y Finanzas y Contabilidad (ver/crear/editar, sin eliminar). Ajustable por ti.
+
+**Decisión de diseño clave — asignación en cascada, no manual:** un pago **no** se vincula a mano a un hito específico al registrarlo. `calcularEstadoHitos()` (`src/lib/pagos/calcularEstadoHitos.ts`) distribuye la suma de todos los pagos del contrato sobre sus hitos, en orden, completando cada uno antes de pasar al siguiente — si un pago deja saldo a favor, se abona automáticamente al hito siguiente; si un hito queda con saldo pendiente, se completa con el próximo pago que llegue. El estado de cada hito (pendiente/parcial/pagado) **nunca se guarda**, siempre se calcula en el momento a partir del historial real de pagos — así nunca queda desincronizado.
+
+**Visibilidad en dos niveles** (tu pedido explícito): cualquiera que vea la Solicitud ve el estado de los hitos (pendiente/parcial/pagado), sin necesitar el permiso `pagos`. El detalle de cada pago — monto exacto, medio de pago, comprobante — solo lo ve quien tiene permiso `pagos` de lectura (mismo criterio ya usado con los datos bancarios de Proveedores).
+
+**Construido:**
+- Pestaña "Pagos" en el detalle de la Solicitud (`/admin/cotizaciones/[id]`), visible solo cuando ya existe un Contrato **firmado** (antes no hay hitos reales que mostrar).
+- Formulario para registrar un pago: monto, fecha, medio de pago, número de referencia (obligatorio) y comprobante adjunto (obligatorio, PDF o imagen).
+- Tarjeta "Pagos" real en el Dashboard: "Cobrado este mes" + "Pendiente de cobro" — antes era un placeholder fijo con "No hay pagos registrados aún."
+- Correo automático al cliente (Resend) cada vez que se registra un pago, con la tabla completa de hitos y su estado actualizado — best-effort (nunca bloquea ni rompe el registro del pago si falla el envío).
+
+**Pendiente de tu parte — nunca se probó en el navegador:**
+1. Firma un contrato de prueba (o usa uno existente) y registra un pago parcial, luego otro que complete el hito y deje saldo a favor en el siguiente — confirma que la cascada calcula bien (el mismo ejemplo que usamos para diseñarlo: hito de $1.000.000, pago de $950.000, luego pago de $1.000.000 más).
+2. Confirma que llega el correo de notificación al cliente.
+3. Confirma que un usuario sin permiso `pagos` (ej. Ventas) ve el estado de los hitos pero no el historial de pagos ni el botón de registrar.
+4. Revisa los números de la tarjeta "Pagos" del Dashboard contra la realidad una vez haya pagos de verdad.
 
 **Completadas, ya no bloquean nada:**
 - Copia de PDF con firma (FES) al cliente + fix de caché + autocompletado de Nombre/Dirección — ✅ completa (2026-07-11, ver detalle abajo).
