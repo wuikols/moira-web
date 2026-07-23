@@ -294,6 +294,51 @@ Hasta ahora la única forma de borrar un Cliente o un Contrato, o una Solicitud 
 
 ---
 
+## Configuración WhatsApp (solo Admin) + Categorización de Proveedores — ✅ EN PRODUCCIÓN, con pendientes de prueba (2026-07-23)
+
+### Plantillas de WhatsApp → Configuración, solo Administrador — ✅ completo y probado
+
+Antes la pantalla de plantillas no tenía ningún chequeo de permiso propio (cualquiera con la URL entraba), y crear/editar usaba el permiso genérico `whatsapp` que también tienen Ventas/Producción para el inbox — no estaba realmente restringido a Administrador, como pedías.
+
+- Nueva tab "WhatsApp" en `Configuración` (`soloAdmin: true`, mismo patrón que Roles y Permisos).
+- Página movida de `/admin/whatsapp/plantillas` a `/admin/configuracion/whatsapp`; la ruta vieja redirige a la nueva.
+- Crear/editar/eliminar plantillas ahora usa `requireAdmin()` en vez del permiso genérico.
+- El link "Plantillas" dentro del hilo de WhatsApp solo se muestra a administradores.
+- De paso se encontró y corrigió un bug real: el formulario de plantillas no tenía campo de idioma (quedaba fijo en `"es"`), así que una plantilla aprobada por Meta en otro locale (ej. `es_CL`, como la tuya) se guardaba con el idioma equivocado y el envío real habría fallado en silencio.
+
+**Probado en producción:** cargaste la plantilla `notificacion_lead_nuevo` real, quedó con el idioma correcto y aparece como Aprobada.
+
+### Limpieza de lint (26 errores, 9 warnings → 0) — ✅ completo
+
+De paso se desactivó `react-hooks/set-state-in-effect` (regla nueva de `eslint-config-next` 16.2.9 que marcaba como error patrones ya correctos usados en todo el proyecto — hidratación desde localStorage/next-themes, sync con props/Realtime) y se corrigieron el resto de los hallazgos reales uno por uno (ver commit `db5fe89` para el detalle completo). No afecta ninguna pantalla visible, solo higiene de código.
+
+### Categorización de Proveedores por tipo + ficha técnica de Locales — ✅ código en producción
+
+Diseñado completo vía `/grill-me` contigo, incluyendo una investigación externa (tu NotebookLM) sobre categorías de proveedores y campos típicos de la industria de eventos.
+
+**Migración aplicada en producción (Supabase, proyecto `moiras-producciones`):**
+- `proveedores.tipo` — 10 categorías fijas: `locales`, `audiovisual`, `catering`, `decoracion`, `registro_visual`, `entretenimiento`, `logistica`, `seguridad`, `digital`, `otros`. Nullable — los proveedores existentes quedaron **sin categorizar a propósito** (decidimos no adivinar el tipo a partir del `rubro` de texto libre, para no guardar datos mal categorizados que nadie revisa después).
+- `proveedores.banco`, `tipo_cuenta`, `numero_cuenta`, `email_confirmacion_pago` — datos bancarios del proveedor.
+- `proveedores.telefonos` (arreglo) reemplaza el `telefono` único — con backfill del dato existente, sin pérdida.
+- `proveedores.sitio_web`.
+- Tabla nueva `proveedor_ficha_local` (1:1, `on delete cascade`): `capacidad_aforo_banquete`, `capacidad_aforo_teatro`, `altura_libre_techo`, `potencia_electrica_kva`, `restricciones_decibeles`, `plan_b_clima`.
+- Nuevo recurso granular `proveedores_bancarios` (read+edit), visible y ajustable desde Roles y Permisos — sembrado por defecto solo a **Finanzas y Contabilidad** (Administrador siempre tiene acceso total, como el resto del sistema). **Nota:** los roles del CRM ya no son los 4 originales (Administrador/Ventas/Producción/Finanzas) — hoy hay 8, incluyendo "Finanzas y Contabilidad", "Producción y Operaciones", "Marketing y Ventas", etc. — los fuiste creando/renombrando desde Roles y Permisos en algún momento después del diseño original.
+
+**Código:**
+- El campo "Rubro" (texto libre) solo aparece en el formulario cuando el tipo es "Otros" — para el resto, el tipo ya es la categoría.
+- Sección de datos bancarios oculta por completo (server-side, no solo el input) salvo para quien tenga el permiso `proveedores_bancarios`.
+- Pestaña "Ficha técnica del local" en el detalle del proveedor, solo visible cuando `tipo = "locales"`.
+- Filtro por Tipo en el listado (dropdown, incluye "Sin categorizar"), combinado con el filtro de Documentos que ya existía (`DataTable` ahora soporta varios filtros a la vez).
+- Teléfonos múltiples (agregar/quitar, mismo patrón que los números de notificación de WhatsApp del equipo) + Sitio web.
+- Se corrigieron 2 bugs visuales reales encontrados al probar en el navegador: el dropdown de "Tipo de proveedor" se salía del cuadro con etiquetas largas (faltaba `className="w-full"` en el trigger, mismo patrón que ya usaban los selects de banco), y el filtro de Tipo como fila de botones (pills) era ilegible con 9+ categorías — pasó a ser un dropdown.
+
+**Pendiente de tu parte:**
+1. **Probar la Ficha técnica del local de punta a punta** — nunca se probó en el navegador. Crea un proveedor tipo "Locales" y confirma que la pestaña aparece y guarda bien.
+2. **Confirmar que la restricción de datos bancarios funciona con un usuario real** de rol "Finanzas y Contabilidad" (debe verlos) y con otro rol que no sea Administrador (no debe verlos) — solo se verificó por código, no con una sesión real de otro usuario.
+3. **Categorizar los proveedores existentes** (hoy todos aparecen "Sin categorizar") cuando tengas tiempo — es trabajo manual, no de código.
+
+---
+
 # Roadmap de rediseño (D1–D7, + D8 agregada el 2026-07-08)
 
 Acordado el 2026-07-05: revisión UI/UX + rediseño SaaS del panel (inspirado en Twenty CRM, adoptando su diseño sin migrar) + módulos nuevos, **una etapa a la vez**: D1 Configuración de empresa y sitio → D2 Rediseño SaaS del panel + documentos → D3 Agenda + Google Calendar → D4 Bodega (inventario mixto con asignación a eventos) → D5 Portafolio multimedia + slider administrable → D6 Personal freelance → D7 Agente IA de respuestas (WhatsApp/correo, con horarios de atención: lu–ju 09:00–18:30, vi 09:00–18:00, eventos lunes a domingo).
@@ -510,3 +555,6 @@ Esta etapa se cortó a mitad de camino porque el computador se quedó sin memori
 - **2026-07-12** — Ficha Técnica Fase B: editor visual del plano del evento + panel LED + fotos del lugar; config dinámica de "Empresa y sitio" ya llega a todo el sitio; fix de RUT/Comuna en edición de usuario (ver detalle arriba).
 - **2026-07-12** — **Sincronización en tiempo real entre usuarios del CRM:** cambios en Clientes, Solicitudes, Cotizaciones, Contratos, Actividad, Mensajes de contacto, Proyectos, Fichas técnicas, OCI, Órdenes de compra y RFQs ahora se reflejan solos para cualquier usuario conectado viendo esa pantalla, sin recargar a mano — vía Supabase Realtime. Se habilitaron esas 11 tablas en la publicación `supabase_realtime` (ninguna la tenía antes) y se agregó `RealtimeRefresher.tsx`, montado una sola vez en el layout protegido del admin (cubre todo el panel sin cablear pantalla por pantalla), con debounce de 400ms para no refrescar de más si llegan varios cambios seguidos. RLS sigue aplicando igual que siempre — un usuario solo recibe eventos de filas que ya podría leer. Probado y desplegado en producción (commit `8fd7711`): datos de prueba insertados/editados/borrados en Supabase se reflejaron solos en el panel abierto en el navegador, sin recargar; limpieza de datos de prueba confirmada.
 - **2026-07-12** — Verificación end-to-end de gestión de usuarios (crear/editar/eliminar) en producción, con datos reales limpiados después: confirma que RUT, comuna y el resto de los campos persisten correctamente y que el fix de la Fase B (arriba) quedó bien aplicado.
+- **2026-07-23** — Plantillas de WhatsApp movidas a Configuración, restringidas a Administrador de verdad (antes cualquiera con la URL entraba); bug real corregido de paso (faltaba campo idioma, la plantilla se habría guardado con el idioma equivocado). Ver detalle arriba.
+- **2026-07-23** — Limpieza completa de lint (26 errores, 9 warnings → 0), sin cambios visibles para el usuario. Ver detalle arriba.
+- **2026-07-23** — Categorización de Proveedores por tipo (10 categorías), ficha técnica de Locales, datos bancarios restringidos por permiso, teléfonos múltiples y sitio web — diseñado vía `/grill-me`, migración aplicada en producción, 2 bugs visuales encontrados y corregidos en el navegador (dropdown de Tipo, filtro de Tipo). Ver detalle arriba — quedan 3 pendientes de tu parte (probar Ficha técnica de Locales, confirmar restricción bancaria con usuarios reales, categorizar proveedores existentes).
