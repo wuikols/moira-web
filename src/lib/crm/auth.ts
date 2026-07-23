@@ -89,6 +89,26 @@ export async function esUsuarioAdmin(): Promise<boolean> {
   return !!(perfil?.rol as { es_admin?: boolean } | null)?.es_admin;
 }
 
+/**
+ * Igual que requirePermission() pero para Server Components que solo
+ * necesitan decidir si renderizan algo (ej. campos bancarios de un
+ * proveedor) — nunca lanza, siempre devuelve boolean.
+ */
+export async function tienePermiso(recurso: RecursoCrm, accion: AccionCrm): Promise<boolean> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
+
+  const { data: permitido } = await supabase.rpc("has_permission", {
+    p_recurso: recurso,
+    p_accion: accion,
+  });
+
+  return !!permitido;
+}
+
 export function generarPasswordTemporal(): string {
   const alfabeto =
     "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";

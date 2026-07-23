@@ -367,10 +367,39 @@ export interface ProveedorDocumento {
   created_at: string;
 }
 
+export const PROVEEDOR_TIPOS = [
+  "locales",
+  "audiovisual",
+  "catering",
+  "decoracion",
+  "registro_visual",
+  "entretenimiento",
+  "logistica",
+  "seguridad",
+  "digital",
+  "otros",
+] as const;
+
+export type ProveedorTipo = (typeof PROVEEDOR_TIPOS)[number];
+
+export const PROVEEDOR_TIPO_LABEL: Record<ProveedorTipo, string> = {
+  locales: "Locales y Recintos",
+  audiovisual: "Producción Audiovisual",
+  catering: "Alimentos y Catering",
+  decoracion: "Ambientación y Decoración",
+  registro_visual: "Registro Visual",
+  entretenimiento: "Entretenimiento y Animación",
+  logistica: "Logística y Transporte",
+  seguridad: "Seguridad y Permisos",
+  digital: "Soluciones Web y Digital",
+  otros: "Otros",
+};
+
 export interface Proveedor {
   id: string;
   nombre: string;
   rut?: string;
+  tipo?: ProveedorTipo;
   rubro?: string;
   contacto_nombre?: string;
   email?: string;
@@ -382,6 +411,25 @@ export interface Proveedor {
   created_at: string;
   updated_at: string;
   proveedor_documentos?: ProveedorDocumento[];
+  /** Solo presentes si quien consulta tiene permiso proveedores_bancarios. */
+  banco?: string;
+  tipo_cuenta?: string;
+  numero_cuenta?: string;
+  email_confirmacion_pago?: string;
+  ficha_local?: ProveedorFichaLocal;
+}
+
+export interface ProveedorFichaLocal {
+  id: string;
+  proveedor_id: string;
+  capacidad_aforo_banquete?: number;
+  capacidad_aforo_teatro?: number;
+  altura_libre_techo?: number;
+  potencia_electrica_kva?: number;
+  restricciones_decibeles?: number;
+  plan_b_clima?: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export type RfqEstado = "borrador" | "enviada" | "respondida" | "cerrada";
@@ -463,7 +511,8 @@ export type RecursoCrm =
   | "whatsapp"
   | "usuarios"
   | "portafolio"
-  | "configuracion";
+  | "configuracion"
+  | "proveedores_bancarios";
 
 export type AccionCrm = "read" | "create" | "edit" | "delete";
 

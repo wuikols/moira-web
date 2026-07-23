@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Truck } from "lucide-react";
 import DataTable, { type ColumnaDef, type FiltroDef } from "./DataTable";
 import { estadoVencimiento } from "@/lib/utils";
-import type { Proveedor, ProveedorDocumento } from "@/types";
+import { PROVEEDOR_TIPOS, PROVEEDOR_TIPO_LABEL, type Proveedor, type ProveedorDocumento } from "@/types";
 
 const BADGE_ESTILOS: Record<string, string> = {
   vigente: "bg-success/15 text-success",
@@ -46,6 +46,22 @@ export default function ProveedoresTable({ proveedores }: { proveedores: Proveed
       ),
     },
     {
+      clave: "tipo",
+      titulo: "Tipo",
+      valor: (p) => (p.tipo ? PROVEEDOR_TIPO_LABEL[p.tipo] : "Sin categorizar"),
+      render: (p) => (
+        <span
+          className={
+            p.tipo
+              ? "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary"
+              : "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground"
+          }
+        >
+          {p.tipo ? PROVEEDOR_TIPO_LABEL[p.tipo] : "Sin categorizar"}
+        </span>
+      ),
+    },
+    {
       clave: "contacto",
       titulo: "Contacto",
       valor: (p) => `${p.contacto_nombre ?? ""} ${p.email ?? ""} ${p.telefono ?? ""}`,
@@ -71,7 +87,7 @@ export default function ProveedoresTable({ proveedores }: { proveedores: Proveed
     },
   ];
 
-  const filtro: FiltroDef<Proveedor> = {
+  const filtroDocumentos: FiltroDef<Proveedor> = {
     titulo: "Documentos",
     opciones: [
       { valor: "vencido", label: "Con documento vencido" },
@@ -82,11 +98,20 @@ export default function ProveedoresTable({ proveedores }: { proveedores: Proveed
     aplicar: (p, valor) => peorEstado(p.proveedor_documentos ?? []) === valor,
   };
 
+  const filtroTipo: FiltroDef<Proveedor> = {
+    titulo: "Tipo",
+    opciones: [
+      ...PROVEEDOR_TIPOS.map((t) => ({ valor: t, label: PROVEEDOR_TIPO_LABEL[t] })),
+      { valor: "sin_categorizar", label: "Sin categorizar" },
+    ],
+    aplicar: (p, valor) => (valor === "sin_categorizar" ? !p.tipo : p.tipo === valor),
+  };
+
   return (
     <DataTable
       filas={proveedores}
       columnas={columnas}
-      filtro={filtro}
+      filtros={[filtroTipo, filtroDocumentos]}
       onFilaClick={(p) => router.push(`/admin/proveedores/${p.id}`)}
       vacio={
         <div className="flex flex-col items-center gap-3">

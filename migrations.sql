@@ -492,3 +492,66 @@ ALTER TABLE configuracion_sitio
 ALTER TABLE whatsapp_conversaciones
   ADD COLUMN IF NOT EXISTS bot_datos_recopilados JSONB NOT NULL DEFAULT '{}',
   ADD COLUMN IF NOT EXISTS bot_fallos_consecutivos INT NOT NULL DEFAULT 0;
+
+-- ---------------------------------------------
+-- Categorización de Proveedores: tipo, datos bancarios, ficha técnica de
+-- locales. Diseñado vía /grill-me con el cliente antes de construir.
+-- Aplicado en producción el 2026-07-23.
+-- ---------------------------------------------
+
+-- Tipo de proveedor (categorización fija + "otros"), nullable para no forzar
+-- a categorizar de golpe los proveedores existentes.
+ALTER TABLE proveedores ADD COLUMN IF NOT EXISTS tipo text
+  CHECK (tipo IN (
+    'locales', 'audiovisual', 'catering', 'decoracion',
+    'registro_visual', 'entretenimiento', 'logistica',
+    'seguridad', 'digital', 'otros'
+  ));
+
+-- Datos bancarios del proveedor, para pagos. Visibilidad restringida a
+-- Administrador/Finanzas se resuelve a nivel de aplicación (select de
+-- columnas), no en RLS — mismo criterio ya usado en el resto del CRM.
+ALTER TABLE proveedores ADD COLUMN IF NOT EXISTS banco text;
+ALTER TABLE proveedores ADD COLUMN IF NOT EXISTS tipo_cuenta text;
+ALTER TABLE proveedores ADD COLUMN IF NOT EXISTS numero_cuenta text;
+ALTER TABLE proveedores ADD COLUMN IF NOT EXISTS email_confirmacion_pago text;
+
+-- Ficha técnica específica para proveedores tipo "locales" (venues).
+CREATE TABLE IF NOT EXISTS proveedor_ficha_local (
+  id uuid primary key default gen_random_uuid(),
+  proveedor_id uuid not null unique references proveedores(id) on delete cascade,
+  capacidad_aforo_banquete integer,
+  capacidad_aforo_teatro integer,
+  altura_libre_techo numeric,
+  potencia_electrica_kva numeric,
+  restricciones_decibeles numeric,
+  plan_b_clima text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+CREATE TRIGGER set_updated_at
+  BEFORE UPDATE ON proveedor_ficha_local
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+ALTER TABLE proveedor_ficha_local ENABLE ROW LEVEL SECURITY;
+
+-- Mismo permiso "proveedores" que ya gobierna la tabla principal — es una
+-- extensión de la ficha del proveedor, no un módulo nuevo.
+CREATE POLICY "proveedor_ficha_local select" ON proveedor_ficha_local
+  FOR SELECT USING (has_permission('proveedores', 'read'));
+CREATE POLICY "proveedor_ficha_local insert" ON proveedor_ficha_local
+  FOR INSERT WITH CHECK (has_permission('proveedores', 'create'));
+CREATE POLICY "proveedor_ficha_local update" ON proveedor_ficha_local
+  FOR UPDATE USING (has_permission('proveedores', 'edit')) WITH CHECK (has_permission('proveedores', 'edit'));
+CREATE POLICY "proveedor_ficha_local delete" ON proveedor_ficha_local
+  FOR DELETE USING (has_permission('proveedores', 'delete'));
+
+-- Nuevo recurso granular para restringir los datos bancarios del proveedor
+-- a Administrador (bypass automático via es_admin) y Finanzas y Contabilidad.
+-- No se otorga a Producción y Operaciones pese a que gestionan proveedores.
+INSERT INTO rol_permisos (rol_id, recurso, accion)
+SELECT id, 'proveedores_bancarios', accion
+FROM roles, unnest(ARRAY['read', 'edit']) AS accion
+WHERE nombre = 'Finanzas y Contabilidad'
+ON CONFLICT DO NOTHING;

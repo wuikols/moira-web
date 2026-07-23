@@ -3,9 +3,11 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { tienePermiso } from "@/lib/crm/auth";
 import ProveedorForm from "@/components/admin/ProveedorForm";
 import ProveedorDocumentos from "@/components/admin/ProveedorDocumentos";
-import type { Proveedor, ProveedorDocumento } from "@/types";
+import ProveedorFichaLocalForm from "@/components/admin/ProveedorFichaLocalForm";
+import type { Proveedor, ProveedorDocumento, ProveedorFichaLocal } from "@/types";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -20,17 +22,33 @@ export default async function ProveedorDetailPage({ params }: Props) {
   const { id } = await params;
   const supabase = await createClient();
 
-  const { data: proveedor, error } = await supabase
-    .from("proveedores")
-    .select("*, proveedor_documentos(*)")
-    .eq("id", id)
-    .single();
+  const [{ data: proveedor, error }, mostrarBancario] = await Promise.all([
+    supabase
+      .from("proveedores")
+      .select("*, proveedor_documentos(*), ficha_local:proveedor_ficha_local(*)")
+      .eq("id", id)
+      .single(),
+    tienePermiso("proveedores_bancarios", "edit"),
+  ]);
 
   if (error || !proveedor) notFound();
 
-  const { proveedor_documentos, ...proveedorData } = proveedor as Proveedor & {
+  const { proveedor_documentos, ficha_local, ...proveedorData } = proveedor as Proveedor & {
     proveedor_documentos: ProveedorDocumento[];
+    ficha_local: ProveedorFichaLocal | ProveedorFichaLocal[] | null;
   };
+
+  // Los datos bancarios viajaron en el select("*") — si no tiene el permiso
+  // dedicado, se quitan acá antes de que el Server Component los serialice
+  // hacia el cliente. No basta con ocultarlos en el formulario.
+  if (!mostrarBancario) {
+    delete proveedorData.banco;
+    delete proveedorData.tipo_cuenta;
+    delete proveedorData.numero_cuenta;
+    delete proveedorData.email_confirmacion_pago;
+  }
+
+  const fichaLocal = Array.isArray(ficha_local) ? ficha_local[0] : ficha_local;
 
   return (
     <div className="max-w-5xl">
@@ -45,7 +63,10 @@ export default async function ProveedorDetailPage({ params }: Props) {
       </div>
 
       <div className="flex flex-col gap-6">
-        <ProveedorForm proveedor={proveedorData} />
+        <ProveedorForm proveedor={proveedorData} mostrarBancario={mostrarBancario} />
+        {proveedorData.tipo === "locales" && (
+          <ProveedorFichaLocalForm proveedorId={id} ficha={fichaLocal ?? undefined} />
+        )}
         <ProveedorDocumentos proveedorId={id} documentos={proveedor_documentos ?? []} />
       </div>
     </div>

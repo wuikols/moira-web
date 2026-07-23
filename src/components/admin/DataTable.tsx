@@ -35,17 +35,23 @@ export default function DataTable<T>({
   filas,
   columnas,
   filtro,
+  filtros,
   onFilaClick,
   vacio,
 }: {
   filas: T[];
   columnas: ColumnaDef<T>[];
+  /** Un solo filtro. Para más de uno, usar `filtros` en su lugar. */
   filtro?: FiltroDef<T>;
+  /** Varios filtros combinables (AND) — cada uno con su propia fila de botones. */
+  filtros?: FiltroDef<T>[];
   onFilaClick?: (fila: T) => void;
   vacio?: React.ReactNode;
 }) {
+  const todosLosFiltros = useMemo(() => filtros ?? (filtro ? [filtro] : []), [filtros, filtro]);
+
   const [busqueda, setBusqueda] = useState("");
-  const [filtroActivo, setFiltroActivo] = useState<string>("todos");
+  const [filtrosActivos, setFiltrosActivos] = useState<string[]>(() => todosLosFiltros.map(() => "todos"));
   const [ordenPor, setOrdenPor] = useState<string | null>(null);
   const [ordenAsc, setOrdenAsc] = useState(true);
   const [pagina, setPagina] = useState(0);
@@ -53,9 +59,12 @@ export default function DataTable<T>({
   const filasProcesadas = useMemo(() => {
     let resultado = filas;
 
-    if (filtro && filtroActivo !== "todos") {
-      resultado = resultado.filter((f) => filtro.aplicar(f, filtroActivo));
-    }
+    todosLosFiltros.forEach((f, i) => {
+      const valor = filtrosActivos[i];
+      if (valor && valor !== "todos") {
+        resultado = resultado.filter((fila) => f.aplicar(fila, valor));
+      }
+    });
 
     const texto = busqueda.trim().toLowerCase();
     if (texto) {
@@ -80,7 +89,7 @@ export default function DataTable<T>({
     }
 
     return resultado;
-  }, [filas, columnas, filtro, filtroActivo, busqueda, ordenPor, ordenAsc]);
+  }, [filas, columnas, todosLosFiltros, filtrosActivos, busqueda, ordenPor, ordenAsc]);
 
   const totalPaginas = Math.max(1, Math.ceil(filasProcesadas.length / POR_PAGINA));
   const paginaActual = Math.min(pagina, totalPaginas - 1);
@@ -115,34 +124,39 @@ export default function DataTable<T>({
           />
         </div>
 
-        {filtro && (
-          <div className="flex gap-1.5 overflow-x-auto">
+        {todosLosFiltros.map((f, i) => (
+          <div key={f.titulo} className="flex items-center gap-1.5 overflow-x-auto">
+            {todosLosFiltros.length > 1 && (
+              <span className="text-xs font-medium text-muted-foreground whitespace-nowrap pr-0.5">
+                {f.titulo}:
+              </span>
+            )}
             <button
               type="button"
               onClick={() => {
-                setFiltroActivo("todos");
+                setFiltrosActivos((prev) => prev.map((v, idx) => (idx === i ? "todos" : v)));
                 setPagina(0);
               }}
               className={cn(
                 "px-3 h-9 rounded-lg text-xs font-medium whitespace-nowrap transition-colors",
-                filtroActivo === "todos"
+                filtrosActivos[i] === "todos"
                   ? "bg-primary/15 text-primary"
                   : "text-muted-foreground hover:bg-muted"
               )}
             >
               Todos
             </button>
-            {filtro.opciones.map((op) => (
+            {f.opciones.map((op) => (
               <button
                 key={op.valor}
                 type="button"
                 onClick={() => {
-                  setFiltroActivo(op.valor);
+                  setFiltrosActivos((prev) => prev.map((v, idx) => (idx === i ? op.valor : v)));
                   setPagina(0);
                 }}
                 className={cn(
                   "px-3 h-9 rounded-lg text-xs font-medium whitespace-nowrap transition-colors",
-                  filtroActivo === op.valor
+                  filtrosActivos[i] === op.valor
                     ? "bg-primary/15 text-primary"
                     : "text-muted-foreground hover:bg-muted"
                 )}
@@ -151,7 +165,7 @@ export default function DataTable<T>({
               </button>
             ))}
           </div>
-        )}
+        ))}
       </div>
 
       {filasProcesadas.length === 0 ? (

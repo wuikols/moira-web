@@ -7,16 +7,32 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import SelectorUbicacionChile from "./SelectorUbicacionChile";
+import { BANCOS_CHILE, TIPOS_CUENTA_CHILE } from "@/config/bancos-chile";
 import { formatTelefonoCL, isValidTelefonoCL, isValidEmail, formatRutMientrasEscribe, isValidRutCL } from "@/lib/utils";
-import type { Proveedor } from "@/types";
+import { PROVEEDOR_TIPOS, PROVEEDOR_TIPO_LABEL, type Proveedor, type ProveedorTipo } from "@/types";
 
-export default function ProveedorForm({ proveedor }: { proveedor?: Proveedor }) {
+export default function ProveedorForm({
+  proveedor,
+  mostrarBancario,
+}: {
+  proveedor?: Proveedor;
+  /** Si quien edita tiene permiso proveedores_bancarios (edit) — si no, la sección ni se renderiza. */
+  mostrarBancario: boolean;
+}) {
   const router = useRouter();
   const esEdicion = !!proveedor;
 
   const [nombre, setNombre] = useState(proveedor?.nombre ?? "");
   const [rut, setRut] = useState(proveedor?.rut ?? "");
+  const [tipo, setTipo] = useState<ProveedorTipo | "">(proveedor?.tipo ?? "");
   const [rubro, setRubro] = useState(proveedor?.rubro ?? "");
   const [contactoNombre, setContactoNombre] = useState(proveedor?.contacto_nombre ?? "");
   const [email, setEmail] = useState(proveedor?.email ?? "");
@@ -24,6 +40,10 @@ export default function ProveedorForm({ proveedor }: { proveedor?: Proveedor }) 
   const [direccion, setDireccion] = useState(proveedor?.direccion ?? "");
   const [comuna, setComuna] = useState(proveedor?.comuna ?? "");
   const [notas, setNotas] = useState(proveedor?.notas ?? "");
+  const [banco, setBanco] = useState(proveedor?.banco ?? "");
+  const [tipoCuenta, setTipoCuenta] = useState(proveedor?.tipo_cuenta ?? "");
+  const [numeroCuenta, setNumeroCuenta] = useState(proveedor?.numero_cuenta ?? "");
+  const [emailPago, setEmailPago] = useState(proveedor?.email_confirmacion_pago ?? "");
   const [guardando, setGuardando] = useState(false);
   const [rutTouched, setRutTouched] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
@@ -56,13 +76,22 @@ export default function ProveedorForm({ proveedor }: { proveedor?: Proveedor }) 
       const body = {
         nombre,
         rut: rut || undefined,
-        rubro: rubro || undefined,
+        tipo: tipo || undefined,
+        // Rubro (texto libre) solo tiene sentido para "Otros" — para el resto
+        // el tipo ya es la categoría.
+        rubro: tipo === "otros" ? rubro || undefined : undefined,
         contacto_nombre: contactoNombre || undefined,
         email: email || undefined,
         telefono: telefono || undefined,
         direccion: direccion || undefined,
         comuna: comuna || undefined,
         notas: notas || undefined,
+        ...(mostrarBancario && {
+          banco: banco || undefined,
+          tipo_cuenta: tipoCuenta || undefined,
+          numero_cuenta: numeroCuenta || undefined,
+          email_confirmacion_pago: emailPago || undefined,
+        }),
       };
 
       const res = await fetch(
@@ -118,15 +147,33 @@ export default function ProveedorForm({ proveedor }: { proveedor?: Proveedor }) 
           )}
         </div>
         <div className="flex flex-col gap-1.5">
+          <Label htmlFor="tipo">Tipo de proveedor</Label>
+          <Select value={tipo} onValueChange={(v) => setTipo(v as ProveedorTipo)}>
+            <SelectTrigger id="tipo">
+              <SelectValue placeholder="Selecciona un tipo" />
+            </SelectTrigger>
+            <SelectContent>
+              {PROVEEDOR_TIPOS.map((t) => (
+                <SelectItem key={t} value={t}>
+                  {PROVEEDOR_TIPO_LABEL[t]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      {tipo === "otros" && (
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor="rubro">Rubro</Label>
           <Input
             id="rubro"
-            placeholder="Ej: catering, sonido, decoración"
+            placeholder="Ej: transporte de invitados, arriendo de vajilla..."
             value={rubro}
             onChange={(e) => setRubro(e.target.value)}
           />
         </div>
-      </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
@@ -175,6 +222,61 @@ export default function ProveedorForm({ proveedor }: { proveedor?: Proveedor }) 
         <Label htmlFor="direccion">Dirección</Label>
         <Input id="direccion" value={direccion} onChange={(e) => setDireccion(e.target.value)} />
       </div>
+
+      {mostrarBancario && (
+        <div className="flex flex-col gap-3 border border-border rounded-lg p-3.5">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            Datos bancarios (solo Administrador y Finanzas)
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="banco">Banco</Label>
+              <Select value={banco} onValueChange={(v) => setBanco(v ?? "")}>
+                <SelectTrigger id="banco">
+                  <SelectValue placeholder="Selecciona un banco" />
+                </SelectTrigger>
+                <SelectContent>
+                  {BANCOS_CHILE.map((b) => (
+                    <SelectItem key={b} value={b}>
+                      {b}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="tipo_cuenta">Tipo de cuenta</Label>
+              <Select value={tipoCuenta} onValueChange={(v) => setTipoCuenta(v ?? "")}>
+                <SelectTrigger id="tipo_cuenta">
+                  <SelectValue placeholder="Selecciona un tipo" />
+                </SelectTrigger>
+                <SelectContent>
+                  {TIPOS_CUENTA_CHILE.map((t) => (
+                    <SelectItem key={t} value={t}>
+                      {t}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="numero_cuenta">N° de cuenta</Label>
+              <Input id="numero_cuenta" value={numeroCuenta} onChange={(e) => setNumeroCuenta(e.target.value)} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="email_pago">Correo de confirmación de pago</Label>
+              <Input
+                id="email_pago"
+                type="email"
+                value={emailPago}
+                onChange={(e) => setEmailPago(e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="notas">Notas</Label>

@@ -3,10 +3,12 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/crm/auth";
 import { isValidRutCL, isValidTelefonoCL } from "@/lib/utils";
+import { PROVEEDOR_TIPOS } from "@/types";
 
 const proveedorSchema = z.object({
   nombre: z.string().trim().min(1),
   rut: z.string().trim().refine((v) => !v || isValidRutCL(v), "RUT inválido").optional(),
+  tipo: z.enum(PROVEEDOR_TIPOS).optional(),
   rubro: z.string().trim().optional(),
   contacto_nombre: z.string().trim().optional(),
   email: z.string().trim().email().optional().or(z.literal("")),
@@ -15,6 +17,10 @@ const proveedorSchema = z.object({
   comuna: z.string().trim().optional(),
   notas: z.string().trim().optional(),
   activo: z.boolean().optional(),
+  banco: z.string().trim().optional(),
+  tipo_cuenta: z.string().trim().optional(),
+  numero_cuenta: z.string().trim().optional(),
+  email_confirmacion_pago: z.string().trim().email().optional().or(z.literal("")),
 });
 
 type Params = { params: Promise<{ id: string }> };
@@ -45,11 +51,22 @@ export async function PATCH(request: Request, { params }: Params) {
     );
   }
 
+  const datos: Record<string, unknown> = {
+    ...parsed.data,
+    email: parsed.data.email || undefined,
+    email_confirmacion_pago: parsed.data.email_confirmacion_pago || undefined,
+  };
+
+  const permisoBancario = await requirePermission("proveedores_bancarios", "edit");
+  if (!permisoBancario.ok) {
+    delete datos.banco;
+    delete datos.tipo_cuenta;
+    delete datos.numero_cuenta;
+    delete datos.email_confirmacion_pago;
+  }
+
   const admin = createAdminClient();
-  const { error } = await admin
-    .from("proveedores")
-    .update({ ...parsed.data, email: parsed.data.email || undefined })
-    .eq("id", id);
+  const { error } = await admin.from("proveedores").update(datos).eq("id", id);
 
   if (error) {
     console.error("Error actualizando proveedor:", error);
