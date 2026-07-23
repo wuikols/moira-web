@@ -68,6 +68,10 @@ export const FAQS_AGENTE: FaqAgente[] = [
     respuesta:
       "La visita técnica al lugar se coordina directamente con el proveedor del recinto. Cuéntame si ya tienes lugar elegido o si necesitas que te ayudemos a buscar uno.",
   },
+  {
+    pregunta: "¿Con cuánta anticipación debo reservar?",
+    respuesta: "Recomendamos gestionar tu evento con al menos 2 semanas de anticipación.",
+  },
 ];
 
 /** Arma el bloque de texto con todas las FAQs para incluir en el prompt del sistema. */
