@@ -131,6 +131,48 @@ export interface Contrato {
   contrato_hitos?: ContratoHito[];
 }
 
+export const MEDIOS_PAGO = [
+  "transferencia",
+  "tarjeta_debito",
+  "tarjeta_credito",
+  "pos",
+  "link_pago",
+  "otro",
+] as const;
+
+export type MedioPago = (typeof MEDIOS_PAGO)[number];
+
+export const MEDIO_PAGO_LABEL: Record<MedioPago, string> = {
+  transferencia: "Transferencia",
+  tarjeta_debito: "Tarjeta de débito",
+  tarjeta_credito: "Tarjeta de crédito",
+  pos: "POS",
+  link_pago: "Link de pago",
+  otro: "Otro",
+};
+
+export interface Pago {
+  id: string;
+  contrato_id: string;
+  monto: number;
+  fecha_pago: string;
+  medio_pago: MedioPago;
+  referencia?: string;
+  comprobante_path?: string;
+  registrado_por?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Estado calculado de un hito tras aplicarle la cascada de pagos — nunca se guarda, se deriva. */
+export type EstadoHitoPago = "pendiente" | "parcial" | "pagado";
+
+export interface HitoConEstadoPago extends ContratoHito {
+  estado: EstadoHitoPago;
+  montoPagado: number;
+  saldo: number;
+}
+
 export interface FichaTecnicaEventoItem {
   id: string;
   ficha_tecnica_id: string;
@@ -513,7 +555,8 @@ export type RecursoCrm =
   | "usuarios"
   | "portafolio"
   | "configuracion"
-  | "proveedores_bancarios";
+  | "proveedores_bancarios"
+  | "pagos";
 
 export type AccionCrm = "read" | "create" | "edit" | "delete";
 

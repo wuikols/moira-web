@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { esUsuarioAdmin } from "@/lib/crm/auth";
+import { calcularEstadoHitos } from "@/lib/pagos/calcularEstadoHitos";
+import PagosTab from "@/components/admin/PagosTab";
 import { ArrowLeft, Download, Phone, Mail } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -16,7 +18,16 @@ import ContratoForm from "@/components/admin/ContratoForm";
 import ActividadTimeline, { type Actividad } from "@/components/admin/ActividadTimeline";
 import IniciarFichaTecnicaButton from "@/components/admin/IniciarFichaTecnicaButton";
 import FichaTecnicaEventoEditor from "@/components/admin/FichaTecnicaEventoEditor";
-import type { Cliente, Cotizacion, Contrato, Propuesta, UsuarioCrmBasico, FichaTecnicaEvento } from "@/types";
+import type {
+  Cliente,
+  Cotizacion,
+  Contrato,
+  ContratoHito,
+  Propuesta,
+  UsuarioCrmBasico,
+  FichaTecnicaEvento,
+  Pago,
+} from "@/types";
 import { getServicio } from "@/config/servicios";
 import ClienteCotizanteForm from "@/components/admin/ClienteCotizanteForm";
 
@@ -78,6 +89,41 @@ export default async function CotizacionDetailPage({ params }: Props) {
     .select("*, contrato_hitos(*)")
     .eq("cotizacion_id", id)
     .order("numero_version", { ascending: false });
+
+  const contratoFirmado = (contratos as Contrato[] | null)?.find((ct) => ct.estado === "firmado");
+
+  const { data: puedeVerPagos } = await supabase.rpc("has_permission", {
+    p_recurso: "pagos",
+    p_accion: "read",
+  });
+  const { data: puedeCrearPagos } = await supabase.rpc("has_permission", {
+    p_recurso: "pagos",
+    p_accion: "create",
+  });
+  const { data: puedeEliminarPagos } = await supabase.rpc("has_permission", {
+    p_recurso: "pagos",
+    p_accion: "delete",
+  });
+
+  // El estado de los hitos (pendiente/parcial/pagado) se calcula siempre con
+  // el cliente admin — cualquiera que vea la Solicitud lo ve, aunque no
+  // tenga permiso "pagos" (que solo gobierna ver el detalle de cada pago).
+  let hitosConEstado: ReturnType<typeof calcularEstadoHitos> = [];
+  let pagosDelContrato: Pago[] = [];
+  if (contratoFirmado) {
+    const admin = createAdminClient();
+    const { data: pagosData } = await admin
+      .from("pagos")
+      .select("*")
+      .eq("contrato_id", contratoFirmado.id)
+      .order("fecha_pago", { ascending: true });
+
+    pagosDelContrato = (pagosData ?? []) as Pago[];
+    hitosConEstado = calcularEstadoHitos(
+      (contratoFirmado.contrato_hitos ?? []) as ContratoHito[],
+      pagosDelContrato
+    );
+  }
 
   const propuestaAprobadaSinContrato = (propuestas as Propuesta[] | null)?.find(
     (p) => p.estado === "aprobada" && !contratos?.some((c) => c.propuesta_id === p.id)
@@ -168,6 +214,7 @@ export default async function CotizacionDetailPage({ params }: Props) {
               <TabsTrigger value="contratos">
                 Contratos{contratos?.length ? ` (${contratos.length})` : ""}
               </TabsTrigger>
+              {contratoFirmado && <TabsTrigger value="pagos">Pagos</TabsTrigger>}
               <TabsTrigger value="actividad">Actividad</TabsTrigger>
             </TabsList>
 
@@ -334,6 +381,18 @@ export default async function CotizacionDetailPage({ params }: Props) {
                 )
               )}
             </TabsContent>
+
+            {contratoFirmado && (
+              <TabsContent value="pagos">
+                <PagosTab
+                  contratoId={contratoFirmado.id}
+                  hitos={hitosConEstado}
+                  pagos={puedeVerPagos ? pagosDelContrato : []}
+                  puedeCrear={!!puedeCrearPagos}
+                  puedeEliminar={!!puedeEliminarPagos}
+                />
+              </TabsContent>
+            )}
 
             <TabsContent value="actividad">
               <div className="bg-card rounded-xl border border-border p-5">

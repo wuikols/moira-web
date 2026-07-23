@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatCLP } from "@/lib/utils";
 import { FileText, Users, Briefcase, CalendarClock, ArrowRight, Wallet } from "lucide-react";
 import type { Cotizacion, EventoTipo, Proyecto } from "@/types";
 import { ESTADO_LABEL, TIPO_EVENTO_LABEL } from "@/config/campos-solicitud";
@@ -34,11 +34,15 @@ export default async function AdminDashboardPage() {
   let proyectosEnProduccion = 0;
   let eventosProximos7Dias = 0;
   let ingresosPorMes: IngresoMes[] = mesesRodantes(MESES_INGRESOS).map((mes) => ({ mes, monto: 0 }));
+  let puedeVerPagos = false;
+  let cobradoEsteMes = 0;
+  let pendienteDeCobro = 0;
 
   const hoy = new Date();
   const hoyISO = hoy.toISOString().slice(0, 10);
   const en7DiasISO = new Date(hoy.getTime() + 7 * 86_400_000).toISOString().slice(0, 10);
   const hace12MesesISO = new Date(hoy.getFullYear(), hoy.getMonth() - (MESES_INGRESOS - 1), 1).toISOString();
+  const inicioMesISO = new Date(hoy.getFullYear(), hoy.getMonth(), 1).toISOString().slice(0, 10);
 
   try {
     const supabase = await createClient();
@@ -55,6 +59,7 @@ export default async function AdminDashboardPage() {
       { count: proximos7Count },
       { data: proximosData },
       { data: contratosData },
+      { data: puedeVerPagosData },
     ] = await Promise.all([
       user
         ? supabase.from("usuarios_crm").select("nombre_completo").eq("id", user.id).maybeSingle()
@@ -84,6 +89,7 @@ export default async function AdminDashboardPage() {
         .select("monto_total, firmado_en")
         .eq("estado", "firmado")
         .gte("firmado_en", hace12MesesISO),
+      supabase.rpc("has_permission", { p_recurso: "pagos", p_accion: "read" }),
     ]);
 
     nombreUsuario = perfil?.nombre_completo ?? "";
@@ -92,6 +98,7 @@ export default async function AdminDashboardPage() {
     proyectosEnProduccion = enProduccionCount ?? 0;
     eventosProximos7Dias = proximos7Count ?? 0;
     proyectosProximos = proximosData ?? [];
+    puedeVerPagos = !!puedeVerPagosData;
 
     const acumulado = new Map(ingresosPorMes.map((m) => [m.mes, 0]));
     for (const c of contratosData ?? []) {
@@ -102,6 +109,23 @@ export default async function AdminDashboardPage() {
       }
     }
     ingresosPorMes = ingresosPorMes.map((m) => ({ mes: m.mes, monto: acumulado.get(m.mes) ?? 0 }));
+
+    // Pagos: solo se calcula si el rol tiene el permiso — sin esto, la
+    // consulta de pagos volvería vacía por RLS y el "pendiente" se vería
+    // inflado con el 100% de los hitos en vez de simplemente no mostrarse.
+    if (puedeVerPagos) {
+      const [{ data: hitosData }, { data: pagosData }] = await Promise.all([
+        supabase.from("contrato_hitos").select("monto, contrato_id, contratos!inner(estado)").eq("contratos.estado", "firmado"),
+        supabase.from("pagos").select("monto, fecha_pago"),
+      ]);
+
+      const totalHitos = (hitosData ?? []).reduce((acc, h) => acc + (h.monto ?? 0), 0);
+      const totalPagado = (pagosData ?? []).reduce((acc, p) => acc + (p.monto ?? 0), 0);
+      pendienteDeCobro = Math.max(0, totalHitos - totalPagado);
+      cobradoEsteMes = (pagosData ?? [])
+        .filter((p) => p.fecha_pago >= inicioMesISO)
+        .reduce((acc, p) => acc + (p.monto ?? 0), 0);
+    }
   } catch {
     // Supabase no configurado aún
   }
@@ -239,18 +263,27 @@ export default async function AdminDashboardPage() {
           )}
         </div>
 
-        {/* Pagos — estado vacío a propósito, la función real sigue pausada */}
         <div className="bg-card rounded-xl border border-border p-6 flex flex-col">
           <div className="flex items-center justify-center w-11 h-11 rounded-lg bg-success/10 mb-4">
             <Wallet className="h-5 w-5 text-success" />
           </div>
-          <h2 className="font-semibold text-foreground mb-2">Pagos</h2>
-          <p className="text-sm text-muted-foreground leading-relaxed flex-1">
-            No hay pagos registrados aún.
-          </p>
-          <span className="inline-flex w-fit items-center px-2.5 py-1 rounded-full text-xs font-medium bg-muted text-muted-foreground">
-            Próximamente
-          </span>
+          <h2 className="font-semibold text-foreground mb-4">Pagos</h2>
+          {puedeVerPagos ? (
+            <div className="flex flex-col gap-3 flex-1">
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Cobrado este mes</p>
+                <p className="text-xl font-bold text-success">{formatCLP(cobradoEsteMes)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Pendiente de cobro</p>
+                <p className="text-xl font-bold text-foreground">{formatCLP(pendienteDeCobro)}</p>
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground leading-relaxed flex-1">
+              No tienes permiso para ver los pagos registrados.
+            </p>
+          )}
         </div>
       </div>
     </div>

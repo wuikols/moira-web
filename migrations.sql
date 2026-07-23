@@ -569,3 +569,57 @@ SET telefonos = ARRAY[telefono]
 WHERE telefono IS NOT NULL AND telefono <> '' AND telefonos = '{}';
 
 ALTER TABLE proveedores DROP COLUMN telefono;
+
+-- ---------------------------------------------
+-- Módulo de Pagos: registro de pagos de clientes, asignados en cascada
+-- sobre los hitos del contrato. Diseñado vía /grill-me con el cliente.
+-- Aplicado en producción el 2026-07-23.
+-- ---------------------------------------------
+CREATE TABLE pagos (
+  id uuid primary key default gen_random_uuid(),
+  contrato_id uuid not null references contratos(id) on delete cascade,
+  monto numeric not null check (monto > 0),
+  fecha_pago date not null,
+  medio_pago text not null check (medio_pago in (
+    'transferencia', 'tarjeta_debito', 'tarjeta_credito', 'pos', 'link_pago', 'otro'
+  )),
+  referencia text,
+  comprobante_path text,
+  registrado_por uuid references usuarios_crm(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+CREATE INDEX idx_pagos_contrato ON pagos(contrato_id);
+
+CREATE TRIGGER set_updated_at
+  BEFORE UPDATE ON pagos
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+ALTER TABLE pagos ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "pagos select" ON pagos FOR SELECT USING (has_permission('pagos', 'read'));
+CREATE POLICY "pagos insert" ON pagos FOR INSERT WITH CHECK (has_permission('pagos', 'create'));
+CREATE POLICY "pagos update" ON pagos FOR UPDATE
+  USING (has_permission('pagos', 'edit')) WITH CHECK (has_permission('pagos', 'edit'));
+CREATE POLICY "pagos delete" ON pagos FOR DELETE USING (has_permission('pagos', 'delete'));
+
+-- Bucket privado para comprobantes de pago — mismo patrón que
+-- proveedor-documentos / personal-documentos / ficha-tecnica.
+INSERT INTO storage.buckets (id, name, public) VALUES ('pagos-comprobantes', 'pagos-comprobantes', false);
+
+CREATE POLICY "pagos storage select" ON storage.objects FOR SELECT
+  USING (bucket_id = 'pagos-comprobantes' AND has_permission('pagos', 'read'));
+CREATE POLICY "pagos storage insert" ON storage.objects FOR INSERT
+  WITH CHECK (bucket_id = 'pagos-comprobantes' AND has_permission('pagos', 'create'));
+CREATE POLICY "pagos storage delete" ON storage.objects FOR DELETE
+  USING (bucket_id = 'pagos-comprobantes' AND has_permission('pagos', 'delete'));
+
+-- Permisos por defecto: Administrador (bypass automático via es_admin) y
+-- Finanzas y Contabilidad con ver/crear/editar (eliminar queda solo para
+-- Administrador). Ajustable después desde Roles y Permisos.
+INSERT INTO rol_permisos (rol_id, recurso, accion)
+SELECT id, 'pagos', accion
+FROM roles, unnest(ARRAY['read', 'create', 'edit']) AS accion
+WHERE nombre = 'Finanzas y Contabilidad'
+ON CONFLICT DO NOTHING;
