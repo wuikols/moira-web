@@ -87,8 +87,12 @@ export default function WhatsappHilo({
     finDeMensajesRef.current?.scrollIntoView({ block: "end" });
   }, [mensajes]);
 
+  // Date.now() aquí es intencional: es solo una lectura puntual para decidir
+  // si mostrar el input libre o forzar plantilla, no un reloj en vivo — no
+  // necesita re-evaluarse salvo que este componente vuelva a renderizar.
   const dentroDeVentana =
     !!conversacion.ultima_entrada_cliente_en &&
+    // eslint-disable-next-line react-hooks/purity
     Date.now() - new Date(conversacion.ultima_entrada_cliente_en).getTime() <
       VENTANA_HORAS * 60 * 60 * 1000;
 
@@ -447,7 +451,7 @@ export default function WhatsappHilo({
             </p>
             {plantillas.length === 0 ? (
               <p className="text-xs text-destructive">
-                No hay plantillas aprobadas cargadas. Ve a "Plantillas" para agregar una.
+                No hay plantillas aprobadas cargadas. Ve a &quot;Plantillas&quot; para agregar una.
               </p>
             ) : (
               <Select value={plantillaId} onValueChange={(v) => setPlantillaId(v ?? "")}>

@@ -193,8 +193,13 @@ export default function SoftAurora({
     const gl = renderer.gl;
     gl.clearColor(0, 0, 0, 0);
 
+    // resize() (llamado más abajo, antes de crear el program) necesita el
+    // guard `if (program)` porque en esa primera llamada el program todavía
+    // no existe — se crea después, a propósito, para que su uniform inicial
+    // capture el tamaño de canvas ya correcto que resize() acaba de fijar.
+    // eslint-disable-next-line prefer-const
     let program: Program;
-    let currentMouse = [0.5, 0.5];
+    const currentMouse = [0.5, 0.5];
     let targetMouse = [0.5, 0.5];
 
     function handleMouseMove(e: MouseEvent) {

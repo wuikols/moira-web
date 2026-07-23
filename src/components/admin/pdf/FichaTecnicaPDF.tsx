@@ -184,6 +184,8 @@ export default function FichaTecnicaPDF({
             {planoImagenUrl && (
               <View break>
                 <Text style={styles.seccionHeading}>Plano del salón</Text>
+                {/* Image aquí es de @react-pdf/renderer (documento PDF, no DOM) — no soporta alt */}
+                {/* eslint-disable-next-line jsx-a11y/alt-text */}
                 <Image src={planoImagenUrl} style={styles.planoImagen} />
               </View>
             )}
@@ -194,6 +196,7 @@ export default function FichaTecnicaPDF({
                 <View style={styles.fotosGrid}>
                   {fotos.map((foto, i) => (
                     <View key={i} style={styles.fotoBox} wrap={false}>
+                      {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no DOM */}
                       <Image src={foto.url} style={styles.fotoImagen} />
                       {foto.descripcion && <Text style={styles.fotoDescripcion}>{foto.descripcion}</Text>}
                     </View>

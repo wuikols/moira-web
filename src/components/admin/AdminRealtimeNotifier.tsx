@@ -137,7 +137,15 @@ interface BroadcastChangePayload {
 export default function AdminRealtimeNotifier({ currentUserId }: { currentUserId: string }) {
   const router = useRouter();
   const routerRef = useRef(router);
-  routerRef.current = router;
+  const currentUserIdRef = useRef(currentUserId);
+
+  // El efecto de suscripción de abajo corre una sola vez (deps []) para no
+  // reabrir el canal de Realtime en cada render — así que lee siempre estos
+  // refs en vez de las props directas, para no quedarse con valores viejos.
+  useEffect(() => {
+    routerRef.current = router;
+    currentUserIdRef.current = currentUserId;
+  }, [router, currentUserId]);
 
   useEffect(() => {
     if ("Notification" in window && Notification.permission === "default") {
@@ -202,7 +210,7 @@ export default function AdminRealtimeNotifier({ currentUserId }: { currentUserId
                 onClick: () => routerRef.current.push(`/admin/whatsapp/${w.conversacion_id}`),
               },
             });
-            void notificarEscritorioWhatsapp(w, currentUserId, routerRef.current);
+            void notificarEscritorioWhatsapp(w, currentUserIdRef.current, routerRef.current);
           }
 
           routerRef.current.refresh();

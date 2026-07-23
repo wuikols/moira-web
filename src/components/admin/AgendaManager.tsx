@@ -10,10 +10,6 @@ import {
   Unlock,
   AlertTriangle,
   Plus,
-  Trash2,
-  CheckCircle2,
-  Clock,
-  HelpCircle,
   X,
   FileText,
   Briefcase,
@@ -114,8 +110,8 @@ export default function AgendaManager({
       setBlockMotivo("");
       setDialogOpen(false);
       router.refresh();
-    } catch (err: any) {
-      sileo.error({ title: err.message ?? "No se pudo bloquear el día" });
+    } catch (err) {
+      sileo.error({ title: err instanceof Error ? err.message : "No se pudo bloquear el día" });
     } finally {
       setGuardando(false);
     }
@@ -136,8 +132,8 @@ export default function AgendaManager({
       setDiasBloqueados((prev) => prev.filter((d) => d.fecha !== fecha));
       setDialogOpen(false);
       router.refresh();
-    } catch (err: any) {
-      sileo.error({ title: err.message ?? "No se pudo desbloquear" });
+    } catch (err) {
+      sileo.error({ title: err instanceof Error ? err.message : "No se pudo desbloquear" });
     } finally {
       setGuardando(false);
     }
@@ -567,7 +563,7 @@ export default function AgendaManager({
             </div>
           ) : (
             <div className="relative border-l border-border pl-6 ml-4 flex flex-col gap-6">
-              {allListEvents.map((evt: any, idx) => {
+              {allListEvents.map((evt, idx) => {
                 const dateParts = evt.dateStr.split("-");
                 const formattedDate = dateParts.length === 3 
                   ? `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}` 
@@ -595,15 +591,17 @@ export default function AgendaManager({
                           <span className="text-xs font-bold text-muted-foreground">{formattedDate}</span>
                           <span className={cn(
                             "px-2 py-0.5 rounded text-[10px] font-bold border capitalize",
-                            getEstadoBadgeClass(evt.estado || "bloqueado", evt.type)
+                            evt.type === "bloqueo"
+                              ? "bg-gray-100 text-gray-800 border-dashed"
+                              : getEstadoBadgeClass(evt.estado, evt.type)
                           )}>
                             {evt.type === "bloqueo" ? "Bloqueado" : evt.type === "proyecto" ? `Confirmado (${evt.estado})` : `Tentativo (${evt.estado})`}
                           </span>
                         </div>
-                        
+
                         <h4 className={cn(
                           "text-sm font-bold text-foreground mt-1",
-                          evt.estado === "cancelado" && "line-through text-muted-foreground"
+                          evt.type === "proyecto" && evt.estado === "cancelado" && "line-through text-muted-foreground"
                         )}>
                           {evt.type === "bloqueo" ? `Día Bloqueado: ${evt.motivo || "Sin motivo"}` : 
                            evt.type === "proyecto" ? evt.nombre : `Cotización: ${evt.nombre_cliente}`}
@@ -614,7 +612,7 @@ export default function AgendaManager({
                             <span>Tipo: <strong className="capitalize">{evt.tipo_evento}</strong></span>
                             <span>•</span>
                             <span>Lugar: <strong>{evt.lugar_evento || "No especificado"}</strong></span>
-                            {evt.num_invitados && (
+                            {evt.type === "cotizacion" && evt.num_invitados && (
                               <>
                                 <span>•</span>
                                 <span>Invitados: <strong>{evt.num_invitados}</strong></span>

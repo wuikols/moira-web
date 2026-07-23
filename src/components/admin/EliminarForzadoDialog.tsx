@@ -63,7 +63,6 @@ export default function EliminarForzadoDialog({
 
   useEffect(() => {
     if (!open) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch al abrir el modal, patrón estándar
     setCargandoImpacto(true);
     fetch(impactoUrl)
       .then((res) => res.json())

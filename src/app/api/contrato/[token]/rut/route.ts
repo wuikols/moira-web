@@ -72,7 +72,7 @@ export async function POST(request: Request, { params }: Params) {
   }
 
   if (cotizacion.cliente_id) {
-    const updateData: any = { rut: rutFormateado };
+    const updateData: Record<string, unknown> = { rut: rutFormateado };
     if (parsed.data.direccion) updateData.direccion = parsed.data.direccion;
     if (parsed.data.nombre) updateData.nombre = parsed.data.nombre;
     if (parsed.data.telefono) updateData.telefono = parsed.data.telefono;

@@ -27,7 +27,7 @@ export default function VisitantesEnVivo() {
     };
 
     const adminKey = `admin_${generarId()}`;
-    let channel: any = null;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
     let isMounted = true;
 
     // Removemos cualquier canal previo para forzar una nueva conexión (por si acaso).
@@ -47,22 +47,26 @@ export default function VisitantesEnVivo() {
       channel = supabase.channel("visitantes-en-vivo", {
         config: { presence: { key: adminKey } },
       });
+      // Alias no-nulo: los callbacks de abajo corren después, y TS no puede
+      // asumir que `channel` (let, potencialmente null) siga asignado para
+      // entonces — este const sí lo garantiza.
+      const ch = channel;
 
       const updateCount = () => {
-        const state = channel.presenceState();
+        const state = ch.presenceState();
         const keys = Object.keys(state).filter((k) => !k.startsWith("admin_"));
         setCantidad(keys.length);
         setIsConnecting(false);
       };
 
-      channel
+      ch
         .on("presence", { event: "sync" }, updateCount)
         .on("presence", { event: "join" }, updateCount)
         .on("presence", { event: "leave" }, updateCount)
         .subscribe((status: string) => {
           if (status === "SUBSCRIBED") {
             setIsConnecting(false);
-            channel.track({ is_admin: true });
+            ch.track({ is_admin: true });
           }
         });
     }, 200);

@@ -56,9 +56,15 @@ export async function GET(_request: Request, { params }: Params) {
 
   const folio = await calcularFolioCotizacion(supabase, cotizacionData);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const buffer = await renderToBuffer(createElement(CotizacionPDF, {
-      empresa: (await getDatosEmpresa()) ?? undefined, cotizacion: cotizacionData, ejecutivo: ejecutivo ?? undefined, folio }) as any);
+  const buffer = await renderToBuffer(
+    createElement(CotizacionPDF, {
+      empresa: (await getDatosEmpresa()) ?? undefined,
+      cotizacion: cotizacionData,
+      ejecutivo: ejecutivo ?? undefined,
+      folio,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    }) as any
+  );
 
   return new NextResponse(new Uint8Array(buffer), {
     headers: {

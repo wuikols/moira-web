@@ -57,7 +57,7 @@ export default function VisitorTracker() {
 
     const supabase = createClient();
     
-    let channel: any = null;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
     let isMounted = true;
 
     const timer = setTimeout(() => {
@@ -70,11 +70,15 @@ export default function VisitorTracker() {
           },
         },
       });
+      // Alias no-nulo: el callback de subscribe corre después, y TS no
+      // puede asumir que `channel` (let, potencialmente null) siga
+      // asignado para entonces — este const sí lo garantiza.
+      const ch = channel;
 
-      channel.subscribe((status: string) => {
+      ch.subscribe((status: string) => {
         if (status === "SUBSCRIBED") {
           // Registramos al usuario en la presencia con un timestamp
-          channel.track({
+          ch.track({
             online_at: new Date().toISOString(),
           });
         }
