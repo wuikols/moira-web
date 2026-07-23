@@ -179,19 +179,27 @@ Diseñado con `/brainstorming` y planificado con `writing-plans` (spec: `docs/su
 
 `pnpm exec tsc --noEmit` limpio después de cada una de las 14 tareas. `pnpm build` completo encontró un bug real: `@ffmpeg-installer/ffmpeg` resuelve su binario con un `require()` dinámico que el bundler de Next no puede rastrear al empaquetar la ruta `/api/webhooks/whatsapp` ("Module not found: Can't resolve <dynamic>"). Corregido agregando `serverExternalPackages: ["fluent-ffmpeg", "@ffmpeg-installer/ffmpeg"]` en `next.config.ts` (excluye esos paquetes del bundle del servidor, se resuelven en runtime como en Node normal — mismo patrón recomendado por Next para binarios nativos). Con el fix, el build **compiló exitosamente** ("Compiled successfully"); una etapa posterior (generación de páginas) sí chocó con el mismo problema de memoria de la máquina ya documentado en la Fase 5c — no un bug de código nuevo.
 
-**Pendiente de tu parte antes de poder probar de punta a punta:**
-1. Conseguir `NVIDIA_NIM_API_KEY` (capa gratuita de NVIDIA NIM) y `GROQ_API_KEY` (capa gratuita de Groq) y cargarlas en Vercel (producción) y `.env.local` (para probar en local).
-2. Revisar y reemplazar el contenido genérico de `src/config/agente-faqs.ts` con las preguntas y respuestas reales de la empresa.
-3. Probar con WhatsApp real: cambiar manualmente una conversación de prueba a `modo='agente_ia'` (o usar el botón nuevo del panel) y seguir los 10 casos de prueba de la Tarea 15 del plan (FAQ, recopilación completa, consentimiento + creación de Solicitud, escalamiento por palabra clave, audio, foto, video, 2 fallos seguidos, auto-pausa al escribir manual, edición de mensaje del bot).
+**Actualizado 2026-07-23 — el modelo cambió de proveedor y el bloqueo de API keys ya no existe:**
+El texto/tool-calling y la visión se migraron de NVIDIA NIM a **OpenRouter** (`openai/gpt-4.1-mini`) hace semanas por lentitud de NVIDIA en capa gratuita — ver `src/lib/whatsapp/agente/clienteNim.ts` y `describirImagen.ts` (el nombre del archivo quedó desactualizado, pero ya no llama a NVIDIA). Verificado directo en Vercel: `OPENROUTER_API_KEY` y `GROQ_API_KEY` **ya están cargadas en Production** — no falta ninguna key. `NVIDIA_NIM_API_KEY` sigue cargada en Vercel pero no la usa nada; se puede borrar como limpieza cuando quieras.
 
-## Orden de fases pendientes (actualizado 2026-07-12)
+**Pendiente real de tu parte antes de poder probar de punta a punta:**
+1. Revisar y reemplazar el contenido genérico de `src/config/agente-faqs.ts` con las preguntas y respuestas reales de la empresa.
+2. Probar con WhatsApp real: cambiar manualmente una conversación de prueba a `modo='agente_ia'` (o usar el botón nuevo del panel) y seguir los 10 casos de prueba de la Tarea 15 del plan (FAQ, recopilación completa, consentimiento + creación de Solicitud, escalamiento por palabra clave, audio, foto, video, 2 fallos seguidos, auto-pausa al escribir manual, edición de mensaje del bot).
 
-0. Copia de PDF con firma (FES) al cliente + fix de caché + autocompletado de Nombre/Dirección — ✅ completa (2026-07-11, ver detalle abajo).
-1. Ficha Técnica del Evento / Anexo A — Fase A ✅ completa (2026-07-11) y Fase B ✅ completa (2026-07-12, ver detalle abajo).
-2. Textos legales (contrato, DPA proveedores, cláusula penalización OC) — ✅ revisados por abogado.
-3. Fase 6 — Facturación DTE (SII directo) y ciclo de pagos — **pausada a pedido del cliente**, se retoma cuando el CRM esté casi listo (no es un bloqueo técnico: Certificado Digital y CAF ya están tramitados). Alcance definido cuando se retome: Factura electrónica + Boleta electrónica + Nota de crédito.
-4. Fase 5b — Agente IA de WhatsApp (triaje, FAQs, creación de leads) — **queda para el final**, a pedido explícito del cliente
-5. Fase 7 — SEO (Google Business Profile, Blog, páginas por región) — **anotada, no iniciada**, a pedido del cliente. Orden recomendado cuando se retome: (1) Google Business Profile — rápido y gratis, mayor impacto en búsquedas locales tipo "producción de eventos cerca de mí", requiere acceso a la cuenta Google del cliente, no es trabajo de código; (2) Blog — contenido de intención de compra (ej. "cuánto cuesta un matrimonio en Chile"), paga en meses no semanas, necesita contenido nuevo seguido; (3) Páginas por región (fuera de RM) — solo si el servicio realmente cubre esas zonas, con contenido genuinamente distinto por región (Google penaliza plantillas copiadas con el nombre cambiado).
+## Orden de fases pendientes (reordenado 2026-07-23 — cambió respecto a lo de abajo)
+
+**Nuevo orden de prioridad, confirmado por el cliente el 2026-07-23: Fase 5b → Fase 7 → Fase 6.** Ya no es "5b al final" — pasó a ser lo primero. Detalle de cada fase más abajo (las descripciones no cambiaron, solo el orden).
+
+1. **Fase 5b — Agente IA de WhatsApp** — código completo, sin bloqueo de API keys (ver detalle arriba, actualizado 2026-07-23). Falta: contenido real de FAQs (en curso) y probar con WhatsApp real.
+2. **Fase 7 — SEO** (Google Business Profile, Blog, páginas por región) — no iniciada. Orden recomendado: (1) Google Business Profile — rápido y gratis, mayor impacto en búsquedas locales tipo "producción de eventos cerca de mí", requiere acceso a la cuenta Google del cliente, no es trabajo de código; (2) Blog — contenido de intención de compra (ej. "cuánto cuesta un matrimonio en Chile"), paga en meses no semanas, necesita contenido nuevo seguido; (3) Páginas por región (fuera de RM) — solo si el servicio realmente cubre esas zonas, con contenido genuinamente distinto por región (Google penaliza plantillas copiadas con el nombre cambiado).
+3. **Fase 6 — Facturación DTE** (SII directo) y ciclo de pagos — queda al final. No es un bloqueo técnico: Certificado Digital y CAF ya están tramitados. Alcance definido cuando se retome: Factura electrónica + Boleta electrónica + Nota de crédito.
+
+(D9 — rediseño SaaS del panel — sigue aparte, no se reordenó: código listo, sigue pendiente de tu revisión en el navegador, sin fecha fija.)
+
+**Completadas, ya no bloquean nada:**
+- Copia de PDF con firma (FES) al cliente + fix de caché + autocompletado de Nombre/Dirección — ✅ completa (2026-07-11, ver detalle abajo).
+- Ficha Técnica del Evento / Anexo A — Fase A ✅ completa (2026-07-11) y Fase B ✅ completa (2026-07-12, ver detalle abajo).
+- Textos legales (contrato, DPA proveedores, cláusula penalización OC) — ✅ revisados por abogado.
 Fase 5a (inbox de WhatsApp) ya tiene el código listo, pero sigue bloqueada por tu parte — falta que configures las credenciales de Meta (ver sección arriba). Eso no depende del orden de este roadmap: se puede probar en cualquier momento que quede configurado, en paralelo a lo demás.
 
 ### Copia de PDF con firma al cliente + mejoras al formulario de firma del Contrato — ✅ COMPLETA (2026-07-11)
