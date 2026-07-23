@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { requirePermission } from "@/lib/crm/auth";
+import { requireAdmin } from "@/lib/crm/auth";
 
 const patchSchema = z.object({
   estado_aprobacion: z.enum(["pendiente", "aprobada", "rechazada"]).optional(),
@@ -12,10 +12,10 @@ type Params = { params: Promise<{ id: string }> };
 export async function PATCH(request: Request, { params }: Params) {
   const { id } = await params;
 
-  const permiso = await requirePermission("whatsapp", "edit");
+  const permiso = await requireAdmin();
   if (!permiso.ok) {
     return NextResponse.json(
-      { error: permiso.status === 401 ? "No autorizado" : "Sin permiso para editar plantillas" },
+      { error: permiso.status === 401 ? "No autorizado" : "Solo administradores pueden editar plantillas" },
       { status: permiso.status }
     );
   }
@@ -45,10 +45,10 @@ export async function PATCH(request: Request, { params }: Params) {
 export async function DELETE(_request: Request, { params }: Params) {
   const { id } = await params;
 
-  const permiso = await requirePermission("whatsapp", "edit");
+  const permiso = await requireAdmin();
   if (!permiso.ok) {
     return NextResponse.json(
-      { error: permiso.status === 401 ? "No autorizado" : "Sin permiso para eliminar plantillas" },
+      { error: permiso.status === 401 ? "No autorizado" : "Solo administradores pueden eliminar plantillas" },
       { status: permiso.status }
     );
   }

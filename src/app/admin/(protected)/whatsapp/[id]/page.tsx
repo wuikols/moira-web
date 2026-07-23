@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { esUsuarioAdmin } from "@/lib/crm/auth";
 import WhatsappHilo from "@/components/admin/WhatsappHilo";
 import type { WhatsappConversacion, WhatsappMensaje, WhatsappPlantilla, UsuarioCrmBasico } from "@/types";
 
@@ -25,6 +26,8 @@ export default async function WhatsappConversacionPage({ params }: Props) {
     .single();
 
   if (error || !conversacion) notFound();
+
+  const esAdmin = await esUsuarioAdmin();
 
   if (!(conversacion as WhatsappConversacion).leido) {
     await supabase.from("whatsapp_conversaciones").update({ leido: true }).eq("id", id);
@@ -69,12 +72,14 @@ export default async function WhatsappConversacionPage({ params }: Props) {
             {(conversacion as WhatsappConversacion).telefono_cliente}
           </p>
         </div>
-        <Link
-          href="/admin/whatsapp/plantillas"
-          className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
-        >
-          Plantillas
-        </Link>
+        {esAdmin && (
+          <Link
+            href="/admin/configuracion/whatsapp"
+            className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+          >
+            Plantillas
+          </Link>
+        )}
       </div>
 
       <WhatsappHilo

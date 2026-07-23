@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { requirePermission } from "@/lib/crm/auth";
+import { requireAdmin } from "@/lib/crm/auth";
 
 const plantillaSchema = z.object({
   nombre: z.string().trim().min(1),
@@ -13,10 +13,10 @@ const plantillaSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const permiso = await requirePermission("whatsapp", "create");
+  const permiso = await requireAdmin();
   if (!permiso.ok) {
     return NextResponse.json(
-      { error: permiso.status === 401 ? "No autorizado" : "Sin permiso para crear plantillas" },
+      { error: permiso.status === 401 ? "No autorizado" : "Solo administradores pueden crear plantillas" },
       { status: permiso.status }
     );
   }
