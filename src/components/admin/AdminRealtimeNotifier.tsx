@@ -52,6 +52,55 @@ function debeNotificar(asignadoA: string | null | undefined, currentUserId: stri
   return !asignadoA || asignadoA === currentUserId;
 }
 
+const CANAL_VISIBILIDAD = "moiras-admin-visibilidad";
+
+/**
+ * Cada pestaña del admin corre su propia instancia de este componente — mirar
+ * solo el document.visibilityState de la pestaña actual no alcanza: si el
+ * usuario tiene 2 pestañas abiertas y una está en segundo plano, esa pestaña
+ * de fondo ve su PROPIO visibilityState "hidden" y dispara igual la
+ * notificación de escritorio, aunque la otra pestaña (visible) ya mostró el
+ * toast — se percibe como "las dos aparecen a la vez" aunque cada pestaña
+ * decida bien por separado. Se pregunta por BroadcastChannel si ALGUNA
+ * pestaña de la app está visible ahora mismo antes de notificar.
+ */
+function iniciarRespuestaVisibilidad(): () => void {
+  if (typeof BroadcastChannel === "undefined") return () => {};
+  const canal = new BroadcastChannel(CANAL_VISIBILIDAD);
+  const onMessage = (e: MessageEvent) => {
+    if (e.data === "hay-alguien-visible?" && document.visibilityState === "visible") {
+      canal.postMessage("si-estoy-visible");
+    }
+  };
+  canal.addEventListener("message", onMessage);
+  return () => {
+    canal.removeEventListener("message", onMessage);
+    canal.close();
+  };
+}
+
+/** true si esta pestaña u otra pestaña de la app está visible ahora mismo. */
+function hayPestanaVisible(timeoutMs = 200): Promise<boolean> {
+  if (document.visibilityState === "visible") return Promise.resolve(true);
+  if (typeof BroadcastChannel === "undefined") return Promise.resolve(false);
+
+  return new Promise((resolve) => {
+    const canal = new BroadcastChannel(CANAL_VISIBILIDAD);
+    let resuelto = false;
+    const finalizar = (valor: boolean) => {
+      if (resuelto) return;
+      resuelto = true;
+      canal.close();
+      resolve(valor);
+    };
+    canal.addEventListener("message", (e) => {
+      if (e.data === "si-estoy-visible") finalizar(true);
+    });
+    canal.postMessage("hay-alguien-visible?");
+    setTimeout(() => finalizar(false), timeoutMs);
+  });
+}
+
 /**
  * Consulta al vuelo quién tiene asignada la conversación (el broadcast del
  * mensaje no trae ese dato) y dispara la notificación de escritorio + sonido
@@ -68,7 +117,7 @@ async function notificarEscritorioWhatsapp(
   router: ReturnType<typeof useRouter>
 ): Promise<void> {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
-  if (document.visibilityState === "visible") return;
+  if (await hayPestanaVisible()) return;
 
   try {
     const supabase = createClient();
@@ -151,6 +200,8 @@ export default function AdminRealtimeNotifier({ currentUserId }: { currentUserId
     routerRef.current = router;
     currentUserIdRef.current = currentUserId;
   }, [router, currentUserId]);
+
+  useEffect(() => iniciarRespuestaVisibilidad(), []);
 
   useEffect(() => {
     if ("Notification" in window && Notification.permission === "default") {
