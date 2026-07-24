@@ -11,7 +11,11 @@ const ETIQUETAS_CAMPO: Record<string, string> = {
   hora_inicio: "Hora de inicio (HH:MM)",
   hora_termino: "Hora de término (HH:MM)",
   lugar_evento: "Lugar del evento",
-  region: "Región",
+  region:
+    "Comuna donde se realizará el evento (no preguntes por 'región' en general, pregunta " +
+    "directamente por la comuna — el sistema arma la región y provincia solas a partir de la " +
+    "comuna). Si el cliente da una comuna fuera de la Región Metropolitana o una zona no " +
+    "reconocida (ej. un sector rural), guarda igual el texto tal cual te lo dio, sin insistir.",
   nombre_cliente: "Nombre del cliente",
   nombre_pareja: "Nombre de la pareja (opcional, solo si aplica)",
   email: "Correo electrónico",

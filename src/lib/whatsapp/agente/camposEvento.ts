@@ -1,5 +1,29 @@
 import { z } from "zod";
 import { HORA_REGEX, TELEFONO_CL_REGEX } from "@/lib/validaciones/cotizacion";
+import { PROVINCIAS_RM } from "@/config/ubicaciones";
+
+const REGION_METROPOLITANA = "Región Metropolitana";
+
+function normalizar(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(new RegExp("[\\u0300-\\u036f]", "g"), "")
+    .toLowerCase()
+    .trim();
+}
+
+/**
+ * Recibe la comuna que dio el cliente y arma el mismo formato de "region"
+ * que usa el cotizador web ("Comuna, Región Metropolitana") — solo si la
+ * comuna coincide con una de la Región Metropolitana (única zona operativa
+ * hoy en el wizard web). Si no coincide (fuera de RM, o texto libre tipo
+ * "a coordinar"), se guarda el texto tal cual, sin bloquear la conversación.
+ */
+function componerRegion(valorCrudo: string): string {
+  const comunas = PROVINCIAS_RM.flatMap((p) => p.comunas);
+  const match = comunas.find((c) => normalizar(c) === normalizar(valorCrudo));
+  return match ? `${match}, ${REGION_METROPOLITANA}` : valorCrudo;
+}
 
 export const CAMPOS_EVENTO = [
   "tipo_evento",
@@ -49,6 +73,9 @@ export function coercionarCampo(nombre: CampoEvento, valorCrudo: string): unknow
   if (nombre === "num_invitados") {
     const n = parseInt(valorCrudo.replace(/\D/g, ""), 10);
     return Number.isNaN(n) ? valorCrudo : n;
+  }
+  if (nombre === "region") {
+    return componerRegion(valorCrudo);
   }
   if (nombre === "servicios") {
     return valorCrudo
