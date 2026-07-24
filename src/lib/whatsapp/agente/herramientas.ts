@@ -2,6 +2,8 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CAMPOS_EVENTO, camposEventoSchema, coercionarCampo, type CampoEvento } from "./camposEvento";
 import { resolverOCrearCliente } from "@/lib/clientes/resolverOCrear";
+import { enviarEmailsSolicitudNueva } from "@/lib/email/notificar-solicitud-nueva";
+import { notificarLeadNuevoPorWhatsapp } from "@/lib/whatsapp/notificacionLead";
 
 const CONSENTIMIENTO_TIPO = "whatsapp_bot_consentimiento";
 const CONSENTIMIENTO_TEXTO_VERSION = "agente-whatsapp-v1";
@@ -167,6 +169,21 @@ export async function ejecutarCrearSolicitud(
   // Limpia los datos recopilados para que, si el cliente vuelve a escribir
   // más adelante por otro evento, el bot no arrastre los datos del anterior.
   await admin.from("whatsapp_conversaciones").update({ bot_datos_recopilados: {} }).eq("id", conversacionId);
+
+  // Mismo aviso que recibe el equipo cuando la Solicitud llega por el
+  // cotizador web — el origen del lead (bot de WhatsApp) no debería
+  // significar que el equipo se entera después o de otra forma.
+  await enviarEmailsSolicitudNueva(data, cotizacionId);
+  try {
+    await notificarLeadNuevoPorWhatsapp(admin, {
+      nombre_cliente: data.nombre_cliente,
+      tipo_evento: data.tipo_evento,
+      fecha_evento: data.fecha_evento,
+      telefono: data.telefono,
+    });
+  } catch (err) {
+    console.error("Error notificando lead nuevo por WhatsApp (bot):", err);
+  }
 
   return {
     ok: true,
