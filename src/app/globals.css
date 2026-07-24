@@ -267,13 +267,18 @@
 /* Sileo (toast) trae la descripción a 50% de opacidad en ambos temas —
    se veía gris, poco contraste contra el fondo casi negro/blanco del
    toast. Color sólido (sin transparencia): negro puro en modo noche
-   (fondo claro), blanco puro en modo día (fondo oscuro). */
+   (fondo claro), blanco puro en modo día (fondo oscuro).
+   !important es necesario acá: sileo vuelve a inyectar su propio CSS por
+   JS en tiempo de ejecución (aparte del que se compila vía el import
+   estático de sileo/styles.css), y esa inyección queda más tarde en el
+   <head> que el bundle de globals.css — sin !important, ese segundo
+   <style> de sileo le gana a esta regla en el empate de especificidad. */
 [data-sileo-viewport][data-theme="dark"] [data-sileo-description] {
-  color: #000000;
+  color: #000000 !important;
 }
 
 [data-sileo-viewport][data-theme="light"] [data-sileo-description] {
-  color: #ffffff;
+  color: #ffffff !important;
 }
 
 /* El título vuelve a usar el color de estado de la librería (rojo error,
