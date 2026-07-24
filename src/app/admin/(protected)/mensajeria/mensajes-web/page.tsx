@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { esUsuarioAdmin } from "@/lib/crm/auth";
 import MensajeriaLayout from "@/components/admin/MensajeriaLayout";
 import MensajesManager from "@/components/admin/MensajesManager";
 import type { MensajeContacto, UsuarioCrmBasico } from "@/types";
@@ -6,7 +7,7 @@ import type { MensajeContacto, UsuarioCrmBasico } from "@/types";
 export default async function MensajesWebPage() {
   const supabase = await createClient();
 
-  const [{ data: mensajes }, { data: usuarios }, { count: mensajesNuevos }, { count: whatsappNoLeidos }] =
+  const [{ data: mensajes }, { data: usuarios }, { count: mensajesNuevos }, { count: whatsappNoLeidos }, esAdmin] =
     await Promise.all([
       supabase
         .from("mensajes_contacto")
@@ -19,6 +20,7 @@ export default async function MensajesWebPage() {
         .order("nombre_completo"),
       supabase.from("mensajes_contacto").select("id", { count: "exact", head: true }).eq("estado", "nuevo"),
       supabase.from("whatsapp_conversaciones").select("id", { count: "exact", head: true }).eq("leido", false),
+      esUsuarioAdmin(),
     ]);
 
   return (
@@ -30,6 +32,7 @@ export default async function MensajesWebPage() {
         <MensajesManager
           mensajesIniciales={(mensajes ?? []) as MensajeContacto[]}
           usuarios={(usuarios ?? []) as UsuarioCrmBasico[]}
+          esAdmin={esAdmin}
         />
       </div>
     </MensajeriaLayout>

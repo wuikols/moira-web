@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { requirePermission } from "@/lib/crm/auth";
+import { requirePermission, requireAdmin } from "@/lib/crm/auth";
 
 const patchSchema = z.object({
   asignado_a: z.string().uuid().nullable().optional(),
@@ -48,4 +48,25 @@ export async function PATCH(request: Request, { params }: Params) {
   }
 
   return NextResponse.json({ data });
+}
+
+export async function DELETE(_request: Request, { params }: Params) {
+  const { id } = await params;
+
+  const permiso = await requireAdmin();
+  if (!permiso.ok) {
+    return NextResponse.json(
+      { error: permiso.status === 401 ? "No autorizado" : "Solo el Administrador puede eliminar mensajes" },
+      { status: permiso.status }
+    );
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("mensajes_contacto").delete().eq("id", id);
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json({ ok: true });
 }
