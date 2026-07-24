@@ -10,8 +10,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatTelefonoCL, isValidTelefonoCL } from "@/lib/utils";
 import TurnstileWidget, { turnstileConfigurado } from "@/components/ui/turnstile-widget";
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MENSAJE_MIN_CARACTERES = 15;
+
 export default function ContactoForm() {
   const [estado, setEstado] = useState<"idle" | "enviando" | "ok" | "error">("idle");
+  const [nombre, setNombre] = useState("");
   const [telefono, setTelefono] = useState("");
   const [telefonoTouched, setTelefonoTouched] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -21,12 +25,36 @@ export default function ContactoForm() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget;
+
+    if (!nombre.trim()) {
+      sileo.error({ title: "Falta tu nombre", description: "Ingresa tu nombre completo." });
+      return;
+    }
+
+    const email = (form.elements.namedItem("email") as HTMLInputElement).value;
+    if (!EMAIL_REGEX.test(email)) {
+      sileo.error({
+        title: "Revisa tu email",
+        description: "Ingresa un correo válido, ej: nombre@ejemplo.cl.",
+      });
+      return;
+    }
 
     if (telefono && !isValidTelefonoCL(telefono)) {
       setTelefonoTouched(true);
       sileo.error({
         title: "Revisa tu teléfono",
         description: "Ingresa un teléfono chileno completo, ej: +56 9 1234 5678.",
+      });
+      return;
+    }
+
+    const mensaje = (form.elements.namedItem("mensaje") as HTMLTextAreaElement).value;
+    if (mensaje.trim().length < MENSAJE_MIN_CARACTERES) {
+      sileo.error({
+        title: "Cuéntanos un poco más",
+        description: `Escribe al menos ${MENSAJE_MIN_CARACTERES} caracteres para que podamos ayudarte.`,
       });
       return;
     }
@@ -41,12 +69,11 @@ export default function ContactoForm() {
 
     setEstado("enviando");
 
-    const form = e.currentTarget;
     const data = {
-      nombre: (form.elements.namedItem("nombre") as HTMLInputElement).value,
-      email: (form.elements.namedItem("email") as HTMLInputElement).value,
+      nombre,
+      email,
       telefono,
-      mensaje: (form.elements.namedItem("mensaje") as HTMLTextAreaElement).value,
+      mensaje,
       sitio_web: (form.elements.namedItem("sitio_web") as HTMLInputElement).value,
       turnstile_token: turnstileToken,
     };
@@ -60,6 +87,7 @@ export default function ContactoForm() {
       if (!res.ok) throw new Error("Error");
       setEstado("ok");
       form.reset();
+      setNombre("");
       setTelefono("");
       setTelefonoTouched(false);
       setTurnstileToken("");
@@ -81,7 +109,7 @@ export default function ContactoForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       {/* Honeypot anti-spam: invisible para personas, tentador para bots */}
       <input
         type="text"
@@ -94,7 +122,14 @@ export default function ContactoForm() {
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="nombre">Nombre completo</Label>
-        <Input id="nombre" name="nombre" required placeholder="Tu nombre" />
+        <Input
+          id="nombre"
+          name="nombre"
+          required
+          placeholder="Tu nombre"
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value.toUpperCase())}
+        />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

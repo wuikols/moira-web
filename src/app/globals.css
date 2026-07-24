@@ -274,3 +274,16 @@
 [data-sileo-viewport][data-theme="light"] [data-sileo-description] {
   color: rgba(255, 255, 255, 0.85);
 }
+
+/* El título hereda el color del estado (rojo/verde/etc — poco contraste
+   contra el fondo casi negro del toast en modo día). Se deja el color de
+   estado solo en el ícono/badge como señal visual, y el título pasa a
+   seguir el mismo criterio de contraste que la descripción: blanco sobre
+   el fondo oscuro (modo día), negro sobre el fondo claro (modo noche). */
+[data-sileo-viewport][data-theme="light"] [data-sileo-title] {
+  color: #ffffff;
+}
+
+[data-sileo-viewport][data-theme="dark"] [data-sileo-title] {
+  color: #171717;
+}
