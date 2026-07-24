@@ -275,15 +275,10 @@
   color: rgba(255, 255, 255, 0.85);
 }
 
-/* El título hereda el color del estado (rojo/verde/etc — poco contraste
-   contra el fondo casi negro del toast en modo día). Se deja el color de
-   estado solo en el ícono/badge como señal visual, y el título pasa a
-   seguir el mismo criterio de contraste que la descripción: blanco sobre
-   el fondo oscuro (modo día), negro sobre el fondo claro (modo noche). */
-[data-sileo-viewport][data-theme="light"] [data-sileo-title] {
-  color: #ffffff;
-}
-
-[data-sileo-viewport][data-theme="dark"] [data-sileo-title] {
-  color: #171717;
+/* El título vuelve a usar el color de estado de la librería (rojo error,
+   verde éxito, etc. — vía --sileo-tone, sin override acá) en los dos temas.
+   Se le agrega una sombra sutil para que tenga más relieve contra el fondo
+   del toast, casi negro en modo día o casi blanco en modo noche. */
+[data-sileo-title] {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
