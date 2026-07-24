@@ -121,7 +121,10 @@ export async function ejecutarCrearSolicitud(
   if (!validacion.success) {
     return { ok: false, mensaje: "" };
   }
-  const data = validacion.data;
+  // rut/razon_social/giro/direccion_cliente son datos del CLIENTE, no de la
+  // cotización — cotizaciones no tiene esas columnas, así que se separan acá
+  // y van a resolverOCrearCliente en vez de al insert de más abajo.
+  const { rut, razon_social, giro, direccion_cliente, ...data } = validacion.data;
 
   let clienteId: string;
   try {
@@ -130,6 +133,10 @@ export async function ejecutarCrearSolicitud(
       nombre_pareja: data.nombre_pareja,
       email: data.email,
       telefono: data.telefono,
+      rut,
+      razon_social,
+      giro,
+      direccion: direccion_cliente,
     });
   } catch (err) {
     console.error("Error resolviendo cliente desde el bot:", err);

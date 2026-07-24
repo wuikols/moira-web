@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ExternalLink } from "lucide-react";
 import { sileo } from "sileo";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -103,12 +105,21 @@ export default function ClienteCotizanteForm({ cliente }: { cliente: Cliente }) 
 
   return (
     <div className="bg-card rounded-xl border border-border p-5 flex flex-col gap-4">
-      <div>
-        <h2 className="font-semibold text-foreground">Datos del cliente cotizante</h2>
-        <p className="text-sm text-muted-foreground">
-          Complétalos una vez que hayas conversado con el cliente — quedan listos para la
-          Cotización y para cuando firme el Contrato.
-        </p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="font-semibold text-foreground">Datos del cliente cotizante</h2>
+          <p className="text-sm text-muted-foreground">
+            Complétalos una vez que hayas conversado con el cliente — quedan listos para la
+            Cotización y para cuando firme el Contrato.
+          </p>
+        </div>
+        <Link
+          href={`/admin/clientes?cliente=${cliente.id}`}
+          className="shrink-0 inline-flex items-center gap-1.5 text-sm text-primary hover:underline whitespace-nowrap"
+        >
+          Ver ficha del cliente
+          <ExternalLink className="h-3.5 w-3.5" />
+        </Link>
       </div>
 
       <div className="grid sm:grid-cols-2 gap-4">

@@ -44,6 +44,18 @@ const ETIQUETAS_CAMPO: Record<string, string> = {
   descripcion: "Descripción adicional (opcional)",
   como_conocio: "Cómo conoció la empresa (opcional)",
   presupuesto_estimado: "Presupuesto estimado (opcional)",
+  rut:
+    "RUT del cliente (opcional) — para la boleta o factura. Preguntalo junto con razón_social/giro/" +
+    "dirección_cliente, todo en una sola pregunta cerca del final (ej. \"Para la boleta, ¿tienes RUT? " +
+    "¿Es a tu nombre o de una empresa, y cuál es tu dirección?\"), nunca antes de tener ya los datos " +
+    "del evento. Si no tiene o no quiere darlo, seguí sin insistir.",
+  razon_social:
+    "Razón social (opcional, solo si el cliente pide la boleta/factura a nombre de una empresa, no " +
+    "a su nombre personal).",
+  giro: "Giro de la empresa (opcional, solo si dio razón_social).",
+  direccion_cliente:
+    "Dirección del cliente para la boleta/factura (opcional, distinta del lugar del evento — esta es " +
+    "la dirección de facturación).",
 };
 
 function formatValorCampo(valor: unknown): string {
@@ -64,7 +76,10 @@ export function construirPromptSistema(
   telefonoWhatsapp?: string,
   clienteReconocido: { nombre: string } | null = null
 ): string {
-  const opcionales = ["nombre_pareja", "descripcion", "como_conocio", "presupuesto_estimado"];
+  const opcionales = [
+    "nombre_pareja", "descripcion", "como_conocio", "presupuesto_estimado",
+    "rut", "razon_social", "giro", "direccion_cliente",
+  ];
   const confirmados = CAMPOS_EVENTO.filter((campo) => datosActuales[campo] !== undefined);
   const faltantes = CAMPOS_EVENTO.filter(
     (campo) => !opcionales.includes(campo) && datosActuales[campo] === undefined

@@ -17,6 +17,7 @@ const HERRAMIENTAS_MODELO = [
               "tipo_evento", "fecha_evento", "hora_inicio", "hora_termino", "lugar_evento",
               "region", "nombre_cliente", "nombre_pareja", "email", "telefono",
               "num_invitados", "servicios", "descripcion", "como_conocio", "presupuesto_estimado",
+              "rut", "razon_social", "giro", "direccion_cliente",
             ],
           },
           valor: { type: "string" },

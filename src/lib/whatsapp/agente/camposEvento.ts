@@ -2,7 +2,7 @@ import { z } from "zod";
 import { HORA_REGEX, TELEFONO_CL_REGEX } from "@/lib/validaciones/cotizacion";
 import { PROVINCIAS_RM } from "@/config/ubicaciones";
 import { SERVICIOS } from "@/config/servicios";
-import { formatTelefonoCL } from "@/lib/utils";
+import { formatTelefonoCL, formatRutCL } from "@/lib/utils";
 
 const REGION_METROPOLITANA = "Región Metropolitana";
 
@@ -36,6 +36,12 @@ function componerRegion(valorCrudo: string): string {
  * catálogo), se guarda tal cual en vez de perderlo.
  */
 function mapearServiciosASlugs(valorCrudo: string): string {
+  // Un título del catálogo ("Espectáculo, Animación y Talento") puede traer
+  // una coma adentro — probar el string completo ANTES de partirlo evita que
+  // ese caso se corte en dos pedazos que ya no calzan con ninguna categoría.
+  const matchCompleto = SERVICIOS.find((s) => normalizar(s.titulo) === normalizar(valorCrudo));
+  if (matchCompleto) return matchCompleto.slug;
+
   return valorCrudo
     .split(",")
     .map((s) => s.trim())
@@ -63,6 +69,10 @@ export const CAMPOS_EVENTO = [
   "descripcion",
   "como_conocio",
   "presupuesto_estimado",
+  "rut",
+  "razon_social",
+  "giro",
+  "direccion_cliente",
 ] as const;
 
 export type CampoEvento = (typeof CAMPOS_EVENTO)[number];
@@ -90,6 +100,12 @@ export const camposEventoSchema = z.object({
   descripcion: z.string().optional(),
   como_conocio: z.string().optional(),
   presupuesto_estimado: z.string().optional(),
+  // Datos del cliente cotizante para boleta/factura — opcionales, no
+  // bloquean crear_solicitud si el cliente no los tiene o no los da.
+  rut: z.string().optional(),
+  razon_social: z.string().optional(),
+  giro: z.string().optional(),
+  direccion_cliente: z.string().optional(),
 });
 
 /**
@@ -117,6 +133,12 @@ export function coercionarCampo(nombre: CampoEvento, valorCrudo: string): unknow
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean);
+  }
+  if (nombre === "rut") {
+    // Best-effort: se formatea igual que en el panel admin, pero no se
+    // rechaza si el dígito verificador no calza — es opcional y el admin
+    // lo puede corregir después en la ficha del cliente.
+    return formatRutCL(valorCrudo);
   }
   return valorCrudo;
 }

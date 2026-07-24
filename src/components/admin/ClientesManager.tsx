@@ -1,16 +1,34 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { sileo } from "sileo";
-import { Users2, Search, ArrowLeft, Plus } from "lucide-react";
+import { Users2, Search, ArrowLeft, Plus, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { isValidRutCL, isValidEmail, isValidTelefonoCL, formatCelularCL, formatRutMientrasEscribe, cn } from "@/lib/utils";
-import type { Cliente } from "@/types";
+import { isValidRutCL, isValidEmail, isValidTelefonoCL, formatCelularCL, formatRutMientrasEscribe, formatDate, formatFolio, cn } from "@/lib/utils";
+import { createClient } from "@/lib/supabase/client";
+import type { Cliente, CotizacionEstado } from "@/types";
 import SelectorUbicacionChile from "./SelectorUbicacionChile";
 import EliminarForzadoDialog from "./EliminarForzadoDialog";
+
+const ESTADO_LABELS: Record<CotizacionEstado, string> = {
+  nueva: "Nueva",
+  en_revision: "En revisión",
+  cotizacion_enviada: "Cotización enviada",
+  ganada: "Ganada",
+  perdida: "Perdida",
+};
+
+interface SolicitudResumen {
+  id: string;
+  folio: number;
+  tipo_evento: string;
+  fecha_evento: string;
+  estado: CotizacionEstado;
+}
 
 const CLIENTE_VACIO = {
   nombre: "",
@@ -30,6 +48,39 @@ export default function ClientesManager({ clientes, esAdmin }: { clientes: Clien
   const [form, setForm] = useState(CLIENTE_VACIO);
   const [guardando, setGuardando] = useState(false);
   const [eliminando, setEliminando] = useState(false);
+  const [solicitudes, setSolicitudes] = useState<SolicitudResumen[] | null>(null);
+
+  // Llegando desde "Ver ficha del cliente" en una Solicitud (?cliente=<id>) —
+  // selecciona ese cliente automáticamente al cargar la página.
+  useEffect(() => {
+    const clienteId = new URLSearchParams(window.location.search).get("cliente");
+    if (!clienteId) return;
+    const encontrado = clientes.find((c) => c.id === clienteId);
+    if (encontrado) abrirDetalle(encontrado);
+  }, [clientes]);
+
+  // Solicitudes de este cliente, para ir y venir entre su ficha y cada una —
+  // se consulta al vuelo (no viene precargado desde el server para no traer
+  // todas las solicitudes de todos los clientes de una).
+  useEffect(() => {
+    if (!seleccionado || seleccionado === "nuevo") {
+      setSolicitudes(null);
+      return;
+    }
+    let cancelado = false;
+    const supabase = createClient();
+    supabase
+      .from("cotizaciones")
+      .select("id, folio, tipo_evento, fecha_evento, estado")
+      .eq("cliente_id", seleccionado.id)
+      .order("created_at", { ascending: false })
+      .then(({ data }) => {
+        if (!cancelado) setSolicitudes((data ?? []) as SolicitudResumen[]);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [seleccionado]);
 
   const clientesFiltrados = useMemo(() => {
     const texto = busqueda.trim().toLowerCase();
@@ -264,6 +315,35 @@ export default function ClientesManager({ clientes, esAdmin }: { clientes: Clien
                     />
                   </div>
                 </div>
+
+                {seleccionado !== "nuevo" && (
+                  <div className="flex flex-col gap-2 pt-2 border-t border-border">
+                    <Label>Solicitudes de este cliente</Label>
+                    {solicitudes === null ? (
+                      <p className="text-sm text-muted-foreground">Cargando...</p>
+                    ) : solicitudes.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">Aún no tiene solicitudes.</p>
+                    ) : (
+                      <div className="flex flex-col gap-1.5">
+                        {solicitudes.map((s) => (
+                          <Link
+                            key={s.id}
+                            href={`/admin/cotizaciones/${s.id}`}
+                            className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border hover:border-primary/40 hover:bg-muted/50 transition-colors text-sm"
+                          >
+                            <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
+                            <span className="font-medium text-foreground">{formatFolio(s.folio)}</span>
+                            <span className="text-muted-foreground capitalize">{s.tipo_evento}</span>
+                            <span className="text-muted-foreground">· {formatDate(s.fecha_evento)}</span>
+                            <span className="ml-auto text-xs text-muted-foreground">
+                              {ESTADO_LABELS[s.estado]}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="p-4 border-t border-border flex items-center justify-between gap-2">
