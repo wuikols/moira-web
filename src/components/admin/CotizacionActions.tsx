@@ -17,6 +17,8 @@ import {
 import EditarCotizacionDialog from "./EditarCotizacionDialog";
 import EliminarForzadoDialog from "./EliminarForzadoDialog";
 import { ESTADOS } from "@/config/campos-solicitud";
+import { textoCambio, labelActor, type Actividad, type CambioCampo } from "./ActividadTimeline";
+import { formatDate } from "@/lib/utils";
 import type { Cotizacion, CotizacionEstado, UsuarioCrmBasico } from "@/types";
 
 const SIN_ASIGNAR = "sin_asignar";
@@ -28,6 +30,8 @@ export default function CotizacionActions({
   puedeEliminarDeVerdad,
   puedeEditar,
   esAdmin,
+  cambiosRecientes = [],
+  actorNombres = {},
 }: {
   cotizacion: Cotizacion;
   usuarios: UsuarioCrmBasico[];
@@ -35,6 +39,8 @@ export default function CotizacionActions({
   puedeEliminarDeVerdad?: boolean;
   puedeEditar?: boolean;
   esAdmin?: boolean;
+  cambiosRecientes?: Actividad[];
+  actorNombres?: Record<string, string>;
 }) {
   const router = useRouter();
   const [estado, setEstado] = useState<CotizacionEstado>(cotizacion.estado);
@@ -167,6 +173,32 @@ export default function CotizacionActions({
       <Button onClick={handleSave} disabled={guardando} className="w-full">
         {guardando ? "Guardando..." : saved ? "✓ Guardado" : "Guardar cambios"}
       </Button>
+
+      {cambiosRecientes.length > 0 && (
+        <div className="pt-3 border-t border-border flex flex-col gap-2.5">
+          <Label>Últimos cambios</Label>
+          {cambiosRecientes.map((a) => {
+            const actor = labelActor(a, actorNombres);
+            const cambios = (a.datos?.cambios as CambioCampo[] | undefined) ?? [];
+            return (
+              <div key={a.id} className="text-xs">
+                <p className="text-muted-foreground">
+                  {formatDate(a.created_at)}
+                  {actor && ` · por ${actor}`}
+                </p>
+                <ul className="list-disc list-inside text-foreground/80">
+                  {cambios.map((c, idx) => (
+                    <li key={idx}>{textoCambio(c)}</li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+          <p className="text-xs text-muted-foreground">
+            Historial completo en la pestaña Actividad.
+          </p>
+        </div>
+      )}
 
       {puedeEliminar && (
         <div className="pt-2 border-t border-border">

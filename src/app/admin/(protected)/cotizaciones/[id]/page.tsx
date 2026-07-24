@@ -198,9 +198,31 @@ export default async function CotizacionDetailPage({ params }: Props) {
   ];
   const { data: actividades } = await supabase
     .from("actividades")
-    .select("id, tipo, actor_tipo, datos, created_at")
+    .select("id, tipo, actor_tipo, actor_id, datos, created_at")
     .in("entidad_id", idsRelacionados)
     .order("created_at", { ascending: false });
+
+  // Resuelve el nombre de cada usuario que aparece como actor de alguna
+  // actividad — se guarda actor_id pero no el nombre, así que si el usuario
+  // se elimina después el historial igual muestra "Usuario eliminado" en vez
+  // de quedar en blanco.
+  const idsActores = Array.from(
+    new Set((actividades ?? []).map((a) => a.actor_id).filter((v): v is string => Boolean(v)))
+  );
+  const actorNombres: Record<string, string> = {};
+  if (idsActores.length > 0) {
+    const { data: actores } = await supabase
+      .from("usuarios_crm")
+      .select("id, nombre_completo")
+      .in("id", idsActores);
+    for (const u of actores ?? []) {
+      actorNombres[u.id] = u.nombre_completo;
+    }
+  }
+
+  const cambiosRecientes = (actividades ?? []).filter(
+    (a) => a.tipo === "lead_editado" && a.datos && Array.isArray((a.datos as { cambios?: unknown }).cambios)
+  );
 
   return (
     <div className="max-w-7xl">
@@ -229,15 +251,15 @@ export default async function CotizacionDetailPage({ params }: Props) {
           <Tabs defaultValue="resumen">
             <TabsList className="mb-4">
               <TabsTrigger value="resumen">Resumen</TabsTrigger>
-              <TabsTrigger value="propuestas">
-                Cotizaciones{propuestas?.length ? ` (${propuestas.length})` : ""}
-              </TabsTrigger>
               <TabsTrigger value="ficha-tecnica">Ficha Técnica</TabsTrigger>
               {puedeVerProveedores && (
                 <TabsTrigger value="proveedores">
                   Proveedores{rfqs.length ? ` (${rfqs.length})` : ""}
                 </TabsTrigger>
               )}
+              <TabsTrigger value="propuestas">
+                Cotizaciones{propuestas?.length ? ` (${propuestas.length})` : ""}
+              </TabsTrigger>
               <TabsTrigger value="contratos">
                 Contratos{contratos?.length ? ` (${contratos.length})` : ""}
               </TabsTrigger>
@@ -437,7 +459,7 @@ export default async function CotizacionDetailPage({ params }: Props) {
 
             <TabsContent value="actividad">
               <div className="bg-card rounded-xl border border-border p-5">
-                <ActividadTimeline actividades={(actividades ?? []) as Actividad[]} />
+                <ActividadTimeline actividades={(actividades ?? []) as Actividad[]} actorNombres={actorNombres} />
               </div>
             </TabsContent>
           </Tabs>
@@ -452,6 +474,8 @@ export default async function CotizacionDetailPage({ params }: Props) {
             puedeEliminarDeVerdad={puedeEliminarDeVerdad}
             puedeEditar={!!puedeEditar}
             esAdmin={esAdmin}
+            cambiosRecientes={(cambiosRecientes as Actividad[]).slice(0, 3)}
+            actorNombres={actorNombres}
           />
         </div>
       </div>

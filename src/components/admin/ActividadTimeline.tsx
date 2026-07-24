@@ -10,11 +10,20 @@ export interface Actividad {
   id: string;
   tipo: string;
   actor_tipo?: string;
+  actor_id?: string;
   datos: Record<string, unknown>;
   created_at: string;
 }
 
-interface CambioCampo {
+/** "· por Fulano" / "· por el cliente" / "· por el sistema" según quién generó la actividad. */
+export function labelActor(a: Actividad, actorNombres: Record<string, string>): string | null {
+  if (a.actor_tipo === "cliente") return "el cliente";
+  if (a.actor_tipo === "sistema") return "el sistema";
+  if (a.actor_tipo === "usuario") return a.actor_id ? (actorNombres[a.actor_id] ?? "Usuario eliminado") : null;
+  return null;
+}
+
+export interface CambioCampo {
   campo: string;
   anterior: unknown;
   nuevo: unknown;
@@ -31,6 +40,14 @@ function formatValor(campo: string, valor: unknown): string {
   if (campo === "tipo_evento") return TIPO_EVENTO_LABEL[valor as EventoTipo] ?? String(valor);
   if (Array.isArray(valor)) return valor.length ? valor.join(", ") : VACIO;
   return String(valor);
+}
+
+/** Texto "Campo: antes → después" de un cambio — reutilizado en el resumen
+ *  corto de la tarjeta Gestión y en el detalle completo de Actividad. */
+export function textoCambio(cambio: CambioCampo): string {
+  const anterior = cambio.anterior_label ?? formatValor(cambio.campo, cambio.anterior);
+  const nuevo = cambio.nuevo_label ?? formatValor(cambio.campo, cambio.nuevo);
+  return `${labelCampoSolicitud(cambio.campo)}: ${anterior} → ${nuevo}`;
 }
 
 function TextoTruncable({ texto }: { texto: string }) {
@@ -51,12 +68,9 @@ function TextoTruncable({ texto }: { texto: string }) {
 }
 
 function DetalleCambio({ cambio }: { cambio: CambioCampo }) {
-  const anterior = cambio.anterior_label ?? formatValor(cambio.campo, cambio.anterior);
-  const nuevo = cambio.nuevo_label ?? formatValor(cambio.campo, cambio.nuevo);
-  const texto = `${labelCampoSolicitud(cambio.campo)}: ${anterior} → ${nuevo}`;
   return (
     <li className="text-xs text-muted-foreground">
-      <TextoTruncable texto={texto} />
+      <TextoTruncable texto={textoCambio(cambio)} />
     </li>
   );
 }
@@ -65,7 +79,13 @@ function DetalleCambio({ cambio }: { cambio: CambioCampo }) {
  * Línea de tiempo de la tabla `actividades` — el registro inmutable que las
  * fases 2-4 ya venían escribiendo y que recién ahora se muestra en la UI.
  */
-export default function ActividadTimeline({ actividades }: { actividades: Actividad[] }) {
+export default function ActividadTimeline({
+  actividades,
+  actorNombres = {},
+}: {
+  actividades: Actividad[];
+  actorNombres?: Record<string, string>;
+}) {
   if (actividades.length === 0) {
     return (
       <p className="text-sm text-muted-foreground py-8 text-center">
@@ -91,7 +111,7 @@ export default function ActividadTimeline({ actividades }: { actividades: Activi
               <p className="text-sm font-medium text-foreground">{meta.label}</p>
               <p className="text-xs text-muted-foreground">
                 {formatDate(a.created_at)}
-                {a.actor_tipo === "cliente" && " · por el cliente"}
+                {labelActor(a, actorNombres) && ` · por ${labelActor(a, actorNombres)}`}
               </p>
               {a.tipo === "lead_editado" && Array.isArray(a.datos?.cambios) && (
                 <ul className="mt-1.5 flex flex-col gap-0.5 list-disc list-inside">
