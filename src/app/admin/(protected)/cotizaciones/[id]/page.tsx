@@ -9,7 +9,7 @@ import { ArrowLeft, Download, Phone, Mail } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatFolio } from "@/lib/utils";
 import CotizacionActions from "@/components/admin/CotizacionActions";
 import PropuestasHistorial from "@/components/admin/PropuestasHistorial";
 import PropuestaForm from "@/components/admin/PropuestaForm";
@@ -196,7 +196,7 @@ export default async function CotizacionDetailPage({ params }: Props) {
             {c.nombre_pareja && ` & ${c.nombre_pareja}`}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Recibida el {formatDate(c.created_at)}
+            {formatFolio(c.folio)} · Recibida el {formatDate(c.created_at)}
           </p>
         </div>
       </div>

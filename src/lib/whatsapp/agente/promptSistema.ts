@@ -1,5 +1,6 @@
 import { textoFaqsParaPrompt } from "@/config/agente-faqs";
 import { CAMPOS_EVENTO } from "./camposEvento";
+import { SERVICIOS } from "@/config/servicios";
 
 const ETIQUETAS_CAMPO: Record<string, string> = {
   tipo_evento:
@@ -21,7 +22,19 @@ const ETIQUETAS_CAMPO: Record<string, string> = {
   email: "Correo electrónico",
   telefono: "Teléfono",
   num_invitados: "Número de invitados",
-  servicios: "Servicios que necesita (lista)",
+  servicios:
+    "Servicios que necesita — SIEMPRE guarda el título EXACTO (tal como aparece acá, con tildes y " +
+    "mayúsculas) de una o varias de estas 10 categorías, nunca la palabra suelta que use el cliente. " +
+    "Si menciona varias en un mismo mensaje, llama guardar_campo una vez con todas separadas por coma. " +
+    "Categorías: " + SERVICIOS.map((s) => s.titulo).join(", ") + ". " +
+    "Ejemplos de traducción: \"decoración\", \"flores\" → Decoración de Eventos y Ambientación; " +
+    "\"comida\", \"catering\", \"bebida\" → Banquetería Gourmet y Catering; \"dj\", \"música\", " +
+    "\"animación\", \"banda\" → Espectáculo, Animación y Talento; \"luces\" → Iluminación Dinámica y " +
+    "Efectos Especiales; \"sonido\", \"parlantes\" → Ingeniería de Sonido y Acústica; \"fotos\" → " +
+    "Fotografía Profesional y Cobertura; \"video\", \"grabación\" → Video Cinematográfico y Edición; " +
+    "\"pantallas\", \"streaming\" → Audiovisual y Pantallas de Gran Formato; \"escenario\", \"tarima\" → " +
+    "Montaje, Escenarios y Estructuras; \"planificación\", \"organización completa\" → Planificación " +
+    "Estratégica y Diseño de Conceptos. Si algo no calza con ninguna, guárdalo tal cual lo dijo el cliente.",
   descripcion: "Descripción adicional (opcional)",
   como_conocio: "Cómo conoció la empresa (opcional)",
   presupuesto_estimado: "Presupuesto estimado (opcional)",

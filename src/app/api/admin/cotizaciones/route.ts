@@ -87,7 +87,7 @@ export async function POST(request: Request) {
       notas_internas: notas_internas || undefined,
       asignado_a: asignado_a || null,
     })
-    .select("id")
+    .select("id, folio")
     .single();
 
   if (error || !inserted) {
@@ -105,5 +105,5 @@ export async function POST(request: Request) {
     datos: { origen: "manual", tipo_evento: datosEvento.tipo_evento },
   });
 
-  return NextResponse.json({ success: true, id: inserted.id }, { status: 201 });
+  return NextResponse.json({ success: true, id: inserted.id, folio: inserted.folio }, { status: 201 });
 }

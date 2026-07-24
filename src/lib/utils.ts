@@ -5,6 +5,11 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** Folio de una Solicitud, ej. 123 -> "SOL-000123" — mismo número que se le entrega al cliente. */
+export function formatFolio(folio: number): string {
+  return `SOL-${String(folio).padStart(6, "0")}`;
+}
+
 export function formatCLP(amount: number): string {
   return new Intl.NumberFormat("es-CL", {
     style: "currency",

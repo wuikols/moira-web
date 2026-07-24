@@ -28,6 +28,7 @@ import CotizacionCamposForm, {
   type CotizacionCampos,
 } from "./CotizacionCamposForm";
 import type { UsuarioCrmBasico } from "@/types";
+import { formatFolio } from "@/lib/utils";
 
 const SIN_ASIGNAR = "sin_asignar";
 
@@ -87,7 +88,7 @@ export default function CrearCotizacionManualDialog({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "No se pudo crear la solicitud");
 
-      sileo.success({ title: "Solicitud creada" });
+      sileo.success({ title: `Solicitud creada — folio ${formatFolio(data.folio)}` });
       resetear();
       setAbierto(false);
       router.push(`/admin/cotizaciones/${data.id}`);

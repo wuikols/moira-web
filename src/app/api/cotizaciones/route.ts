@@ -93,7 +93,7 @@ export async function POST(request: Request) {
   const { data: inserted, error } = await admin
     .from("cotizaciones")
     .insert({ ...data, cliente_id: clienteId, origen: "web_cotizador", estado: "nueva" })
-    .select("id")
+    .select("id, folio")
     .single();
 
   if (error || !inserted) {
@@ -105,6 +105,7 @@ export async function POST(request: Request) {
   }
 
   const cotizacionId = inserted.id as string;
+  const folio = inserted.folio as number;
   const userAgent = request.headers.get("user-agent");
 
   // Evidencia de consentimiento (Ley 21.719) — no bloquea la respuesta si falla,
@@ -133,7 +134,7 @@ export async function POST(request: Request) {
 
   // Enviar email al equipo y confirmación al cliente (best-effort: si falla,
   // la solicitud ya quedó guardada en el CRM, así que no se revierte nada).
-  await enviarEmailsSolicitudNueva(data, cotizacionId);
+  await enviarEmailsSolicitudNueva(data, cotizacionId, folio);
 
   // Notificar al equipo por WhatsApp (best-effort, independiente del email:
   // un fallo acá nunca debe afectar la respuesta del cotizador).
@@ -149,7 +150,7 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json(
-    { success: true, id: cotizacionId },
+    { success: true, id: cotizacionId, folio },
     { status: 201 }
   );
 }

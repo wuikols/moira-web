@@ -16,7 +16,7 @@ import {
 } from "@dnd-kit/core";
 import { FileText, GripVertical } from "lucide-react";
 import DataTable, { type ColumnaDef, type FiltroDef } from "./DataTable";
-import { formatDate, cn } from "@/lib/utils";
+import { formatDate, formatFolio, cn } from "@/lib/utils";
 import type { Cotizacion, CotizacionEstado } from "@/types";
 
 const ESTADO_LABELS: Record<CotizacionEstado, string> = {
@@ -58,6 +58,7 @@ function TarjetaKanban({ cotizacion, arrastrando }: { cotizacion: Cotizacion; ar
             {cotizacion.nombre_cliente}
             {cotizacion.nombre_pareja && ` & ${cotizacion.nombre_pareja}`}
           </p>
+          <p className="text-muted-foreground">{formatFolio(cotizacion.folio)}</p>
           <p className="text-muted-foreground capitalize">{cotizacion.tipo_evento}</p>
           <p className="text-muted-foreground">{cotizacion.fecha_evento}</p>
         </div>
@@ -181,7 +182,7 @@ export default function CotizacionesBoard({
     {
       clave: "cliente",
       titulo: "Cliente",
-      valor: (c) => `${c.nombre_cliente} ${c.nombre_pareja ?? ""} ${c.email}`,
+      valor: (c) => `${c.nombre_cliente} ${c.nombre_pareja ?? ""} ${c.email} ${formatFolio(c.folio)}`,
       ordenable: true,
       render: (c) => (
         <div>
@@ -189,7 +190,9 @@ export default function CotizacionesBoard({
             {c.nombre_cliente}
             {c.nombre_pareja && ` & ${c.nombre_pareja}`}
           </span>
-          <p className="text-xs text-muted-foreground">{c.email}</p>
+          <p className="text-xs text-muted-foreground">
+            {formatFolio(c.folio)} · {c.email}
+          </p>
         </div>
       ),
     },

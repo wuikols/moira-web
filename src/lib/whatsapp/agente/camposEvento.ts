@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { HORA_REGEX, TELEFONO_CL_REGEX } from "@/lib/validaciones/cotizacion";
 import { PROVINCIAS_RM } from "@/config/ubicaciones";
+import { SERVICIOS } from "@/config/servicios";
 import { formatTelefonoCL } from "@/lib/utils";
 
 const REGION_METROPOLITANA = "Región Metropolitana";
@@ -24,6 +25,26 @@ function componerRegion(valorCrudo: string): string {
   const comunas = PROVINCIAS_RM.flatMap((p) => p.comunas);
   const match = comunas.find((c) => normalizar(c) === normalizar(valorCrudo));
   return match ? `${match}, ${REGION_METROPOLITANA}` : valorCrudo;
+}
+
+/**
+ * El modelo guarda "servicios" usando el título exacto de una de las 10
+ * categorías de src/config/servicios.ts (así se lo pide el prompt), pero el
+ * resto del CRM — cotizador web, PDF de cotización, filtros — trabaja con el
+ * slug de esa misma categoría (ver Step5Servicios.tsx / CotizacionCamposForm.tsx).
+ * Si un ítem no calza con ninguna categoría (el cliente pidió algo fuera del
+ * catálogo), se guarda tal cual en vez de perderlo.
+ */
+function mapearServiciosASlugs(valorCrudo: string): string {
+  return valorCrudo
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((item) => {
+      const match = SERVICIOS.find((s) => normalizar(s.titulo) === normalizar(item));
+      return match ? match.slug : item;
+    })
+    .join(",");
 }
 
 export const CAMPOS_EVENTO = [
@@ -86,7 +107,7 @@ export function coercionarCampo(nombre: CampoEvento, valorCrudo: string): unknow
     return formatTelefonoCL(valorCrudo);
   }
   if (nombre === "servicios") {
-    return valorCrudo
+    return mapearServiciosASlugs(valorCrudo)
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean);

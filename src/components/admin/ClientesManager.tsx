@@ -267,6 +267,7 @@ export default function ClientesManager({ clientes, esAdmin }: { clientes: Clien
           deleteUrl={`/api/admin/clientes/${editando.id}`}
           buildBody={(motivo) => ({ motivo })}
           redirectTo="/admin/clientes"
+          onEliminado={() => setEditando(null)}
         />
       )}
     </div>

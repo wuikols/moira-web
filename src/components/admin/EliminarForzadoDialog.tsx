@@ -29,6 +29,14 @@ interface Props {
   buildBody: (motivo: string) => Record<string, unknown>;
   /** A dónde navegar después de borrar (ej. "/admin/clientes"). Si se omite, solo router.refresh(). */
   redirectTo?: string;
+  /**
+   * Se llama justo después de un borrado exitoso, antes de la navegación —
+   * para que quien abrió este diálogo desde otro modal (ej. "Editar cliente")
+   * cierre ese modal padre también. Si redirectTo apunta a la misma ruta ya
+   * visible, Next no vuelve a montar la página, así que sin esto el modal
+   * padre se queda abierto mostrando una entidad que ya no existe.
+   */
+  onEliminado?: () => void;
 }
 
 interface Impacto {
@@ -53,6 +61,7 @@ export default function EliminarForzadoDialog({
   deleteUrl,
   buildBody,
   redirectTo,
+  onEliminado,
 }: Props) {
   const router = useRouter();
   const [impacto, setImpacto] = useState<Impacto | null>(null);
@@ -102,6 +111,7 @@ export default function EliminarForzadoDialog({
       }
       sileo.success({ title: "Eliminado" });
       handleOpenChange(false);
+      onEliminado?.();
       if (redirectTo) {
         router.push(redirectTo);
       } else {

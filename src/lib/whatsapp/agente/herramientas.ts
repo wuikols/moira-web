@@ -4,6 +4,7 @@ import { CAMPOS_EVENTO, camposEventoSchema, coercionarCampo, type CampoEvento } 
 import { resolverOCrearCliente } from "@/lib/clientes/resolverOCrear";
 import { enviarEmailsSolicitudNueva } from "@/lib/email/notificar-solicitud-nueva";
 import { notificarLeadNuevoPorWhatsapp } from "@/lib/whatsapp/notificacionLead";
+import { formatFolio } from "@/lib/utils";
 
 const CONSENTIMIENTO_TIPO = "whatsapp_bot_consentimiento";
 const CONSENTIMIENTO_TEXTO_VERSION = "agente-whatsapp-v1";
@@ -138,7 +139,7 @@ export async function ejecutarCrearSolicitud(
   const { data: inserted, error } = await admin
     .from("cotizaciones")
     .insert({ ...data, cliente_id: clienteId, origen: "whatsapp", estado: "nueva" })
-    .select("id")
+    .select("id, folio")
     .single();
 
   if (error || !inserted) {
@@ -147,6 +148,7 @@ export async function ejecutarCrearSolicitud(
   }
 
   const cotizacionId = inserted.id as string;
+  const folio = inserted.folio as number;
 
   await admin.from("consentimientos").insert({
     lead_id: cotizacionId,
@@ -173,7 +175,7 @@ export async function ejecutarCrearSolicitud(
   // Mismo aviso que recibe el equipo cuando la Solicitud llega por el
   // cotizador web — el origen del lead (bot de WhatsApp) no debería
   // significar que el equipo se entera después o de otra forma.
-  await enviarEmailsSolicitudNueva(data, cotizacionId);
+  await enviarEmailsSolicitudNueva(data, cotizacionId, folio);
   try {
     await notificarLeadNuevoPorWhatsapp(admin, {
       nombre_cliente: data.nombre_cliente,
@@ -188,8 +190,8 @@ export async function ejecutarCrearSolicitud(
   return {
     ok: true,
     mensaje:
-      "¡Listo! Ya registramos tu solicitud. Un ejecutivo te va a contactar dentro de las " +
-      "próximas 48 horas hábiles con tu cotización. ¡Gracias!",
+      `¡Listo! Ya registramos tu solicitud, tu folio es ${formatFolio(folio)}. Un ejecutivo te va a ` +
+      "contactar dentro de las próximas 48 horas hábiles con tu cotización. ¡Gracias!",
   };
 }
 

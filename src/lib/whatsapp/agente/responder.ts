@@ -17,6 +17,7 @@ import {
   ejecutarCrearSolicitud,
 } from "./herramientas";
 import { camposEventoSchema } from "./camposEvento";
+import { formatTelefonoCL } from "@/lib/utils";
 import { enviarTextoLibre } from "@/lib/whatsapp/enviarTextoLibre";
 import { marcarLeidoYEscribiendo } from "@/lib/whatsapp/marcarEscribiendo";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
@@ -26,6 +27,17 @@ const MENSAJE_FALLO =
   "Tuvimos un problema técnico. En un momento te ayuda alguien de nuestro equipo. ¡Gracias por tu paciencia!";
 const MENSAJE_SIN_TEXTO = "Uy, se me cruzaron los cables un segundo 😅 ¿me repites lo último que me dijiste?";
 const MAX_MENSAJES_HISTORIAL = 20;
+
+// Frases que solo son válidas si crear_solicitud tuvo éxito en este mismo turno
+// (ver uso más abajo) — cubre las variantes reales vistas en producción:
+// "estoy creando tu solicitud", "ya creé la solicitud", "solicitud lista/creada/
+// registrada", "un ejecutivo te va a contactar".
+const FRASES_CIERRE_SIN_CREAR = [
+  /cre(o|ando|é)\b[^.!?]*solicitud/i,
+  /solicitud[^.!?]*\b(list[ao]|cread[ao]|registrad[ao])\b/i,
+  /ejecutivo[^.!?]*contact/i,
+  /te[^.!?]*contact\w*[^.!?]*(ejecutivo|equipo)/i,
+];
 
 /** Manda un mensaje del bot por WhatsApp y lo deja guardado en el historial del hilo. */
 export async function enviarYGuardarMensajeBot(
@@ -100,6 +112,20 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
   let datosActuales = (conversacion.bot_datos_recopilados ?? {}) as Record<string, unknown>;
   let fallos = conversacion.bot_fallos_consecutivos ?? 0;
   let huboFallo = false;
+
+  // El teléfono desde el que escribe el cliente ya lo sabemos con certeza —
+  // no depende de que el modelo se acuerde de llamar guardar_campo (el fallo
+  // más visto en producción: el bot decía "ya tengo tu teléfono" o "creando tu
+  // solicitud" sin haberlo guardado nunca, dejando la conversación trabada).
+  // Si el cliente pide usar un número distinto, guardar_campo lo sobrescribe
+  // igual que cualquier otro dato.
+  if (datosActuales.telefono === undefined) {
+    datosActuales = { ...datosActuales, telefono: formatTelefonoCL(conversacion.telefono_cliente) };
+    await admin
+      .from("whatsapp_conversaciones")
+      .update({ bot_datos_recopilados: datosActuales })
+      .eq("id", conversacionId);
+  }
 
   // 2. Armar el mensaje del modelo (el webhook ya transcribió/describió multimedia
   //    antes de guardar el mensaje entrante, así que textoEntrante ya viene siempre
@@ -227,7 +253,22 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
   // sonar a que todo salió bien ("ya quedó listo") aunque el dato realmente
   // no se haya guardado. Se descarta y se pide el dato de nuevo en vez de
   // arriesgarse a repetir el mismo engaño que ya se vio con un teléfono real.
-  const textoRespuesta = huboFallo ? undefined : respuestaModelo.contenido?.trim();
+  let textoRespuesta = huboFallo ? undefined : respuestaModelo.contenido?.trim();
+
+  // Última red de seguridad: si llegamos hasta acá es porque la creación real
+  // (el bloque determinístico de arriba, o el tool call de crear_solicitud)
+  // NO tuvo éxito este turno — cualquiera de esas rutas ya hizo return. Si el
+  // texto igual suena a "ya creé/estoy creando tu solicitud" o "un ejecutivo
+  // te va a contactar", es el mismo engaño visto en varias conversaciones
+  // reales (el modelo narra el cierre sin haber llamado ninguna herramienta).
+  // Se reemplaza por algo honesto en vez de mandarlo.
+  if (textoRespuesta && FRASES_CIERRE_SIN_CREAR.some((r) => r.test(textoRespuesta!))) {
+    textoRespuesta =
+      datosActuales.consentimiento_confirmado !== true
+        ? "Antes de crear tu solicitud necesito que me confirmes una cosa: ¿aceptas que usemos tus datos para gestionar la cotización? Dime que sí y seguimos 🙂"
+        : undefined;
+  }
+
   if (textoRespuesta) {
     await enviarYGuardarMensajeBot(admin, conversacionId, conversacion.telefono_cliente, textoRespuesta);
   } else {

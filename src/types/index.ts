@@ -20,6 +20,7 @@ export type CotizacionEstado =
 
 export interface Cotizacion {
   id: string;
+  folio: number;
   created_at: string;
   updated_at: string;
   // Paso 1 – Tipo de evento
