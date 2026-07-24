@@ -203,7 +203,11 @@ export async function POST(request: Request) {
 
           await admin
             .from("whatsapp_conversaciones")
-            .update({ ultima_entrada_cliente_en: new Date().toISOString(), leido: false })
+            // bot_recordatorio_enviado_en se limpia acá: el cliente volvió a escribir,
+            // así que si vuelve a quedar inactivo más adelante puede recibir otro
+            // recordatorio (si no se limpiara, solo se le manda uno en toda la vida
+            // de la conversación).
+            .update({ ultima_entrada_cliente_en: new Date().toISOString(), leido: false, bot_recordatorio_enviado_en: null })
             .eq("id", conversacionId);
 
           // procesarTurnoBot ya revisa el modo de la conversación y no hace nada si no es agente_ia.

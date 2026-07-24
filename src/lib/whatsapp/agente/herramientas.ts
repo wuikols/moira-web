@@ -201,5 +201,14 @@ export async function limpiarDatosBotSiInactivo(admin: SupabaseClient, conversac
     (Date.now() - new Date(conversacion.ultima_entrada_cliente_en as string).getTime()) / (60 * 60 * 1000);
   if (horasInactivo < VENTANA_INACTIVIDAD_HORAS) return;
 
-  await admin.from("whatsapp_conversaciones").update({ bot_datos_recopilados: {} }).eq("id", conversacionId);
+  // El nombre del cliente se conserva — igual que el teléfono (que ya vive
+  // aparte, en telefono_cliente), no cambia entre intentos, así que no hay
+  // razón para volver a pedirlo si el cliente retoma la conversación días
+  // después.
+  const datosNuevos = datos.nombre_cliente !== undefined ? { nombre_cliente: datos.nombre_cliente } : {};
+
+  await admin
+    .from("whatsapp_conversaciones")
+    .update({ bot_datos_recopilados: datosNuevos, bot_recordatorio_enviado_en: null })
+    .eq("id", conversacionId);
 }

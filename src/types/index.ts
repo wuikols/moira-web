@@ -738,6 +738,7 @@ export interface WhatsappConversacion {
   updated_at: string;
   bot_datos_recopilados: Record<string, unknown>;
   bot_fallos_consecutivos: number;
+  bot_recordatorio_enviado_en?: string;
 }
 
 export type WhatsappDireccion = "entrante" | "saliente";

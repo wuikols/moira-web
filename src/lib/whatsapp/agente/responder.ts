@@ -27,7 +27,7 @@ const MENSAJE_SIN_TEXTO = "Uy, se me cruzaron los cables un segundo 😅 ¿me re
 const MAX_MENSAJES_HISTORIAL = 20;
 
 /** Manda un mensaje del bot por WhatsApp y lo deja guardado en el historial del hilo. */
-async function enviarYGuardarMensajeBot(
+export async function enviarYGuardarMensajeBot(
   admin: SupabaseClient,
   conversacionId: string,
   telefono: string,
