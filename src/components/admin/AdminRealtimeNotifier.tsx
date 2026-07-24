@@ -86,7 +86,7 @@ async function notificarEscritorioWhatsapp(
     const notif = new Notification(titulo, { body: cuerpo, icon: "/api/logo/oscuro" });
     notif.onclick = () => {
       window.focus();
-      router.push(`/admin/whatsapp/${mensaje.conversacion_id}`);
+      router.push(`/admin/mensajeria/whatsapp/${mensaje.conversacion_id}`);
       notif.close();
     };
     reproducirBeep();
@@ -198,7 +198,7 @@ export default function AdminRealtimeNotifier({ currentUserId }: { currentUserId
               description: `${m.nombre}: ${m.mensaje.slice(0, 80)}${m.mensaje.length > 80 ? "…" : ""}`,
               button: {
                 title: "Ver",
-                onClick: () => routerRef.current.push(`/admin/mensajes`),
+                onClick: () => routerRef.current.push(`/admin/mensajeria/mensajes-web`),
               },
             });
           } else if (table === "whatsapp_mensajes") {
@@ -212,7 +212,7 @@ export default function AdminRealtimeNotifier({ currentUserId }: { currentUserId
               description: w.contenido?.slice(0, 80) ?? `[${w.tipo}]`,
               button: {
                 title: "Ver",
-                onClick: () => routerRef.current.push(`/admin/whatsapp/${w.conversacion_id}`),
+                onClick: () => routerRef.current.push(`/admin/mensajeria/whatsapp/${w.conversacion_id}`),
               },
             });
             void notificarEscritorioWhatsapp(w, currentUserIdRef.current, routerRef.current);

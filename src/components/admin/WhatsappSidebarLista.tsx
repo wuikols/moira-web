@@ -27,13 +27,13 @@ export default function WhatsappSidebarLista({
       ) : (
         <div className="divide-y divide-border">
           {conversaciones.map((c) => {
-            const activo = pathname === `/admin/whatsapp/${c.id}`;
+            const activo = pathname === `/admin/mensajeria/whatsapp/${c.id}`;
             const ultimo = c.ultimoMensaje;
             const noLeido = !c.leido;
             return (
               <Link
                 key={c.id}
-                href={`/admin/whatsapp/${c.id}`}
+                href={`/admin/mensajeria/whatsapp/${c.id}`}
                 className={cn(
                   "flex items-center justify-between gap-3 px-4 py-3 transition-colors",
                   activo ? "bg-primary/10" : noLeido ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-muted/50"

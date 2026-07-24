@@ -115,8 +115,7 @@ export default async function AdminProtectedLayout({
         }}
         badges={{
           cotizaciones: nuevasSolicitudes ?? 0,
-          mensajes: mensajesNuevos ?? 0,
-          whatsapp: whatsappNoLeidos ?? 0,
+          mensajeria: (mensajesNuevos ?? 0) + (whatsappNoLeidos ?? 0),
         }}
         esAdmin={esAdmin}
         notificacionesIniciales={notificacionesIniciales}

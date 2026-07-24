@@ -16,7 +16,6 @@ import {
   Package,
   Users2,
   Contact,
-  Mail,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -24,20 +23,34 @@ import Logo from "@/components/layout/Logo";
 
 type Seccion = "Ventas" | "Operación" | "Recursos";
 
+type Recurso = "leads" | "proyectos" | "proveedores" | "whatsapp" | "bodega" | "personal" | "clientes";
+
 const NAV_PRINCIPAL: {
   href: string;
   label: string;
   icon: typeof LayoutDashboard;
   exact?: boolean;
-  recurso: "leads" | "proyectos" | "proveedores" | "whatsapp" | "bodega" | "personal" | "clientes" | null;
-  badgeKey?: "cotizaciones" | "mensajes" | "whatsapp";
+  /** Un array pide que el usuario tenga AL MENOS UNO de esos permisos (ítems
+   *  que agrupan varias secciones, como Mensajería). */
+  recurso: Recurso | Recurso[] | null;
+  /** Para resaltar el ítem activo aunque la ruta real tenga varias sub-rutas
+   *  (ej. Mensajería agrupa /mensajeria/mensajes-web y /mensajeria/whatsapp). */
+  matchPrefix?: string;
+  badgeKey?: "cotizaciones" | "mensajeria";
   seccion: Seccion | null;
 }[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true, recurso: null, seccion: null },
   { href: "/admin/cotizaciones", label: "Solicitudes", icon: FileText, recurso: "leads", badgeKey: "cotizaciones", seccion: "Ventas" },
   { href: "/admin/clientes", label: "Clientes", icon: Contact, recurso: "clientes", seccion: "Ventas" },
-  { href: "/admin/mensajes", label: "Mensajes", icon: Mail, recurso: "leads", badgeKey: "mensajes", seccion: "Ventas" },
-  { href: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle, recurso: "whatsapp", badgeKey: "whatsapp", seccion: "Ventas" },
+  {
+    href: "/admin/mensajeria/mensajes-web",
+    label: "Mensajería",
+    icon: MessageCircle,
+    recurso: ["leads", "whatsapp"],
+    matchPrefix: "/admin/mensajeria",
+    badgeKey: "mensajeria",
+    seccion: "Ventas",
+  },
   { href: "/admin/agenda", label: "Agenda", icon: Calendar, recurso: "proyectos", seccion: "Operación" },
   { href: "/admin/proyectos", label: "Proyectos", icon: Briefcase, recurso: "proyectos", seccion: "Operación" },
   { href: "/admin/bodega", label: "Bodega", icon: Package, recurso: "bodega", seccion: "Operación" },
@@ -59,8 +72,7 @@ interface Props {
   };
   badges?: {
     cotizaciones: number;
-    mensajes: number;
-    whatsapp: number;
+    mensajeria: number;
   };
   esAdmin?: boolean;
   /** Modo solo-iconos (rail angosto). Solo tiene sentido en escritorio. */
@@ -90,9 +102,11 @@ export default function AdminSidebar({
     router.push("/admin/login");
   }
 
-  const navVisible = NAV_PRINCIPAL.filter(
-    (item) => item.recurso === null || permisos[item.recurso]
-  );
+  const navVisible = NAV_PRINCIPAL.filter((item) => {
+    if (item.recurso === null) return true;
+    if (Array.isArray(item.recurso)) return item.recurso.some((r) => permisos[r]);
+    return permisos[item.recurso];
+  });
   const dashboard = navVisible.find((item) => item.seccion === null);
   const configuracionActiva = pathname.startsWith("/admin/configuracion") || pathname.startsWith("/admin/portafolio") || pathname.startsWith("/admin/slider");
 
@@ -148,8 +162,8 @@ export default function AdminSidebar({
                   {seccion}
                 </span>
               )}
-              {items.map(({ href, label, icon: Icon, exact, badgeKey }) => {
-                const isActive = exact ? pathname === href : pathname.startsWith(href);
+              {items.map(({ href, label, icon: Icon, exact, badgeKey, matchPrefix }) => {
+                const isActive = exact ? pathname === href : pathname.startsWith(matchPrefix ?? href);
                 const cantidad = badgeKey ? badges?.[badgeKey] ?? 0 : 0;
                 return (
                   <Link

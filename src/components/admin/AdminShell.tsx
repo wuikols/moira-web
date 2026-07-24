@@ -27,8 +27,7 @@ interface Props {
   };
   badges?: {
     cotizaciones: number;
-    mensajes: number;
-    whatsapp: number;
+    mensajeria: number;
   };
   esAdmin: boolean;
   notificacionesIniciales: ActividadConHref[];

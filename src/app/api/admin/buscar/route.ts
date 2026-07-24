@@ -112,7 +112,7 @@ export async function GET(request: Request) {
       id: w.id,
       titulo: w.nombre_contacto ?? w.telefono_cliente,
       subtitulo: `WhatsApp · ${w.telefono_cliente}`,
-      href: `/admin/whatsapp/${w.id}`,
+      href: `/admin/mensajeria/whatsapp/${w.id}`,
     });
   }
   for (const b of bodegaItems.data ?? []) {

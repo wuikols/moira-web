@@ -74,7 +74,7 @@ function resolverHref(a: ActividadNotificable, proyectoPorOrdenCompra: Map<strin
     case "cliente":
       return "/admin/clientes";
     case "mensaje_contacto":
-      return "/admin/mensajes";
+      return "/admin/mensajeria/mensajes-web";
     case "propuesta":
     case "contrato":
     case "ficha_tecnica": {
