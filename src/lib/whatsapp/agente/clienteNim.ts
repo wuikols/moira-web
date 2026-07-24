@@ -97,9 +97,14 @@ export async function llamarModeloConHerramientas(
       messages: mensajes,
       tools: HERRAMIENTAS_MODELO,
       temperature: 0.3,
-      // Respuesta corta a propósito: sin streaming, cada token extra suma latencia
-      // directa a lo que espera el cliente por WhatsApp.
-      max_tokens: 200,
+      // 500 y no 200: cuando el cliente menciona varios datos en un solo mensaje
+      // (ej. "pantalla, luces, DJ y música") el modelo necesita presupuesto para
+      // varias llamadas a guardar_campo Y la respuesta de texto en el mismo turno.
+      // Con 200 se truncaba a mitad de un tool call — el JSON quedaba incompleto,
+      // el dato nunca se guardaba (aunque el modelo ya le hubiera dicho al cliente
+      // "anotado"), y a veces no quedaba presupuesto ni para el texto de respuesta,
+      // dejando al bot en silencio ese turno.
+      max_tokens: 500,
     });
 
     const mensaje = respuesta.choices[0]?.message;
@@ -148,7 +153,7 @@ export async function llamarModeloRespuestaFinal(
       tools: HERRAMIENTAS_MODELO,
       tool_choice: "none",
       temperature: 0.3,
-      max_tokens: 200,
+      max_tokens: 300,
     });
 
     const contenido = respuesta.choices[0]?.message?.content;

@@ -2,7 +2,11 @@ import { textoFaqsParaPrompt } from "@/config/agente-faqs";
 import { CAMPOS_EVENTO } from "./camposEvento";
 
 const ETIQUETAS_CAMPO: Record<string, string> = {
-  tipo_evento: "Tipo de evento (boda, graduacion, cumpleanos, corporativo, otro)",
+  tipo_evento:
+    "Tipo de evento — guarda EXACTAMENTE uno de estos 5 valores literales (así, sin tildes ni mayúsculas): " +
+    "boda, graduacion, cumpleanos, corporativo, otro. Traduce lo que diga el cliente a uno de esos 5: " +
+    "\"fiesta de 15\", \"quinceañero\", \"cumple\" → cumpleanos; \"matrimonio\", \"casamiento\" → boda; " +
+    "\"lanzamiento\", \"aniversario de empresa\", \"evento de la oficina\" → corporativo; cualquier otra cosa → otro.",
   fecha_evento: "Fecha del evento",
   hora_inicio: "Hora de inicio (HH:MM)",
   hora_termino: "Hora de término (HH:MM)",
@@ -93,7 +97,11 @@ formulario. Sigue el hilo de lo que el cliente cuenta: si dice que quiere cotiza
 primero con quién tienes el gusto (nombre_cliente) antes de seguir, y a partir de ahí ve
 preguntando lo siguiente que haga sentido según lo que ya te fue contando. Usa la herramienta
 guardar_campo apenas el cliente entregue un dato, aunque lo mencione de pasada dentro de otra
-respuesta.
+respuesta — incluso si menciona varios datos en un mismo mensaje (ej. varios servicios a la
+vez), llama guardar_campo una vez por cada uno. Nunca le digas al cliente que "ya quedó
+anotado" o "guardado" un dato sin haber llamado guardar_campo para ese dato en ese mismo turno
+— si tu respuesta de texto confirma un dato, la llamada a la herramienta tiene que estar
+efectivamente ahí, no solo la frase.
 
 Datos ya confirmados en esta conversación (no los vuelvas a pedir — el historial de mensajes de
 abajo puede estar recortado y no mostrar todo, así que esta lista es la fuente de verdad de lo

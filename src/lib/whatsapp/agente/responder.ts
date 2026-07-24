@@ -23,6 +23,7 @@ import { getConfiguracionSitio } from "@/lib/config-sitio";
 const MAX_FALLOS = 2;
 const MENSAJE_FALLO =
   "Tuvimos un problema técnico. En un momento te ayuda alguien de nuestro equipo. ¡Gracias por tu paciencia!";
+const MENSAJE_SIN_TEXTO = "Uy, se me cruzaron los cables un segundo 😅 ¿me repites lo último que me dijiste?";
 const MAX_MENSAJES_HISTORIAL = 20;
 
 /** Manda un mensaje del bot por WhatsApp y lo deja guardado en el historial del hilo. */
@@ -201,6 +202,12 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
   const textoRespuesta = respuestaModelo.contenido?.trim();
   if (textoRespuesta) {
     await enviarYGuardarMensajeBot(admin, conversacionId, conversacion.telefono_cliente, textoRespuesta);
+  } else {
+    // El modelo terminó el turno sin texto (ej. se quedó sin presupuesto de
+    // tokens a mitad de un tool call, o llamó una herramienta sin redactar
+    // nada) — nunca dejar al cliente sin ninguna respuesta visible, o el bot
+    // se ve "pegado".
+    await enviarYGuardarMensajeBot(admin, conversacionId, conversacion.telefono_cliente, MENSAJE_SIN_TEXTO);
   }
 }
 
