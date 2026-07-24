@@ -221,6 +221,20 @@ Causa más probable: `max_tokens: 200` en la llamada principal al modelo (`clien
 **Fix 2026-07-24 — notificación de escritorio de WhatsApp duplicaba el aviso del toast:**
 Pediste que la notificación de escritorio solo aparezca cuando el usuario NO está mirando la pestaña del CRM (el toast ya avisa si está activa). Agregado un chequeo de `document.visibilityState` en `AdminRealtimeNotifier.tsx` — la notificación de escritorio de WhatsApp ahora se salta si la pestaña está visible.
 
+**Fix 2026-07-24 — colores del toast, ronda final (confirmado vía /grill-me):**
+Tras varias iteraciones en vivo, quedó así: el **título** vuelve a usar el color de estado de la librería (rojo error, verde éxito, etc.) en ambos temas, con un `text-shadow` sutil para que tenga relieve — se revirtió el blanco/negro adaptativo que se había probado antes. La **descripción** se queda blanca en modo día / negra en modo noche, pero **sólida, sin transparencia** (antes tenía algo de opacidad y se veía gris). Aplica a toda la app (sitio público + CRM), porque el `Toaster` es un solo componente global.
+
+Causa raíz de por qué costó tanto que el color de la descripción se viera bien: `sileo` vuelve a inyectar su propio CSS por JavaScript en tiempo de ejecución (aparte del que ya se compila vía el import estático de `sileo/styles.css`) — ese segundo `<style>` queda más tarde en el `<head>` que el bundle de `globals.css`, así que en el empate de especificidad mi override perdía sin importar qué valor tuviera. Se resolvió agregando `!important` a esas reglas — verificado con `getComputedStyle()` directo en producción (`www.moirasproducciones.cl`), no solo a simple vista.
+
+**Fix 2026-07-24 — bot de WhatsApp ahora insiste una vez si el cliente deja de responder:**
+Pediste que, si el cliente no responde después de un tiempo, el bot insista con la pregunta pendiente una vez, y si sigue sin respuesta, "cierre" la conversación y arranque de nuevo más adelante — pero siempre recordando el nombre del cliente (el teléfono ya no cambia, es el de la conversación). Confirmado contigo: recordatorio a las **3 horas** (generado por el mismo modelo, repite la pregunta específica pendiente — no un mensaje genérico), cierre a las 24h **silencioso** (sin mensaje, porque pasada la ventana de 24h de WhatsApp ya no se puede mandar texto libre, solo plantillas pre-aprobadas por Meta).
+
+- Nuevo cron (`vercel.json` → `/api/cron/recordatorio-whatsapp`, cada 30 min): revisa conversaciones en `agente_ia` con datos a medio recopilar y sin respuesta hace 3h+, y les manda el recordatorio (una sola vez por intento, vía `bot_recordatorio_enviado_en`).
+- El cierre a las 24h ya lo hacía `limpiarDatosBotSiInactivo()` (agregado ayer) de forma perezosa — solo se ajustó para conservar `nombre_cliente` al resetear en vez de borrar todo.
+- Migración aplicada: columna `whatsapp_conversaciones.bot_recordatorio_enviado_en`.
+
+**Pendiente real de tu parte:** agregar la variable de entorno `CRON_SECRET` en Vercel (un string random cualquiera) para que el endpoint del cron quede protegido — Vercel la manda automáticamente como header al disparar el cron. Sin ella, el chequeo se salta y el endpoint queda sin autenticar (funciona igual, pero cualquiera que adivine la URL podría dispararlo a mano).
+
 ## Orden de fases pendientes (reordenado 2026-07-23 — cambió respecto a lo de abajo)
 
 **Orden de prioridad, confirmado por el cliente el 2026-07-23: Fase 5b → Módulo de Pagos → Fase 7 → Fase 6.** Ya no es "5b al final" — pasó a ser lo primero. El Módulo de Pagos se agregó como fase nueva, a construir apenas se cierre la 5b. Detalle de cada fase más abajo (las descripciones de 5b/7/6 no cambiaron, solo el orden).
