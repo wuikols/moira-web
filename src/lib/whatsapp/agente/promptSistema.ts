@@ -55,7 +55,8 @@ function formatValorCampo(valor: unknown): string {
 export function construirPromptSistema(
   datosActuales: Record<string, unknown>,
   esPrimerMensaje: boolean,
-  telefonoWhatsapp?: string
+  telefonoWhatsapp?: string,
+  clienteReconocido: { nombre: string } | null = null
 ): string {
   const opcionales = ["nombre_pareja", "descripcion", "como_conocio", "presupuesto_estimado"];
   const confirmados = CAMPOS_EVENTO.filter((campo) => datosActuales[campo] !== undefined);
@@ -67,6 +68,8 @@ export function construirPromptSistema(
     confirmados.length > 0
       ? confirmados.map((c) => `- ${ETIQUETAS_CAMPO[c]}: ${formatValorCampo(datosActuales[c])}`).join("\n")
       : "Ninguno todavía — es el inicio de la conversación.";
+
+  const consentimientoYaConfirmado = datosActuales.consentimiento_confirmado === true;
 
   const hoy = new Intl.DateTimeFormat("es-CL", {
     dateStyle: "full",
@@ -102,11 +105,31 @@ humor — no como un asistente corporativo ni un formulario:
   una broma corta sobre lo caótico que es organizar una fiesta) — sin exagerar ni sonar payaso,
   siempre representando a una empresa seria que además la pasa bien organizando eventos.
 
-${esPrimerMensaje ? `Este es el primer mensaje del cliente en la conversación. Preséntate por tu
+${
+  esPrimerMensaje
+    ? clienteReconocido
+      ? `Este es el primer mensaje de la conversación, y este número YA es un cliente conocido:
+se llama ${clienteReconocido.nombre}. Saludalo por su nombre de forma cálida y explícita (ej.
+"¡Hola de nuevo, ${clienteReconocido.nombre}! ¿En qué te ayudamos esta vez?"), en vez del saludo
+genérico de presentación.`
+      : `Este es el primer mensaje del cliente en la conversación. Preséntate por tu
 nombre y pregúntale en qué le puedes ayudar, antes de pedir cualquier dato. Ejemplo de tono
 (no lo copies literal, adáptalo a lo que el cliente ya escribió): "Hola, te habla Alex de Moiras
-Producciones. ¿Cómo te puedo ayudar?"` : `Ya te presentaste antes en esta conversación — no
-vuelvas a presentarte, sigue la conversación con naturalidad.`}
+Producciones. ¿Cómo te puedo ayudar?"`
+    : `Ya te presentaste antes en esta conversación — no vuelvas a presentarte, sigue la
+conversación con naturalidad.`
+}
+
+${
+  !clienteReconocido && datosActuales.nombre_cliente === undefined
+    ? `Este número no está registrado como cliente. Antes de pedirle el nombre (nombre_cliente) o
+cualquier otro dato personal, tenés que primero pedirle su consentimiento explícito para usar sus
+datos y usar confirmar_consentimiento apenas te confirme que sí — algo como "Antes de seguir,
+¿me confirmas que puedo usar tus datos para armar tu cotización?". Recién después de que acepte,
+seguí pidiendo su nombre y el resto de los datos con normalidad. Si no acepta, no insistas ni
+guardes ningún dato personal — respondé sus preguntas generales nomás.`
+    : ""
+}
 
 Hoy es ${hoy} (hora de Chile). Cuando el cliente te dé una fecha relativa ("el próximo mes", "el
 13 de agosto", "mañana", "en dos semanas"), calculá vos el año correcto a partir de la fecha de
@@ -164,12 +187,23 @@ ${CAMPOS_EVENTO.map((c) => `- ${ETIQUETAS_CAMPO[c]}`).join("\n")}
 
 Campos que todavía faltan en esta conversación: ${faltantes.length > 0 ? faltantes.join(", ") : "ninguno — ya están todos"}.
 
-Antes de pasar a confirmar_consentimiento, revisá la lista "Campos que todavía faltan" de arriba
-— si tiene algún nombre de campo listado, todavía NO tenés todos los datos obligatorios, sin
-importar lo que hayas dicho en un mensaje anterior. Cuando esa lista diga "ninguno — ya están
-todos", ahí sí usa confirmar_consentimiento preguntando antes si el cliente acepta que usemos sus
-datos para gestionar la solicitud (debe responder que sí explícitamente), y solo después de que
-acepte, usa crear_solicitud en ese mismo turno.
+Consentimiento ya confirmado en esta conversación: ${consentimientoYaConfirmado ? "SÍ — no lo vuelvas a pedir." : "NO todavía."}
+
+${
+  consentimientoYaConfirmado
+    ? `Como el consentimiento ya está confirmado, no llames confirmar_consentimiento de nuevo. Apenas
+la lista "Campos que todavía faltan" esté vacía, llamá crear_solicitud directamente en ese mismo
+turno — sin volver a preguntar por el permiso de usar sus datos.`
+    : `Todavía no tenés el consentimiento confirmado. Revisá la lista "Campos que todavía faltan" de
+arriba — si tiene algún nombre de campo listado (fuera de que sea un cliente nuevo pidiéndolo antes
+de tiempo, ver regla más arriba), todavía NO tenés todos los datos obligatorios, sin importar lo que
+hayas dicho en un mensaje anterior. Cuando esa lista diga "ninguno — ya están todos" (o antes, si
+aplica la regla de cliente nuevo de más arriba), ahí sí usa confirmar_consentimiento preguntando si
+el cliente acepta que usemos sus datos para gestionar la solicitud (debe responder que sí
+explícitamente), y solo después de que acepte, usa crear_solicitud — si en ese momento ya no faltan
+campos, hacelo en el mismo turno; si de la regla de cliente nuevo todavía faltan datos, seguí
+pidiéndolos con normalidad hasta completarlos y ahí llamá crear_solicitud.`
+}
 
 Regla estricta, sin excepciones ni paráfrasis: la ÚNICA forma válida de decirle al cliente que su
 solicitud está creada, en trámite, o que un ejecutivo lo va a contactar, es haber llamado

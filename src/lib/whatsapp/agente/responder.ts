@@ -127,13 +127,47 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
       .eq("id", conversacionId);
   }
 
+  // Si el número ya es un cliente registrado, se reconoce por nombre y se le
+  // evita repetir datos que ya tenemos — nombre_cliente ya precargado hace que
+  // el prompt deje de pedirlo (ver "faltantes" en construirPromptSistema). Si
+  // es un número nuevo (nombre_cliente sigue sin definir), el prompt le pide
+  // el consentimiento ANTES de preguntar el nombre — ver bloque correspondiente
+  // en promptSistema.ts.
+  let clienteReconocido: { nombre: string } | null = null;
+  if (datosActuales.nombre_cliente === undefined) {
+    // nombre_pareja NO se precarga a propósito — es un dato específico del
+    // evento (la pareja de ESA boda), no una propiedad estable del cliente
+    // como su nombre o email, y podría venir de un evento anterior distinto.
+    const { data: clienteExistente } = await admin
+      .from("clientes")
+      .select("nombre, email")
+      .eq("telefono", datosActuales.telefono as string)
+      .maybeSingle();
+
+    if (clienteExistente?.nombre) {
+      clienteReconocido = { nombre: clienteExistente.nombre };
+      datosActuales = {
+        ...datosActuales,
+        nombre_cliente: clienteExistente.nombre,
+        ...(clienteExistente.email ? { email: clienteExistente.email } : {}),
+      };
+      await admin
+        .from("whatsapp_conversaciones")
+        .update({ bot_datos_recopilados: datosActuales })
+        .eq("id", conversacionId);
+    }
+  }
+
   // 2. Armar el mensaje del modelo (el webhook ya transcribió/describió multimedia
   //    antes de guardar el mensaje entrante, así que textoEntrante ya viene siempre
   //    como texto plano acá).
   const esPrimerMensaje = historial.every((m) => m.direccion === "entrante");
 
   const mensajesModelo: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
-    { role: "system", content: construirPromptSistema(datosActuales, esPrimerMensaje, conversacion.telefono_cliente) },
+    {
+      role: "system",
+      content: construirPromptSistema(datosActuales, esPrimerMensaje, conversacion.telefono_cliente, clienteReconocido),
+    },
     ...historial.map((m) => ({
       role: (m.direccion === "entrante" ? "user" : "assistant") as "user" | "assistant",
       content: m.contenido ?? "",
