@@ -75,7 +75,13 @@ export const camposEventoSchema = z.object({
   hora_termino: z.string().regex(HORA_REGEX, "Formato de hora inválido, usa HH:MM"),
   lugar_evento: z.string().min(1),
   region: z.string().min(1),
-  nombre_cliente: z.string().min(1),
+  // Mínimo nombre + un apellido — el bot tiene instrucción de pedir el
+  // nombre completo (ver promptSistema.ts), esto solo evita que quede
+  // guardado con un único nombre de pila si el cliente no lo completó.
+  nombre_cliente: z.string().min(1).refine(
+    (v) => v.trim().split(/\s+/).length >= 2,
+    "Necesito nombre y al menos un apellido"
+  ),
   nombre_pareja: z.string().optional(),
   email: z.string().email(),
   telefono: z.string().regex(TELEFONO_CL_REGEX, "Formato de teléfono inválido, usa +56 9 1234 5678"),

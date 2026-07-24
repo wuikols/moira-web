@@ -17,7 +17,13 @@ const ETIQUETAS_CAMPO: Record<string, string> = {
     "directamente por la comuna — el sistema arma la región y provincia solas a partir de la " +
     "comuna). Si el cliente da una comuna fuera de la Región Metropolitana o una zona no " +
     "reconocida (ej. un sector rural), guarda igual el texto tal cual te lo dio, sin insistir.",
-  nombre_cliente: "Nombre del cliente",
+  nombre_cliente:
+    "Nombre COMPLETO del cliente — primer nombre, segundo nombre (si tiene), apellido paterno y " +
+    "apellido materno. Pedilo así de entrada (ej. \"¿Me confirmas tu nombre completo, con tus dos " +
+    "apellidos?\"), no solo \"¿cómo te llamas?\". Si el cliente te da solo un nombre de pila (una sola " +
+    "palabra, ej. \"Marcelo\"), no lo guardes todavía: agradecele y pedile amablemente al menos un " +
+    "apellido antes de llamar guardar_campo — el sistema necesita nombre y apellido como mínimo para " +
+    "poder crear la solicitud, así que no se puede omitir este dato.",
   nombre_pareja: "Nombre de la pareja (opcional, solo si aplica)",
   email: "Correo electrónico",
   telefono: "Teléfono",
