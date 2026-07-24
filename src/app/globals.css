@@ -265,14 +265,15 @@
 }
 
 /* Sileo (toast) trae la descripción a 50% de opacidad en ambos temas —
-   muy poco contraste contra el fondo casi negro/blanco del toast. Se sube
-   la opacidad para que sea legible sin forzar la vista. */
+   se veía gris, poco contraste contra el fondo casi negro/blanco del
+   toast. Color sólido (sin transparencia): negro puro en modo noche
+   (fondo claro), blanco puro en modo día (fondo oscuro). */
 [data-sileo-viewport][data-theme="dark"] [data-sileo-description] {
-  color: rgba(0, 0, 0, 0.78);
+  color: #000000;
 }
 
 [data-sileo-viewport][data-theme="light"] [data-sileo-description] {
-  color: rgba(255, 255, 255, 0.85);
+  color: #ffffff;
 }
 
 /* El título vuelve a usar el color de estado de la librería (rojo error,
