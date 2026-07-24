@@ -207,6 +207,20 @@ Dos ajustes más tras revisar ese fix en el navegador:
 
 **Pregunta pendiente de tu parte:** preguntaste si el toast puede aparecer "dinámicamente" al lado de un elemento específico (ej. junto al captcha en Contacto). Respuesta corta: no con la librería actual (`sileo`) — su API de toasts (`sileo.error()`, etc.) solo soporta una posición fija global (una de 6 esquinas de pantalla), no anclarse a un elemento del DOM por cada llamada. Para lograr ese efecto habría que reemplazar el toast por un mensaje inline junto al campo (como ya existe para el teléfono) o cambiar de librería — pendiente de que confirmes si quieres eso.
 
+**Fix 2026-07-24 — bot de WhatsApp no generaba la Solicitud pese a tener todos los datos, y a veces dejaba de responder:**
+Diagnosticado con una conversación real (Marcelo Martinez — quinceañera en el Cajón del Maipo, revisada completa en la base de datos). El cliente dio el tipo de evento, varios servicios (pantalla, luces, DJ, música, bailarines, cóctel) y confirmó usar el mismo número de WhatsApp como teléfono; el bot le respondió "anotado" en los tres casos, pero esos campos nunca quedaron guardados en `bot_datos_recopilados` — como `crear_solicitud` exige el schema completo, la Solicitud jamás se generó aunque el cliente ya había dado todo.
+
+Causa más probable: `max_tokens: 200` en la llamada principal al modelo (`clienteNim.ts`) es muy ajustado cuando en un mismo turno hay que redactar una respuesta de texto Y emitir una o más llamadas a `guardar_campo` (ej. un mensaje con varios servicios a la vez) — el JSON de la tool call queda truncado a mitad de camino (falla la validación en silencio) o directamente no queda presupuesto para generar texto, dejando al bot sin responder nada ese turno — coincide con el "se queda pegado" que reportaste.
+
+- `max_tokens` subido de 200 a 500 (llamada principal) y 300 (respuesta final).
+- `responder.ts`: red de seguridad — si el modelo termina un turno sin texto (por esta causa o cualquier otra), se manda un mensaje genérico en vez de dejar al cliente sin ninguna respuesta.
+- `promptSistema.ts`: instrucción explícita de no decir "anotado/guardado" sin haber llamado realmente `guardar_campo` ese mismo turno, y guía de mapeo para `tipo_evento` (enum estricto de 5 valores en inglés-ASCII — "fiesta de 15" nunca iba a matchear tal cual; ahora se le dice cómo traducir términos coloquiales al valor exacto esperado).
+
+**Pendiente real de tu parte:** revisar si a Marcelo Martinez (56959898540) hay que contactarlo manualmente para completar su cotización — su conversación real quedó con datos a medio guardar por este bug (antes del fix). Está en modo `agente_ia`, así que si vuelve a escribir el bot debería retomarla normal.
+
+**Fix 2026-07-24 — notificación de escritorio de WhatsApp duplicaba el aviso del toast:**
+Pediste que la notificación de escritorio solo aparezca cuando el usuario NO está mirando la pestaña del CRM (el toast ya avisa si está activa). Agregado un chequeo de `document.visibilityState` en `AdminRealtimeNotifier.tsx` — la notificación de escritorio de WhatsApp ahora se salta si la pestaña está visible.
+
 ## Orden de fases pendientes (reordenado 2026-07-23 — cambió respecto a lo de abajo)
 
 **Orden de prioridad, confirmado por el cliente el 2026-07-23: Fase 5b → Módulo de Pagos → Fase 7 → Fase 6.** Ya no es "5b al final" — pasó a ser lo primero. El Módulo de Pagos se agregó como fase nueva, a construir apenas se cierre la 5b. Detalle de cada fase más abajo (las descripciones de 5b/7/6 no cambiaron, solo el orden).
