@@ -5,11 +5,12 @@ import {
   Users,
   ShieldCheck,
   MessageCircle,
+  LayoutDashboard,
   type LucideIcon,
 } from "lucide-react";
 
 export interface ConfiguracionTab {
-  clave: "sitio" | "portafolio" | "slider" | "usuarios" | "roles" | "whatsapp";
+  clave: "sitio" | "portafolio" | "slider" | "usuarios" | "roles" | "whatsapp" | "widgets";
   href: string;
   label: string;
   icon: LucideIcon;
@@ -23,5 +24,6 @@ export const CONFIGURACION_TABS: ConfiguracionTab[] = [
   { clave: "slider", href: "/admin/slider", label: "Slider de inicio", icon: GalleryHorizontal, soloAdmin: true },
   { clave: "usuarios", href: "/admin/configuracion/usuarios", label: "Usuarios", icon: Users, soloAdmin: true },
   { clave: "roles", href: "/admin/configuracion/roles", label: "Roles y permisos", icon: ShieldCheck, soloAdmin: true },
+  { clave: "widgets", href: "/admin/configuracion/widgets", label: "Widgets del Dashboard", icon: LayoutDashboard, soloAdmin: true },
   { clave: "whatsapp", href: "/admin/configuracion/whatsapp", label: "WhatsApp", icon: MessageCircle, soloAdmin: true },
 ];
