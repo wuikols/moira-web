@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "crypto";
 import { createAdminClient } from "@/lib/supabase/server";
 import { procesarTurnoBot, convertirMultimediaATexto } from "@/lib/whatsapp/agente/responder";
+import { limpiarDatosBotSiInactivo } from "@/lib/whatsapp/agente/herramientas";
 
 const GRAPH_API_VERSION = "v21.0";
 
@@ -139,6 +140,10 @@ export async function POST(request: Request) {
           const telefono = mensaje.from;
           const nombreContacto = value.contacts?.[0]?.profile?.name;
           const conversacionId = await obtenerOCrearConversacion(admin, telefono, nombreContacto);
+
+          // Se llama ANTES de actualizar ultima_entrada_cliente_en más abajo,
+          // para poder comparar contra el momento del mensaje anterior del cliente.
+          await limpiarDatosBotSiInactivo(admin, conversacionId);
 
           let tipo = "otro";
           let contenido: string | undefined;

@@ -5,6 +5,7 @@ import { resolverOCrearCliente } from "@/lib/clientes/resolverOCrear";
 
 const CONSENTIMIENTO_TIPO = "whatsapp_bot_consentimiento";
 const CONSENTIMIENTO_TEXTO_VERSION = "agente-whatsapp-v1";
+const VENTANA_INACTIVIDAD_HORAS = 24;
 
 export const guardarCampoSchema = z.object({
   nombre: z.enum(CAMPOS_EVENTO),
@@ -173,4 +174,32 @@ export async function ejecutarCrearSolicitud(
       "¡Listo! Ya registramos tu solicitud. Un ejecutivo te va a contactar dentro de las " +
       "próximas 48 horas hábiles con tu cotización. ¡Gracias!",
   };
+}
+
+/**
+ * Si pasaron más de VENTANA_INACTIVIDAD_HORAS desde el último mensaje del
+ * cliente y quedaron datos a medio recopilar (por ejemplo, se escaló a un
+ * humano sin llegar a crear la Solicitud, o el cliente simplemente dejó de
+ * responder), se asume que fue un intento abandonado y se limpian antes de
+ * procesar el mensaje nuevo — así no se mezclan con una conversación que
+ * puede ser sobre un evento totalmente distinto. Se llama con el valor de
+ * ultima_entrada_cliente_en de ANTES de registrar el mensaje entrante actual.
+ */
+export async function limpiarDatosBotSiInactivo(admin: SupabaseClient, conversacionId: string): Promise<void> {
+  const { data: conversacion } = await admin
+    .from("whatsapp_conversaciones")
+    .select("ultima_entrada_cliente_en, bot_datos_recopilados")
+    .eq("id", conversacionId)
+    .single();
+
+  if (!conversacion?.ultima_entrada_cliente_en) return;
+
+  const datos = (conversacion.bot_datos_recopilados ?? {}) as Record<string, unknown>;
+  if (Object.keys(datos).length === 0) return;
+
+  const horasInactivo =
+    (Date.now() - new Date(conversacion.ultima_entrada_cliente_en as string).getTime()) / (60 * 60 * 1000);
+  if (horasInactivo < VENTANA_INACTIVIDAD_HORAS) return;
+
+  await admin.from("whatsapp_conversaciones").update({ bot_datos_recopilados: {} }).eq("id", conversacionId);
 }
