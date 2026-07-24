@@ -57,6 +57,10 @@ function debeNotificar(asignadoA: string | null | undefined, currentUserId: stri
  * mensaje no trae ese dato) y dispara la notificación de escritorio + sonido
  * si corresponde. Nunca lanza — un fallo acá no debe romper el resto de la
  * app en tiempo real.
+ *
+ * Si la pestaña del CRM está visible, el toast ya avisa — la notificación de
+ * escritorio solo se muestra cuando el usuario está mirando otra pestaña o
+ * app, para no duplicar el aviso.
  */
 async function notificarEscritorioWhatsapp(
   mensaje: WhatsappMensajeRow,
@@ -64,6 +68,7 @@ async function notificarEscritorioWhatsapp(
   router: ReturnType<typeof useRouter>
 ): Promise<void> {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
+  if (document.visibilityState === "visible") return;
 
   try {
     const supabase = createClient();
