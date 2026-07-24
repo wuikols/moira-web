@@ -23,7 +23,7 @@ import { getConfiguracionSitio } from "@/lib/config-sitio";
 const MAX_FALLOS = 2;
 const MENSAJE_FALLO =
   "Tuvimos un problema técnico. En un momento te ayuda alguien de nuestro equipo. ¡Gracias por tu paciencia!";
-const MAX_MENSAJES_HISTORIAL = 10;
+const MAX_MENSAJES_HISTORIAL = 20;
 
 /** Manda un mensaje del bot por WhatsApp y lo deja guardado en el historial del hilo. */
 async function enviarYGuardarMensajeBot(
