@@ -1,22 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sileo } from "sileo";
-import { Users2 } from "lucide-react";
-import DataTable, { type ColumnaDef } from "./DataTable";
+import { Users2, Search, ArrowLeft, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { isValidRutCL, isValidEmail, isValidTelefonoCL, formatCelularCL, formatRutMientrasEscribe } from "@/lib/utils";
+import { isValidRutCL, isValidEmail, isValidTelefonoCL, formatCelularCL, formatRutMientrasEscribe, cn } from "@/lib/utils";
 import type { Cliente } from "@/types";
 import SelectorUbicacionChile from "./SelectorUbicacionChile";
 import EliminarForzadoDialog from "./EliminarForzadoDialog";
@@ -34,17 +25,28 @@ const CLIENTE_VACIO = {
 
 export default function ClientesManager({ clientes, esAdmin }: { clientes: Cliente[]; esAdmin: boolean }) {
   const router = useRouter();
-  const [editando, setEditando] = useState<Cliente | "nuevo" | null>(null);
+  const [seleccionado, setSeleccionado] = useState<Cliente | "nuevo" | null>(null);
+  const [busqueda, setBusqueda] = useState("");
   const [form, setForm] = useState(CLIENTE_VACIO);
   const [guardando, setGuardando] = useState(false);
   const [eliminando, setEliminando] = useState(false);
 
+  const clientesFiltrados = useMemo(() => {
+    const texto = busqueda.trim().toLowerCase();
+    if (!texto) return clientes;
+    return clientes.filter((c) =>
+      `${c.razon_social ?? ""} ${c.nombre ?? ""} ${c.rut ?? ""} ${c.email ?? ""} ${c.telefono ?? ""}`
+        .toLowerCase()
+        .includes(texto)
+    );
+  }, [clientes, busqueda]);
+
   function abrirNuevo() {
     setForm(CLIENTE_VACIO);
-    setEditando("nuevo");
+    setSeleccionado("nuevo");
   }
 
-  function abrirEditar(c: Cliente) {
+  function abrirDetalle(c: Cliente) {
     setForm({
       nombre: c.nombre ?? "",
       razon_social: c.razon_social ?? "",
@@ -55,7 +57,7 @@ export default function ClientesManager({ clientes, esAdmin }: { clientes: Clien
       telefono: c.telefono ?? "",
       email: c.email ?? "",
     });
-    setEditando(c);
+    setSeleccionado(c);
   }
 
   async function guardar() {
@@ -78,8 +80,8 @@ export default function ClientesManager({ clientes, esAdmin }: { clientes: Clien
 
     setGuardando(true);
     try {
-      const esNuevo = editando === "nuevo";
-      const url = esNuevo ? "/api/admin/clientes" : `/api/admin/clientes/${(editando as Cliente).id}`;
+      const esNuevo = seleccionado === "nuevo";
+      const url = esNuevo ? "/api/admin/clientes" : `/api/admin/clientes/${(seleccionado as Cliente).id}`;
       const res = await fetch(url, {
         method: esNuevo ? "POST" : "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -91,7 +93,7 @@ export default function ClientesManager({ clientes, esAdmin }: { clientes: Clien
         return;
       }
       sileo.success({ title: esNuevo ? "Cliente creado" : "Cliente actualizado" });
-      setEditando(null);
+      setSeleccionado(null);
       router.refresh();
     } catch {
       sileo.error({ title: "No se pudo guardar, intenta nuevamente" });
@@ -100,174 +102,205 @@ export default function ClientesManager({ clientes, esAdmin }: { clientes: Clien
     }
   }
 
-  const columnas: ColumnaDef<Cliente>[] = [
-    {
-      clave: "nombre",
-      titulo: "Cliente",
-      valor: (c) => `${c.razon_social ?? ""} ${c.nombre ?? ""} ${c.rut ?? ""}`,
-      ordenable: true,
-      render: (c) => (
-        <div>
-          <span className="font-medium text-foreground">{c.razon_social || c.nombre || "—"}</span>
-          {c.rut && <p className="text-xs text-muted-foreground">RUT: {c.rut}</p>}
-        </div>
-      ),
-    },
-    {
-      clave: "contacto",
-      titulo: "Contacto",
-      valor: (c) => `${c.email ?? ""} ${c.telefono ?? ""}`,
-      ocultarEnMovil: true,
-      render: (c) => (
-        <span className="text-muted-foreground">{c.email || c.telefono || "—"}</span>
-      ),
-    },
-    {
-      clave: "direccion",
-      titulo: "Dirección",
-      valor: (c) => `${c.direccion ?? ""} ${c.comuna ?? ""}`,
-      ocultarEnMovil: true,
-      render: (c) => (
-        <span className="text-muted-foreground">
-          {[c.direccion, c.comuna].filter(Boolean).join(", ") || "—"}
-        </span>
-      ),
-    },
-  ];
-
   return (
     <div>
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-foreground">Clientes</h1>
-        <Button onClick={abrirNuevo}>Nuevo cliente</Button>
+        <Button onClick={abrirNuevo} className="gap-2">
+          <Plus className="h-3.5 w-3.5" />
+          Nuevo cliente
+        </Button>
       </div>
 
-      <DataTable
-        filas={clientes}
-        columnas={columnas}
-        onFilaClick={abrirEditar}
-        vacio={
-          <div className="flex flex-col items-center gap-3">
-            <Users2 className="h-8 w-8" />
-            <p>Aún no hay clientes registrados.</p>
-          </div>
-        }
-      />
-
-      <Dialog open={!!editando} onOpenChange={(open) => !open && setEditando(null)}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{editando === "nuevo" ? "Nuevo cliente" : "Editar cliente"}</DialogTitle>
-            <DialogDescription>
-              Datos usados en las Cotizaciones y Contratos de este cliente.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cl-nombre">Nombre</Label>
+      <div className="bg-card rounded-xl border border-border overflow-hidden flex h-[calc(100vh-12rem)] min-h-[420px]">
+        {/* Lista — se oculta en móvil cuando hay un cliente seleccionado */}
+        <div
+          className={cn(
+            "w-full md:w-80 shrink-0 border-r border-border flex flex-col",
+            seleccionado && "hidden md:flex"
+          )}
+        >
+          <div className="p-3 border-b border-border">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
-                id="cl-nombre"
-                value={form.nombre}
-                onChange={(e) => setForm((p) => ({ ...p, nombre: e.target.value.toUpperCase() }))}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cl-razon">Razón Social (si es empresa)</Label>
-              <Input
-                id="cl-razon"
-                value={form.razon_social}
-                onChange={(e) => setForm((p) => ({ ...p, razon_social: e.target.value.toUpperCase() }))}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cl-rut">RUT</Label>
-              <Input
-                id="cl-rut"
-                placeholder="12.345.678-9"
-                value={form.rut}
-                onChange={(e) => setForm((p) => ({ ...p, rut: formatRutMientrasEscribe(e.target.value) }))}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cl-giro">Giro</Label>
-              <Input
-                id="cl-giro"
-                value={form.giro}
-                onChange={(e) => setForm((p) => ({ ...p, giro: e.target.value.toUpperCase() }))}
+                placeholder="Buscar cliente..."
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                className="pl-9 h-9"
               />
             </div>
           </div>
 
-          <SelectorUbicacionChile
-            key={editando === "nuevo" ? "nuevo" : editando?.id}
-            comuna={form.comuna}
-            onChange={(comuna) => setForm((p) => ({ ...p, comuna }))}
-          />
-
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1.5 sm:col-span-2">
-              <Label htmlFor="cl-direccion">Dirección</Label>
-              <Input
-                id="cl-direccion"
-                value={form.direccion}
-                onChange={(e) => setForm((p) => ({ ...p, direccion: e.target.value.toUpperCase() }))}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cl-telefono">Teléfono</Label>
-              <Input
-                id="cl-telefono"
-                placeholder="+56 9 1234 5678"
-                value={form.telefono}
-                onChange={(e) => setForm((p) => ({ ...p, telefono: formatCelularCL(e.target.value) }))}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cl-email">Email</Label>
-              <Input
-                id="cl-email"
-                type="email"
-                value={form.email}
-                onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-              />
-            </div>
-          </div>
-
-          <DialogFooter className="sm:justify-between">
-            {esAdmin && editando !== "nuevo" && editando && (
-              <Button
-                variant="destructive"
-                type="button"
-                onClick={() => setEliminando(true)}
-                className="sm:mr-auto"
-              >
-                Eliminar cliente
-              </Button>
+          <div className="flex-1 overflow-y-auto">
+            {clientesFiltrados.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 py-16 text-center text-sm text-muted-foreground px-4">
+                <Users2 className="h-8 w-8" />
+                <p>{clientes.length === 0 ? "Aún no hay clientes registrados." : "Sin resultados."}</p>
+              </div>
+            ) : (
+              <div className="divide-y divide-border">
+                {clientesFiltrados.map((c) => {
+                  const activo = seleccionado !== "nuevo" && seleccionado?.id === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => abrirDetalle(c)}
+                      className={cn(
+                        "w-full text-left px-4 py-3 transition-colors",
+                        activo ? "bg-primary/10" : "hover:bg-muted/50"
+                      )}
+                    >
+                      <p className="font-medium text-foreground truncate">
+                        {c.razon_social || c.nombre || "—"}
+                      </p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {c.email || c.telefono || "Sin contacto"}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
             )}
-            <div className="flex gap-2">
-              <Button variant="ghost" onClick={() => setEditando(null)}>
-                Cancelar
-              </Button>
-              <Button onClick={guardar} disabled={guardando}>
-                {guardando ? "Guardando..." : "Guardar"}
-              </Button>
-            </div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </div>
+        </div>
 
-      {editando && editando !== "nuevo" && (
+        {/* Detalle — ocupa toda la pantalla en móvil cuando hay selección */}
+        <div className={cn("flex-1 min-w-0 flex flex-col", !seleccionado && "hidden md:flex")}>
+          {!seleccionado ? (
+            <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">
+              Selecciona un cliente para ver su detalle.
+            </div>
+          ) : (
+            <>
+              <div className="p-4 border-b border-border flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="md:hidden"
+                  onClick={() => setSeleccionado(null)}
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </Button>
+                <div>
+                  <h2 className="font-semibold text-foreground">
+                    {seleccionado === "nuevo" ? "Nuevo cliente" : "Editar cliente"}
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Datos usados en las Cotizaciones y Contratos de este cliente.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="cl-nombre">Nombre</Label>
+                    <Input
+                      id="cl-nombre"
+                      value={form.nombre}
+                      onChange={(e) => setForm((p) => ({ ...p, nombre: e.target.value.toUpperCase() }))}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="cl-razon">Razón Social (si es empresa)</Label>
+                    <Input
+                      id="cl-razon"
+                      value={form.razon_social}
+                      onChange={(e) => setForm((p) => ({ ...p, razon_social: e.target.value.toUpperCase() }))}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="cl-rut">RUT</Label>
+                    <Input
+                      id="cl-rut"
+                      placeholder="12.345.678-9"
+                      value={form.rut}
+                      onChange={(e) => setForm((p) => ({ ...p, rut: formatRutMientrasEscribe(e.target.value) }))}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="cl-giro">Giro</Label>
+                    <Input
+                      id="cl-giro"
+                      value={form.giro}
+                      onChange={(e) => setForm((p) => ({ ...p, giro: e.target.value.toUpperCase() }))}
+                    />
+                  </div>
+                </div>
+
+                <SelectorUbicacionChile
+                  key={seleccionado === "nuevo" ? "nuevo" : seleccionado.id}
+                  comuna={form.comuna}
+                  onChange={(comuna) => setForm((p) => ({ ...p, comuna }))}
+                />
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1.5 sm:col-span-2">
+                    <Label htmlFor="cl-direccion">Dirección</Label>
+                    <Input
+                      id="cl-direccion"
+                      value={form.direccion}
+                      onChange={(e) => setForm((p) => ({ ...p, direccion: e.target.value.toUpperCase() }))}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="cl-telefono">Teléfono</Label>
+                    <Input
+                      id="cl-telefono"
+                      placeholder="+56 9 1234 5678"
+                      value={form.telefono}
+                      onChange={(e) => setForm((p) => ({ ...p, telefono: formatCelularCL(e.target.value) }))}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="cl-email">Email</Label>
+                    <Input
+                      id="cl-email"
+                      type="email"
+                      value={form.email}
+                      onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 border-t border-border flex items-center justify-between gap-2">
+                {esAdmin && seleccionado !== "nuevo" && (
+                  <Button
+                    variant="destructive"
+                    type="button"
+                    onClick={() => setEliminando(true)}
+                  >
+                    Eliminar cliente
+                  </Button>
+                )}
+                <div className="flex gap-2 ml-auto">
+                  <Button variant="ghost" onClick={() => setSeleccionado(null)}>
+                    Cancelar
+                  </Button>
+                  <Button onClick={guardar} disabled={guardando}>
+                    {guardando ? "Guardando..." : "Guardar"}
+                  </Button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {seleccionado && seleccionado !== "nuevo" && (
         <EliminarForzadoDialog
           open={eliminando}
           onOpenChange={setEliminando}
           tipo="cliente"
-          nombreEntidad={editando.razon_social || editando.nombre || "este cliente"}
-          impactoUrl={`/api/admin/clientes/${editando.id}/impacto-borrado`}
-          deleteUrl={`/api/admin/clientes/${editando.id}`}
+          nombreEntidad={seleccionado.razon_social || seleccionado.nombre || "este cliente"}
+          impactoUrl={`/api/admin/clientes/${seleccionado.id}/impacto-borrado`}
+          deleteUrl={`/api/admin/clientes/${seleccionado.id}`}
           buildBody={(motivo) => ({ motivo })}
           redirectTo="/admin/clientes"
-          onEliminado={() => setEditando(null)}
+          onEliminado={() => setSeleccionado(null)}
         />
       )}
     </div>
