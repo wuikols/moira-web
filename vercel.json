@@ -5,6 +5,6 @@
   "devCommand": "pnpm dev",
   "regions": ["gru1"],
   "crons": [
-    { "path": "/api/cron/recordatorio-whatsapp", "schedule": "*/30 * * * *" }
+    { "path": "/api/cron/recordatorio-whatsapp", "schedule": "0 15 * * *" }
   ]
 }
