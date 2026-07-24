@@ -242,7 +242,7 @@ export default function CotizacionesBoard({
     <div className="flex flex-col gap-8">
       {/* Kanban arrastrable */}
       <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd}>
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 overflow-x-auto">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 overflow-x-auto overflow-y-hidden">
           {PIPELINE.map((estado) => (
             <ColumnaKanban
               key={estado}
