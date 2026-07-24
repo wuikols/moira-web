@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { HORA_REGEX, TELEFONO_CL_REGEX } from "@/lib/validaciones/cotizacion";
 import { PROVINCIAS_RM } from "@/config/ubicaciones";
+import { formatTelefonoCL } from "@/lib/utils";
 
 const REGION_METROPOLITANA = "Región Metropolitana";
 
@@ -76,6 +77,13 @@ export function coercionarCampo(nombre: CampoEvento, valorCrudo: string): unknow
   }
   if (nombre === "region") {
     return componerRegion(valorCrudo);
+  }
+  if (nombre === "telefono") {
+    // El cliente suele dar el número corto ("989008619") o pedirle al bot
+    // que use "el mismo número" (el modelo ya lo recibe resuelto desde
+    // promptSistema.ts en ese caso) — formatTelefonoCL normaliza cualquiera
+    // de esas formas al +56 9 XXXX XXXX que exige TELEFONO_CL_REGEX.
+    return formatTelefonoCL(valorCrudo);
   }
   if (nombre === "servicios") {
     return valorCrudo

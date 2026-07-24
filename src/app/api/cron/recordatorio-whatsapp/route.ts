@@ -49,7 +49,7 @@ export async function GET(request: Request) {
       const datosActuales = (conversacion.bot_datos_recopilados ?? {}) as Record<string, unknown>;
 
       const mensajes: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
-        { role: "system", content: construirPromptSistema(datosActuales, false) },
+        { role: "system", content: construirPromptSistema(datosActuales, false, conversacion.telefono_cliente) },
         { role: "user", content: INSTRUCCION_RECORDATORIO },
       ];
 

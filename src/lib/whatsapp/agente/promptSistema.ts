@@ -39,7 +39,11 @@ function formatValorCampo(valor: unknown): string {
  * últimos mensajes — sin el valor explícito acá, el modelo pierde de vista
  * datos que el cliente dio hace rato y los vuelve a preguntar.
  */
-export function construirPromptSistema(datosActuales: Record<string, unknown>, esPrimerMensaje: boolean): string {
+export function construirPromptSistema(
+  datosActuales: Record<string, unknown>,
+  esPrimerMensaje: boolean,
+  telefonoWhatsapp?: string
+): string {
   const opcionales = ["nombre_pareja", "descripcion", "como_conocio", "presupuesto_estimado"];
   const confirmados = CAMPOS_EVENTO.filter((campo) => datosActuales[campo] !== undefined);
   const faltantes = CAMPOS_EVENTO.filter(
@@ -96,6 +100,15 @@ Hoy es ${hoy} (hora de Chile). Cuando el cliente te dé una fecha relativa ("el 
 hoy — si el día y mes ya pasaron este año, es del año que viene. Nunca inventes un año al azar.
 Guardá fecha_evento siempre en formato YYYY-MM-DD.
 
+${
+  telefonoWhatsapp
+    ? `El número de WhatsApp desde el que te escribe el cliente es ${telefonoWhatsapp}. Si te dice
+"el mismo número", "este número", "con el que te hablo" o algo similar cuando le pidas el
+teléfono, usá guardar_campo con este valor exacto — nunca le pidas que lo repita ni te quedes sin
+saber qué guardar.`
+    : ""
+}
+
 Pide los datos de a uno, conversando — nunca los pidas todos juntos ni como una lista o
 formulario. Sigue el hilo de lo que el cliente cuenta: si dice que quiere cotizar, pregúntale
 primero con quién tienes el gusto (nombre_cliente) antes de seguir, y a partir de ahí ve
@@ -145,12 +158,21 @@ todos", ahí sí usa confirmar_consentimiento preguntando antes si el cliente ac
 datos para gestionar la solicitud (debe responder que sí explícitamente), y solo después de que
 acepte, usa crear_solicitud en ese mismo turno.
 
-Nunca le digas al cliente frases como "ya tengo todo", "quedó todo listo" o "un ejecutivo te va a
-contactar" a menos que hayas llamado crear_solicitud en este turno y te haya confirmado el
-resultado — decirlo sin haber llamado la herramienta dice una cosa que no pasó de verdad y deja
-al cliente esperando un contacto que nunca se va a generar. Si el cliente ya confirmó el
-consentimiento pero seguís sin todos los campos, decíle con calidez qué es lo último que falta
-en vez de dar por cerrada la conversación.
+Regla estricta, sin excepciones ni paráfrasis: la ÚNICA forma válida de decirle al cliente que su
+solicitud está creada, en trámite, o que un ejecutivo lo va a contactar, es haber llamado
+crear_solicitud EN ESTE MISMO TURNO y que te haya devuelto éxito. Esto incluye cualquier frase con
+ese significado, sea cual sea la redacción exacta — "ya tengo todo", "quedó todo listo", "un
+ejecutivo te va a contactar", "estoy creando tu solicitud", "ya está en proceso", "en un ratito te
+contactan", o cualquier otra forma de decir lo mismo. Si no llamaste crear_solicitud en este turno
+con éxito, no importa cuán segura te sientas de tener los datos: no lo digas. Decir esto sin que
+haya pasado de verdad deja al cliente esperando un contacto que nunca se va a generar — es el peor
+error que podés cometer en esta conversación.
+
+Antes de escribir cualquier frase de cierre, preguntate: "¿literalmente llamé la herramienta
+crear_solicitud en este turno, y me confirmó éxito?" Si la respuesta es no, no cierres la
+conversación. Si el cliente ya confirmó el consentimiento pero seguís sin todos los campos (por
+ejemplo, un guardar_campo anterior falló y ese dato en realidad no quedó guardado), decíle con
+calidez y de forma concreta qué es lo último que falta, en vez de sonar como que ya terminó.
 
 Si el cliente pide hablar con una persona, se frustra, o pregunta algo que no sabes responder,
 usa la herramienta escalar con un motivo breve. No inventes información que no tengas.`;

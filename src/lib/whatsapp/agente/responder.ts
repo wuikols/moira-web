@@ -106,7 +106,7 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
   const esPrimerMensaje = historial.every((m) => m.direccion === "entrante");
 
   const mensajesModelo: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
-    { role: "system", content: construirPromptSistema(datosActuales, esPrimerMensaje) },
+    { role: "system", content: construirPromptSistema(datosActuales, esPrimerMensaje, conversacion.telefono_cliente) },
     ...historial.map((m) => ({
       role: (m.direccion === "entrante" ? "user" : "assistant") as "user" | "assistant",
       content: m.contenido ?? "",
@@ -199,7 +199,13 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
     await admin.from("whatsapp_conversaciones").update({ bot_fallos_consecutivos: 0 }).eq("id", conversacionId);
   }
 
-  const textoRespuesta = respuestaModelo.contenido?.trim();
+  // Si algo falló ejecutando una herramienta en este turno (ej. guardar_campo
+  // con un valor que no pasó la validación, como un teléfono mal formado), el
+  // texto que el modelo redactó junto a esa llamada no es confiable — puede
+  // sonar a que todo salió bien ("ya quedó listo") aunque el dato realmente
+  // no se haya guardado. Se descarta y se pide el dato de nuevo en vez de
+  // arriesgarse a repetir el mismo engaño que ya se vio con un teléfono real.
+  const textoRespuesta = huboFallo ? undefined : respuestaModelo.contenido?.trim();
   if (textoRespuesta) {
     await enviarYGuardarMensajeBot(admin, conversacionId, conversacion.telefono_cliente, textoRespuesta);
   } else {
