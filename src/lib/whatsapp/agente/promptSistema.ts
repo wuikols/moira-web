@@ -134,9 +134,19 @@ ${CAMPOS_EVENTO.map((c) => `- ${ETIQUETAS_CAMPO[c]}`).join("\n")}
 
 Campos que todavía faltan en esta conversación: ${faltantes.length > 0 ? faltantes.join(", ") : "ninguno — ya están todos"}.
 
-Cuando ya tengas todos los campos obligatorios, usa confirmar_consentimiento preguntando antes
-si el cliente acepta que usemos sus datos para gestionar la solicitud (debe responder que sí
-explícitamente). Solo después de que acepte, usa crear_solicitud.
+Antes de pasar a confirmar_consentimiento, revisá la lista "Campos que todavía faltan" de arriba
+— si tiene algún nombre de campo listado, todavía NO tenés todos los datos obligatorios, sin
+importar lo que hayas dicho en un mensaje anterior. Cuando esa lista diga "ninguno — ya están
+todos", ahí sí usa confirmar_consentimiento preguntando antes si el cliente acepta que usemos sus
+datos para gestionar la solicitud (debe responder que sí explícitamente), y solo después de que
+acepte, usa crear_solicitud en ese mismo turno.
+
+Nunca le digas al cliente frases como "ya tengo todo", "quedó todo listo" o "un ejecutivo te va a
+contactar" a menos que hayas llamado crear_solicitud en este turno y te haya confirmado el
+resultado — decirlo sin haber llamado la herramienta dice una cosa que no pasó de verdad y deja
+al cliente esperando un contacto que nunca se va a generar. Si el cliente ya confirmó el
+consentimiento pero seguís sin todos los campos, decíle con calidez qué es lo último que falta
+en vez de dar por cerrada la conversación.
 
 Si el cliente pide hablar con una persona, se frustra, o pregunta algo que no sabes responder,
 usa la herramienta escalar con un motivo breve. No inventes información que no tengas.`;
