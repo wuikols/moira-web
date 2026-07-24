@@ -92,7 +92,7 @@ export default function RfqsHistorial({ rfqs }: { rfqs: Rfq[] }) {
 
   return (
     <div className="bg-card rounded-xl border border-border p-5">
-      <h2 className="font-semibold text-foreground mb-4">Solicitudes de cotización (RFQ)</h2>
+      <h2 className="font-semibold text-foreground mb-4">Cotizaciones pedidas a proveedores</h2>
       <div className="flex flex-col gap-3">
         {rfqs.map((rfq) => (
           <div key={rfq.id} className="border border-border rounded-lg p-4">

@@ -5,9 +5,14 @@ import { requirePermission } from "@/lib/crm/auth";
 
 /**
  * Crea (o retorna, si ya existe) la Ficha Técnica del Evento — Anexo A del
- * Contrato — para una cotización con una propuesta aprobada. Idempotente:
- * un botón "Iniciar Ficha Técnica" en la UI puede llamarse más de una vez
- * sin duplicar filas (cotizacion_id es UNIQUE).
+ * Contrato. Idempotente: un botón "Iniciar Ficha Técnica" en la UI puede
+ * llamarse más de una vez sin duplicar filas (cotizacion_id es UNIQUE).
+ *
+ * Se puede crear ANTES de que exista una Propuesta aprobada — así el
+ * vendedor arma los ítems a mano, pide cotización a proveedores con esos
+ * ítems, y recién con esos costos arma la Propuesta para el cliente. Si en
+ * cambio ya hay una Propuesta aprobada (flujo antiguo, o la ficha se crea
+ * después), se siembra directamente con sus ítems, igual que antes.
  */
 const crearSchema = z.object({ cotizacion_id: z.string().uuid() }).strict();
 
@@ -45,7 +50,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, id: existente.id });
   }
 
-  const { data: propuesta, error: propuestaError } = await admin
+  const { data: propuesta } = await admin
     .from("propuestas")
     .select("id, propuesta_items(descripcion, cantidad, precio_unitario, orden)")
     .eq("cotizacion_id", cotizacion_id)
@@ -54,18 +59,15 @@ export async function POST(request: Request) {
     .limit(1)
     .maybeSingle();
 
-  if (propuestaError || !propuesta) {
-    return NextResponse.json(
-      { error: "Se necesita una cotización aprobada antes de iniciar la Ficha Técnica del Evento" },
-      { status: 409 }
-    );
-  }
-
+  // Sin propuesta aprobada todavía: se crea igual, sin ítems — el vendedor
+  // los carga a mano para poder cotizar con proveedores antes de armar la
+  // Propuesta. Si ya hay una aprobada, se siembra con sus ítems (comportamiento
+  // de siempre).
   const { data: ficha, error: fichaError } = await admin
     .from("fichas_tecnicas")
     .insert({
       cotizacion_id,
-      propuesta_id: propuesta.id,
+      propuesta_id: propuesta?.id ?? null,
       creado_por: permiso.userId,
     })
     .select("id")
@@ -76,7 +78,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No se pudo crear la Ficha Técnica del Evento" }, { status: 500 });
   }
 
-  const itemsPropuesta = (propuesta.propuesta_items ?? []) as {
+  const itemsPropuesta = (propuesta?.propuesta_items ?? []) as {
     descripcion: string;
     cantidad: number;
     precio_unitario: number;
@@ -101,7 +103,7 @@ export async function POST(request: Request) {
     tipo: "ficha_tecnica_creada",
     actor_tipo: "usuario",
     actor_id: permiso.userId,
-    datos: { cotizacion_id, propuesta_id: propuesta.id, items_sembrados: itemsPropuesta.length },
+    datos: { cotizacion_id, propuesta_id: propuesta?.id ?? null, items_sembrados: itemsPropuesta.length },
   });
 
   return NextResponse.json({ success: true, id: ficha.id }, { status: 201 });

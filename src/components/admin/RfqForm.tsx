@@ -15,15 +15,26 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { estadoVencimiento } from "@/lib/utils";
-import type { OciItem, Proveedor } from "@/types";
+import type { Proveedor } from "@/types";
+
+interface ItemCotizable {
+  id: string;
+  descripcion: string;
+  cantidad: number;
+}
+
+/** Cuelga de un Proyecto ya contratado (ítems con seguimiento de bodega) o de
+ *  una Solicitud sin contratar todavía (ítems de la Ficha Técnica) — nunca
+ *  de ambos. Define de qué columna cuelga cada ítem al mandar la solicitud. */
+type Contexto = { tipo: "proyecto"; id: string } | { tipo: "cotizacion"; id: string };
 
 export default function RfqForm({
-  proyectoId,
-  ociItems,
+  contexto,
+  items,
   proveedores,
 }: {
-  proyectoId: string;
-  ociItems: OciItem[];
+  contexto: Contexto;
+  items: ItemCotizable[];
   proveedores: Proveedor[];
 }) {
   const router = useRouter();
@@ -57,11 +68,15 @@ export default function RfqForm({
       sileo.error({ title: "Selecciona un proveedor" });
       return;
     }
-    const items = ociItems
+    const itemsSeleccionados = items
       .filter((it) => seleccionados.has(it.id))
-      .map((it) => ({ oci_item_id: it.id, descripcion: it.descripcion, cantidad: it.cantidad }));
+      .map((it) =>
+        contexto.tipo === "proyecto"
+          ? { oci_item_id: it.id, descripcion: it.descripcion, cantidad: it.cantidad }
+          : { ficha_tecnica_item_id: it.id, descripcion: it.descripcion, cantidad: it.cantidad }
+      );
 
-    if (items.length === 0) {
+    if (itemsSeleccionados.length === 0) {
       sileo.error({ title: "Selecciona al menos un ítem" });
       return;
     }
@@ -72,10 +87,11 @@ export default function RfqForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          proyecto_id: proyectoId,
+          proyecto_id: contexto.tipo === "proyecto" ? contexto.id : undefined,
+          cotizacion_id: contexto.tipo === "cotizacion" ? contexto.id : undefined,
           proveedor_id: proveedorId,
           mensaje: mensaje || undefined,
-          items,
+          items: itemsSeleccionados,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -93,7 +109,7 @@ export default function RfqForm({
     }
   }
 
-  if (ociItems.length === 0) return null;
+  if (items.length === 0) return null;
 
   return (
     <div className="bg-card rounded-xl border border-border p-5 flex flex-col gap-4">
@@ -130,7 +146,7 @@ export default function RfqForm({
       <div className="flex flex-col gap-1.5">
         <Label>Ítems a cotizar</Label>
         <div className="flex flex-col gap-2 max-h-48 overflow-y-auto pr-1">
-          {ociItems.map((item) => (
+          {items.map((item) => (
             <label
               key={item.id}
               className="flex items-center gap-2.5 text-sm py-1 cursor-pointer"

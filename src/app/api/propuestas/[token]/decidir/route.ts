@@ -44,7 +44,7 @@ export async function POST(request: Request, { params }: Params) {
 
   const { data: propuesta, error } = await admin
     .from("propuestas")
-    .select("id, estado, enviada_en")
+    .select("id, estado, enviada_en, cotizacion_id, propuesta_items(descripcion, cantidad, precio_unitario, orden)")
     .eq("token", token)
     .single();
 
@@ -96,6 +96,44 @@ export async function POST(request: Request, { params }: Params) {
   });
 
   if (parsed.data.decision === "aprobar") {
+    // Si la Ficha Técnica ya existía (creada antes para cotizar con
+    // proveedores, con ítems cargados a mano), sus ítems se reemplazan por
+    // los de la Propuesta recién aprobada — mismo "espejo congelado" de
+    // siempre, solo que ahora puede haber un borrador previo que reemplazar.
+    const { data: fichaExistente } = await admin
+      .from("fichas_tecnicas")
+      .select("id")
+      .eq("cotizacion_id", propuesta.cotizacion_id)
+      .maybeSingle();
+
+    if (fichaExistente) {
+      await admin.from("ficha_tecnica_items").delete().eq("ficha_tecnica_id", fichaExistente.id);
+
+      const itemsPropuesta = (propuesta.propuesta_items ?? []) as {
+        descripcion: string;
+        cantidad: number;
+        precio_unitario: number;
+        orden: number;
+      }[];
+
+      if (itemsPropuesta.length) {
+        await admin.from("ficha_tecnica_items").insert(
+          itemsPropuesta.map((it) => ({
+            ficha_tecnica_id: fichaExistente.id,
+            descripcion: it.descripcion,
+            cantidad: it.cantidad,
+            precio_unitario: it.precio_unitario,
+            orden: it.orden,
+          }))
+        );
+      }
+
+      await admin
+        .from("fichas_tecnicas")
+        .update({ propuesta_id: propuesta.id })
+        .eq("id", fichaExistente.id);
+    }
+
     // Se agenda con after() para no sumarle al clic del cliente el tiempo de
     // renderizar el PDF + llamar a Resend. En este punto el estado ya quedó
     // guardado como "aprobada", así que el PDF re-renderizado adentro trae

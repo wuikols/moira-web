@@ -18,6 +18,8 @@ import ContratoForm from "@/components/admin/ContratoForm";
 import ActividadTimeline, { type Actividad } from "@/components/admin/ActividadTimeline";
 import IniciarFichaTecnicaButton from "@/components/admin/IniciarFichaTecnicaButton";
 import FichaTecnicaEventoEditor from "@/components/admin/FichaTecnicaEventoEditor";
+import RfqForm from "@/components/admin/RfqForm";
+import RfqsHistorial from "@/components/admin/RfqsHistorial";
 import type {
   Cliente,
   Cotizacion,
@@ -27,6 +29,8 @@ import type {
   UsuarioCrmBasico,
   FichaTecnicaEvento,
   Pago,
+  Proveedor,
+  Rfq,
 } from "@/types";
 import { getServicio } from "@/config/servicios";
 import ClienteCotizanteForm from "@/components/admin/ClienteCotizanteForm";
@@ -129,8 +133,6 @@ export default async function CotizacionDetailPage({ params }: Props) {
     (p) => p.estado === "aprobada" && !contratos?.some((c) => c.propuesta_id === p.id)
   );
 
-  const hayPropuestaAprobada = (propuestas as Propuesta[] | null)?.some((p) => p.estado === "aprobada");
-
   const { data: fichaTecnica } = await supabase
     .from("fichas_tecnicas")
     .select("*, ficha_tecnica_items(*), ficha_tecnica_fotos(*)")
@@ -149,6 +151,26 @@ export default async function CotizacionDetailPage({ params }: Props) {
     .from("proyectos")
     .select("id", { count: "exact", head: true })
     .eq("cotizacion_id", id);
+
+  const { data: puedeVerProveedores } = await supabase.rpc("has_permission", {
+    p_recurso: "rfqs",
+    p_accion: "read",
+  });
+
+  let proveedores: Proveedor[] = [];
+  let rfqs: Rfq[] = [];
+  if (puedeVerProveedores) {
+    const [{ data: proveedoresData }, { data: rfqsData }] = await Promise.all([
+      supabase.from("proveedores").select("*, proveedor_documentos(*)").eq("activo", true).order("nombre"),
+      supabase
+        .from("rfqs")
+        .select("*, rfq_items(*), proveedor:proveedores(nombre)")
+        .eq("cotizacion_id", id)
+        .order("created_at", { ascending: false }),
+    ]);
+    proveedores = (proveedoresData ?? []) as Proveedor[];
+    rfqs = (rfqsData ?? []) as Rfq[];
+  }
 
   // Decisión #7: elegible para eliminar de verdad solo si nunca avanzó de
   // estado y no tiene propuesta, contrato ni proyecto asociado.
@@ -211,6 +233,11 @@ export default async function CotizacionDetailPage({ params }: Props) {
                 Cotizaciones{propuestas?.length ? ` (${propuestas.length})` : ""}
               </TabsTrigger>
               <TabsTrigger value="ficha-tecnica">Ficha Técnica</TabsTrigger>
+              {puedeVerProveedores && (
+                <TabsTrigger value="proveedores">
+                  Proveedores{rfqs.length ? ` (${rfqs.length})` : ""}
+                </TabsTrigger>
+              )}
               <TabsTrigger value="contratos">
                 Contratos{contratos?.length ? ` (${contratos.length})` : ""}
               </TabsTrigger>
@@ -344,26 +371,40 @@ export default async function CotizacionDetailPage({ params }: Props) {
                   puedeEditar={!!puedeEditarFicha}
                   planoExportadoUrl={planoExportadoUrl}
                 />
-              ) : hayPropuestaAprobada ? (
-                puedeCrearFicha ? (
-                  <div className="bg-card rounded-xl border border-border p-8 flex flex-col items-center gap-3 text-center">
-                    <p className="text-sm text-muted-foreground max-w-sm">
-                      Arma el Anexo A del contrato: los ítems y condiciones técnicas del evento que el
-                      cliente va a firmar.
-                    </p>
-                    <IniciarFichaTecnicaButton cotizacionId={id} />
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground py-8 text-center">
-                    Todavía no se ha iniciado la Ficha Técnica del Evento.
+              ) : puedeCrearFicha ? (
+                <div className="bg-card rounded-xl border border-border p-8 flex flex-col items-center gap-3 text-center">
+                  <p className="text-sm text-muted-foreground max-w-sm">
+                    Cargá los ítems que necesita el evento — sirven para pedir cotización a
+                    proveedores antes de mandarle la propuesta al cliente, y quedan como Anexo A
+                    del contrato. Si más adelante el cliente aprueba una propuesta, sus ítems
+                    reemplazan a los que cargues acá.
                   </p>
-                )
+                  <IniciarFichaTecnicaButton cotizacionId={id} />
+                </div>
               ) : (
                 <p className="text-sm text-muted-foreground py-8 text-center">
-                  Aprueba una cotización para habilitar la Ficha Técnica del Evento.
+                  Todavía no se ha iniciado la Ficha Técnica del Evento.
                 </p>
               )}
             </TabsContent>
+
+            {puedeVerProveedores && (
+              <TabsContent value="proveedores" className="flex flex-col gap-6">
+                <RfqsHistorial rfqs={rfqs} />
+                {fichaTecnica?.ficha_tecnica_items?.length ? (
+                  <RfqForm
+                    contexto={{ tipo: "cotizacion", id }}
+                    items={fichaTecnica.ficha_tecnica_items}
+                    proveedores={proveedores}
+                  />
+                ) : (
+                  <p className="text-sm text-muted-foreground py-8 text-center">
+                    Cargá los ítems en la pestaña Ficha Técnica antes de pedir cotización a
+                    proveedores.
+                  </p>
+                )}
+              </TabsContent>
+            )}
 
             <TabsContent value="contratos" className="flex flex-col gap-6">
               <ContratosHistorial contratos={(contratos ?? []) as Contrato[]} esAdmin={esAdmin} />

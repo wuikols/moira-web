@@ -126,8 +126,8 @@ export default async function ProyectoDetailPage({ params }: Props) {
 
           <RfqsHistorial rfqs={(rfqs ?? []) as Rfq[]} />
           <RfqForm
-            proyectoId={id}
-            ociItems={ociItems}
+            contexto={{ tipo: "proyecto", id }}
+            items={ociItems}
             proveedores={(proveedores ?? []) as Proveedor[]}
           />
 

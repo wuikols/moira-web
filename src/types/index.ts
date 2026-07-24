@@ -230,7 +230,11 @@ export interface FichaTecnicaFoto {
 export interface FichaTecnicaEvento {
   id: string;
   cotizacion_id: string;
-  propuesta_id: string;
+  // Opcional: la Ficha Técnica ahora puede crearse antes de que exista una
+  // Propuesta (para cotizar con proveedores primero) — se completa recién
+  // cuando el cliente aprueba una Propuesta, momento en que sus ítems
+  // reemplazan a los cargados a mano.
+  propuesta_id?: string;
   contrato_id?: string;
   items_congelados_en?: string;
   notas_tecnicas?: string;
@@ -481,7 +485,11 @@ export type RfqEstado = "borrador" | "enviada" | "respondida" | "cerrada";
 export interface RfqItem {
   id: string;
   rfq_id: string;
-  oci_item_id: string;
+  // Exactamente uno de los dos: oci_item_id (pedido desde un Proyecto ya
+  // contratado, con seguimiento de bodega) o ficha_tecnica_item_id (pedido
+  // desde la Ficha Técnica de una Solicitud, antes de cotizar al cliente).
+  oci_item_id?: string;
+  ficha_tecnica_item_id?: string;
   descripcion: string;
   cantidad: number;
   precio_cotizado?: number;
@@ -490,7 +498,9 @@ export interface RfqItem {
 
 export interface Rfq {
   id: string;
-  proyecto_id: string;
+  // Exactamente uno de los dos — ver RfqItem.
+  proyecto_id?: string;
+  cotizacion_id?: string;
   proveedor_id: string;
   estado: RfqEstado;
   mensaje?: string;
