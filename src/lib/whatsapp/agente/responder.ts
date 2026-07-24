@@ -16,6 +16,7 @@ import {
   ejecutarEscalar,
   ejecutarCrearSolicitud,
 } from "./herramientas";
+import { camposEventoSchema } from "./camposEvento";
 import { enviarTextoLibre } from "@/lib/whatsapp/enviarTextoLibre";
 import { marcarLeidoYEscribiendo } from "@/lib/whatsapp/marcarEscribiendo";
 import { getConfiguracionSitio } from "@/lib/config-sitio";
@@ -154,8 +155,29 @@ export async function procesarTurnoBot(conversacionId: string): Promise<void> {
           await admin.from("whatsapp_conversaciones").update({ bot_fallos_consecutivos: 0 }).eq("id", conversacionId);
           return;
         }
-        // Se ignora silenciosamente si aún faltan datos o consentimiento — no es un fallo.
+        // El modelo llamó crear_solicitud pero faltan datos/consentimiento o falló el
+        // insert — se marca como fallo para descartar el texto que haya redactado en
+        // este turno (si no, queda diciendo "estoy creando tu solicitud" sin haberlo
+        // logrado, exactamente el engaño que este flag existe para evitar).
+        huboFallo = true;
       }
+    }
+  }
+
+  // Verificación determinística, corre todos los turnos sin importar si el modelo
+  // llamó crear_solicitud o no: si ya están todos los campos válidos y el
+  // consentimiento confirmado, se crea la solicitud acá mismo. Así la creación
+  // real no depende de que el modelo recuerde invocar la herramienta — el
+  // caso visto en producción fue justo ese: el modelo decía "estoy creando tu
+  // solicitud" turno tras turno sin llamarla nunca. ejecutarCrearSolicitud limpia
+  // bot_datos_recopilados al crear con éxito, así que esto no puede duplicar la
+  // solicitud en turnos futuros.
+  if (!huboFallo && datosActuales.consentimiento_confirmado === true && camposEventoSchema.safeParse(datosActuales).success) {
+    const resultado = await ejecutarCrearSolicitud(admin, conversacionId, datosActuales);
+    if (resultado.ok) {
+      await enviarYGuardarMensajeBot(admin, conversacionId, conversacion.telefono_cliente, resultado.mensaje);
+      await admin.from("whatsapp_conversaciones").update({ bot_fallos_consecutivos: 0 }).eq("id", conversacionId);
+      return;
     }
   }
 
