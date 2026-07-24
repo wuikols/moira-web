@@ -63,16 +63,8 @@ export default function ContactoForm() {
       setTelefono("");
       setTelefonoTouched(false);
       setTurnstileToken("");
-      sileo.success({
-        title: "Mensaje enviado",
-        description: "Te responderemos dentro de 48 horas hábiles.",
-      });
     } catch {
       setEstado("error");
-      sileo.error({
-        title: "No pudimos enviar tu mensaje",
-        description: "Por favor intenta nuevamente en unos minutos.",
-      });
     }
   }
 

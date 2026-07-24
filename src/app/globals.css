@@ -263,3 +263,14 @@
     color: #FF6A00 !important;
   }
 }
+
+/* Sileo (toast) trae la descripción a 50% de opacidad en ambos temas —
+   muy poco contraste contra el fondo casi negro/blanco del toast. Se sube
+   la opacidad para que sea legible sin forzar la vista. */
+[data-sileo-viewport][data-theme="dark"] [data-sileo-description] {
+  color: rgba(0, 0, 0, 0.78);
+}
+
+[data-sileo-viewport][data-theme="light"] [data-sileo-description] {
+  color: rgba(255, 255, 255, 0.85);
+}
