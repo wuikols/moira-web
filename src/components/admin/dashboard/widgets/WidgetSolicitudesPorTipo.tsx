@@ -15,9 +15,11 @@ export default async function WidgetSolicitudesPorTipo() {
   }));
 
   return (
-    <div className="bg-card rounded-xl border border-border p-5 h-full">
-      <h2 className="font-semibold text-foreground mb-4">Solicitudes por tipo de evento</h2>
-      <GraficoSolicitudesPorTipo datos={datos} />
+    <div className="bg-card rounded-xl border border-border p-5 h-full flex flex-col">
+      <h2 className="font-semibold text-foreground mb-4 shrink-0">Solicitudes por tipo de evento</h2>
+      <div className="flex-1 min-h-0">
+        <GraficoSolicitudesPorTipo datos={datos} />
+      </div>
     </div>
   );
 }

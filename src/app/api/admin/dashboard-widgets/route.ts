@@ -13,6 +13,10 @@ const cambioSchema = z.object({
   widget_id: z.string().min(1),
   visible: z.boolean().optional(),
   orden: z.number().int().optional(),
+  x: z.number().int().min(0).optional(),
+  y: z.number().int().min(0).optional(),
+  w: z.number().int().min(1).optional(),
+  h: z.number().int().min(1).optional(),
 });
 const bodySchema = z.object({ cambios: z.array(cambioSchema).min(1) });
 
@@ -39,7 +43,7 @@ export async function PATCH(request: Request) {
 
   const { data: existentes } = await supabase
     .from("usuario_dashboard_widgets")
-    .select("widget_id, visible, orden")
+    .select("widget_id, visible, orden, pos_x, pos_y, ancho, alto")
     .eq("usuario_id", user.id)
     .in(
       "widget_id",
@@ -55,6 +59,10 @@ export async function PATCH(request: Request) {
       widget_id: cambio.widget_id,
       visible: cambio.visible ?? previo?.visible ?? true,
       orden: cambio.orden ?? previo?.orden ?? 0,
+      pos_x: cambio.x ?? previo?.pos_x ?? null,
+      pos_y: cambio.y ?? previo?.pos_y ?? null,
+      ancho: cambio.w ?? previo?.ancho ?? null,
+      alto: cambio.h ?? previo?.alto ?? null,
       updated_at: new Date().toISOString(),
     };
   });

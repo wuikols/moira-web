@@ -34,9 +34,11 @@ export default async function WidgetIngresosPorMes() {
   const datos: IngresoMes[] = meses.map((mes) => ({ mes, monto: acumulado.get(mes) ?? 0 }));
 
   return (
-    <div className="bg-card rounded-xl border border-border p-5 h-full">
-      <h2 className="font-semibold text-foreground mb-4">Ingresos por mes</h2>
-      <GraficoIngresosPorMes datos={datos} />
+    <div className="bg-card rounded-xl border border-border p-5 h-full flex flex-col">
+      <h2 className="font-semibold text-foreground mb-4 shrink-0">Ingresos por mes</h2>
+      <div className="flex-1 min-h-0">
+        <GraficoIngresosPorMes datos={datos} />
+      </div>
     </div>
   );
 }

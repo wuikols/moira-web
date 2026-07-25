@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import SaludoDashboard from "@/components/admin/dashboard/SaludoDashboard";
 import VisitantesEnVivo from "@/components/admin/VisitantesEnVivo";
-import SortableWidgetsGrid, { type WidgetParaGrid } from "@/components/admin/dashboard/SortableWidgetsGrid";
+import DashboardWidgetsGrid, { type WidgetParaGrid } from "@/components/admin/dashboard/DashboardWidgetsGrid";
 import { resolverWidgetsVisibles } from "@/lib/dashboard/resolverWidgets";
 import { metaWidget } from "@/config/dashboard-widgets";
 import { COMPONENTES_WIDGETS } from "@/components/admin/dashboard/widgets";
@@ -30,9 +30,16 @@ export default async function AdminDashboardPage() {
     return {
       id: w.id,
       titulo: meta.titulo,
-      tamano: meta.tamano,
       visible: w.visible,
       node: <Componente />,
+      w: meta.w,
+      h: meta.h,
+      minW: meta.minW,
+      minH: meta.minH,
+      x: w.x,
+      y: w.y,
+      wGuardado: w.w,
+      hGuardado: w.h,
     };
   });
 
@@ -50,7 +57,7 @@ export default async function AdminDashboardPage() {
           No tienes widgets habilitados para tu rol todavía.
         </p>
       ) : (
-        <SortableWidgetsGrid widgetsIniciales={widgetsParaGrid} />
+        <DashboardWidgetsGrid widgetsIniciales={widgetsParaGrid} />
       )}
     </div>
   );

@@ -37,14 +37,14 @@ export default function GraficoSolicitudesPorTipo({ datos }: { datos: SolicitudP
 
   if (conDatos.length === 0) {
     return (
-      <div className="flex items-center justify-center h-[200px] text-sm text-muted-foreground">
+      <div className="flex items-center justify-center h-full min-h-[120px] text-sm text-muted-foreground">
         Aún no hay solicitudes registradas.
       </div>
     );
   }
 
   return (
-    <ChartContainer config={chartConfig} className="h-[200px] w-full">
+    <ChartContainer config={chartConfig} className="h-full w-full min-h-[120px]">
       <PieChart>
         <ChartTooltip content={<ChartTooltipContent hideLabel />} />
         <Pie data={conDatos} dataKey="cantidad" nameKey="tipo" innerRadius={45} outerRadius={75} strokeWidth={2}>

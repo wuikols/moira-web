@@ -623,3 +623,56 @@ SELECT id, 'pagos', accion
 FROM roles, unnest(ARRAY['read', 'create', 'edit']) AS accion
 WHERE nombre = 'Finanzas y Contabilidad'
 ON CONFLICT DO NOTHING;
+
+-- ---------------------------------------------
+-- Widgets del Dashboard — rol_dashboard_widgets / usuario_dashboard_widgets
+-- Creadas junto con el commit 06cd542 (Dashboard con widgets movibles y
+-- ocultables) pero nunca quedaron documentadas en este archivo. Se agregan
+-- acá retroactivamente, ya con ancho/alto/pos_x/pos_y del layout libre
+-- (Fase widgets con tamaño y posición, vía /grill-me).
+-- ---------------------------------------------
+
+CREATE TABLE IF NOT EXISTS rol_dashboard_widgets (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  rol_id UUID NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
+  widget_id TEXT NOT NULL,
+  visible_default BOOLEAN NOT NULL DEFAULT true,
+  orden_default INTEGER NOT NULL DEFAULT 0,
+  ancho_default SMALLINT,
+  alto_default SMALLINT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (rol_id, widget_id)
+);
+
+ALTER TABLE rol_dashboard_widgets ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "rol_dashboard_widgets select" ON rol_dashboard_widgets FOR SELECT
+  USING (EXISTS (SELECT 1 FROM usuarios_crm u WHERE u.id = auth.uid() AND u.activo = true));
+CREATE POLICY "rol_dashboard_widgets write" ON rol_dashboard_widgets FOR ALL
+  USING (es_admin_actual()) WITH CHECK (es_admin_actual());
+
+CREATE TABLE IF NOT EXISTS usuario_dashboard_widgets (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  usuario_id UUID NOT NULL REFERENCES usuarios_crm(id) ON DELETE CASCADE,
+  widget_id TEXT NOT NULL,
+  visible BOOLEAN NOT NULL DEFAULT true,
+  orden INTEGER NOT NULL DEFAULT 0,
+  ancho SMALLINT,
+  alto SMALLINT,
+  -- Posición del widget en la grilla libre de 12 columnas (react-grid-layout).
+  -- NULL en cualquiera de las 4 = el usuario nunca personalizó este widget,
+  -- se autoacomoda según orden (ver src/lib/dashboard/resolverWidgets.ts).
+  pos_x SMALLINT,
+  pos_y SMALLINT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (usuario_id, widget_id)
+);
+
+ALTER TABLE usuario_dashboard_widgets ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "usuario_dashboard_widgets select" ON usuario_dashboard_widgets FOR SELECT
+  USING (usuario_id = auth.uid() OR has_permission('usuarios', 'read'));
+CREATE POLICY "usuario_dashboard_widgets write" ON usuario_dashboard_widgets FOR ALL
+  USING (usuario_id = auth.uid() OR has_permission('usuarios', 'edit'))
+  WITH CHECK (usuario_id = auth.uid() OR has_permission('usuarios', 'edit'));

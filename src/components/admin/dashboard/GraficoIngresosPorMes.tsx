@@ -27,14 +27,14 @@ function labelMes(mes: string) {
 export default function GraficoIngresosPorMes({ datos }: { datos: IngresoMes[] }) {
   if (datos.every((d) => d.monto === 0)) {
     return (
-      <div className="flex items-center justify-center h-[200px] text-sm text-muted-foreground">
+      <div className="flex items-center justify-center h-full min-h-[120px] text-sm text-muted-foreground">
         Aún no hay contratos firmados en este período.
       </div>
     );
   }
 
   return (
-    <ChartContainer config={chartConfig} className="h-[200px] w-full">
+    <ChartContainer config={chartConfig} className="h-full w-full min-h-[120px]">
       <AreaChart data={datos} margin={{ left: 0, right: 12, top: 8 }}>
         <defs>
           <linearGradient id="fillIngresos" x1="0" y1="0" x2="0" y2="1">

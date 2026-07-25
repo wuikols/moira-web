@@ -5,6 +5,11 @@ export interface WidgetResuelto {
   id: DashboardWidgetId;
   orden: number;
   visible: boolean;
+  /** Posición/tamaño personalizados del usuario — null si nunca los tocó (se autoacomoda). */
+  x: number | null;
+  y: number | null;
+  w: number | null;
+  h: number | null;
 }
 
 /**
@@ -38,7 +43,10 @@ export async function resolverWidgetsVisibles(
           .select("widget_id, visible_default, orden_default")
           .eq("rol_id", rolId)
       : Promise.resolve({ data: [] as { widget_id: string; visible_default: boolean; orden_default: number }[] }),
-    supabase.from("usuario_dashboard_widgets").select("widget_id, visible, orden").eq("usuario_id", usuarioId),
+    supabase
+      .from("usuario_dashboard_widgets")
+      .select("widget_id, visible, orden, pos_x, pos_y, ancho, alto")
+      .eq("usuario_id", usuarioId),
   ]);
 
   const mapaPermisos = new Map(permisosResueltos);
@@ -59,7 +67,15 @@ export async function resolverWidgetsVisibles(
 
     const visible = override?.visible ?? rolDefault?.visible_default ?? true;
     const orden = override?.orden ?? rolDefault?.orden_default ?? index;
-    resueltos.push({ id: widget.id as DashboardWidgetId, orden, visible });
+    resueltos.push({
+      id: widget.id as DashboardWidgetId,
+      orden,
+      visible,
+      x: override?.pos_x ?? null,
+      y: override?.pos_y ?? null,
+      w: override?.ancho ?? null,
+      h: override?.alto ?? null,
+    });
   });
 
   return resueltos.sort((a, b) => a.orden - b.orden);
