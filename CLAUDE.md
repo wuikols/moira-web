@@ -2,6 +2,12 @@
 
 Sitio web de producción de eventos chilena: vitrina pública con cotizador multi-paso (8 pasos) + panel CRM admin con pipeline de leads y generador de PDFs de presupuesto.
 
+## Idioma
+
+Responder siempre en español latino neutro (sin "vosotros", sin modismos marcados de un
+país específico). El código, identificadores y nombres técnicos se mantienen en inglés
+según convención del stack.
+
 ## Comandos
 
 - `pnpm dev` — Servidor de desarrollo (http://localhost:3000)

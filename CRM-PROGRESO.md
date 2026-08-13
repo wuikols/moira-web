@@ -422,6 +422,60 @@ Diseñado completo vía `/grill-me` contigo, incluyendo una investigación exter
 
 ---
 
+## Datos del cliente en la Solicitud, navegación Cliente↔Solicitud, pipeline de proveedores pre-contrato y Dashboard con widgets personalizables — ✅ EN PRODUCCIÓN, con pendientes de prueba (2026-07-24)
+
+### Datos de identidad del cliente (RUT, razón social, giro, dirección) + navegación bidireccional Cliente↔Solicitud — ✅ completo, probado en el navegador
+
+A tu pedido, el bot de WhatsApp y el resolvedor de clientes ahora pueden pedir/guardar RUT, razón social, giro y dirección — campos opcionales, sin bloquear el flujo si el cliente no los da.
+
+- `resolverOCrearCliente()` (`src/lib/clientes/resolverOCrear.ts`) acepta los 4 campos nuevos: si el cliente ya existía, solo completa los que tenía vacíos (nunca pisa un dato ya cargado); si es nuevo, los guarda directo.
+- Bot de WhatsApp: el prompt del sistema los pide juntos, cerca del final de la conversación, siempre como opcionales — RUT con el mismo formateador que ya usa el resto del CRM (`formatRutCL`).
+- Nueva pestaña/botón "Ver ficha del cliente" en la Solicitud → lleva a `/admin/clientes?cliente=<id>` con el cliente ya seleccionado. Desde la ficha del cliente, nueva sección "Solicitudes de este cliente" con cada una como link directo de vuelta — ida y vuelta completa entre Cliente y Solicitud, como pediste.
+
+**Bug real corregido de paso:** un mensaje de prueba con el servicio "Espectáculo, Animación y Talento" (el único título del catálogo con una coma adentro) quedaba guardado como dos servicios separados y falsos ("Espectáculo" y "Animación y Talento") — el código partía el texto por coma antes de comparar contra el catálogo. Corregido probando el string completo primero.
+
+**Probado de punta a punta en el navegador:** ida y vuelta Cliente↔Solicitud confirmada, y el badge del servicio con coma interna se ve correcto como uno solo. **Pendiente de tu parte:** probar la recolección de RUT/razón social en una conversación real de WhatsApp (nunca se probó con tráfico real, solo revisado en código).
+
+### Pipeline de proveedores antes de firmar contrato (pedido de cotización a proveedor desde la Solicitud) — ✅ completo, probado en el navegador
+
+Diseñado vía `/grill-me` completo (arquitectura confirmada contigo pregunta por pregunta antes de construir). Antes, pedir cotización a un proveedor (lo que el código sigue llamando internamente "RFQ") solo existía dentro de un Proyecto ya abierto — es decir, después de firmar el contrato. Ahora también se puede hacer directamente desde una Solicitud, mientras el vendedor todavía está averiguando qué necesita el cliente y cotizando con proveedores, sin esperar a tener un contrato firmado.
+
+- Se encontró un conflicto real de arquitectura antes de construir: la Ficha Técnica exigía una Propuesta ya aprobada (columna `propuesta_id` obligatoria en la base de datos), lo que hacía imposible cargar ítems para cotizar a un proveedor antes de tener una propuesta. Se resolvió haciendo esa columna opcional: ahora se puede crear y llenar la Ficha Técnica a mano desde el inicio (para que el vendedor cotice con proveedores), y cuando eventualmente se aprueba una Propuesta, sus ítems reemplazan automáticamente los provisorios (mismo comportamiento de "espejo congelado" que ya existía, solo que ahora puede arrancar antes).
+- Las tablas `rfqs`/`rfq_items` ahora aceptan venir de un Proyecto **o** de una Solicitud (nunca ambos a la vez, reforzado con una restricción en la base de datos) — se reutilizó la tabla existente en vez de crear una paralela.
+- Nueva pestaña **"Proveedores"** en el detalle de la Solicitud: se puede elegir ítems específicos de la Ficha Técnica y mandarlos a cotizar a un proveedor por correo — permite mandar un subconjunto de ítems a un proveedor y otro subconjunto a otro proveedor distinto (ej. mesas a un proveedor, sonido a otro), tal como confirmaste.
+- **Orden de pestañas reordenado** para reflejar el flujo real: Resumen → Ficha Técnica → Proveedores → Cotizaciones → Contratos → Actividad.
+- Todas las siglas se evitaron en el texto visible: "Solicitudes de cotización (RFQ)" pasó a llamarse "Cotizaciones pedidas a proveedores" en toda la interfaz (el nombre interno en el código/base de datos no cambió, solo el texto que ves).
+- Corregido de paso un bug visual del componente compartido de desplegables (`select.tsx`, usado en todo el panel): el ancho quedaba fijo al del botón, cortando nombres largos de proveedor — ahora crece según el contenido con un tope razonable.
+
+**Probado de punta a punta en el navegador:** Ficha Técnica creada sin Propuesta aprobada, ítem agregado, pestaña Proveedores lista para cotizar; desplegable de proveedor mostrando el nombre completo sin cortes. **Pendiente de tu parte:** nunca se probó el envío real de un correo de cotización a un proveedor de verdad (se verificó hasta el formulario listo para enviar).
+
+### Historial de "Gestión" con nombre de quien hizo el cambio — ✅ completo, probado en el navegador
+
+A tu pedido de mejorar la tarjeta "Gestión" del detalle de la Solicitud (estado/asignado a/notas internas) con un historial visible, se agregó directamente ahí (sin nueva pantalla) un bloque "Últimos cambios" con los últimos 3 registros, cada uno con fecha, **nombre real de quién lo hizo** (antes el timeline solo decía "por el cliente" cuando aplicaba, nunca el nombre de un usuario del equipo) y el detalle campo por campo (valor anterior → nuevo). El historial completo sigue disponible en la pestaña Actividad, ahora también con nombre de usuario. No hizo falta ningún cambio de base de datos — ya se guardaba todo, solo faltaba mostrarlo con el nombre resuelto.
+
+**Probado de punta a punta en el navegador:** editada una nota interna, confirmado que aparece en "Últimos cambios" con el nombre real del usuario, y lo mismo en la pestaña Actividad completa (incluidos eventos del sistema y de creación de Ficha Técnica).
+
+### Dashboard con widgets personalizables por permiso, rol y usuario — ✅ completo, probado en el navegador
+
+Diseñado vía `/grill-me` completo (arquitectura de 3 capas confirmada contigo antes de construir). Reemplaza el Dashboard fijo por uno armado con "widgets" (tarjetas) que cada usuario puede reordenar arrastrando, ocultar y restaurar a su gusto — con 3 niveles de control, de más a menos general:
+
+1. **Permiso del recurso** (ej. necesitas permiso de "proveedores" para ver el widget de Proveedores activos) — el filtro final, nunca se salta: sin el permiso, el widget jamás aparece, sin importar lo que digan las capas de abajo.
+2. **Configuración por rol** (nueva pantalla Configuración → "Widgets del Dashboard", solo Administrador): define qué widgets vienen visibles por defecto para cada rol.
+3. **Preferencia personal**: cada usuario ajusta los suyos desde su propio Dashboard (arrastrar para reordenar, ocultar/restaurar) — esto manda por sobre el default del rol cuando existe.
+
+**Se crearon 20 widgets** (clientes registrados, solicitudes totales, proyectos en producción, eventos próximos 7 días, ingresos por mes, solicitudes por tipo, próximos eventos, últimas solicitudes, pagos, propuestas pendientes, contratos por firmar, fichas técnicas incompletas, proveedores activos, cotizaciones a proveedores pendientes, órdenes de compra pendientes, resumen de bodega, personal disponible, WhatsApp sin leer, usuarios activos, portafolio publicado) — cada uno filtrado por el permiso del recurso que le corresponde.
+
+**Construido:**
+- Migración: tablas `rol_dashboard_widgets` (default por rol) y `usuario_dashboard_widgets` (preferencia personal), con RLS.
+- Dashboard reordenable (arrastrar y soltar) con botón "Personalizar widgets", ocultar/restaurar con panel de widgets ocultos.
+- Pantalla nueva Configuración → "Widgets del Dashboard" (solo Administrador): elige, por rol, qué widgets vienen habilitados por defecto — mismo patrón visual que "Roles y permisos".
+
+**Probado extensivamente en el navegador:** los 20 widgets muestran datos reales; ocultar/mostrar/restaurar persiste al recargar la página; el default por rol se probó (se apagó "Pagos" para el rol Marketing y Ventas, confirmado en la base de datos) y se revirtió después por ser solo una prueba, no una decisión real sobre ese rol.
+
+**Preguntaste por 3 capacidades adicionales para el Dashboard** (cambiar tamaño/diseño libre tipo esqueleto, gráficos personalizables tipo constructor, filtros por fecha/usuario por widget) — confirmaste que las quieres las 3, pero decidiste explícitamente **dejarlo para otra sesión** por el tamaño del trabajo. No se ha iniciado nada de esto — no retomar sin que lo pidas de nuevo.
+
+---
+
 # Roadmap de rediseño (D1–D7, + D8 agregada el 2026-07-08)
 
 Acordado el 2026-07-05: revisión UI/UX + rediseño SaaS del panel (inspirado en Twenty CRM, adoptando su diseño sin migrar) + módulos nuevos, **una etapa a la vez**: D1 Configuración de empresa y sitio → D2 Rediseño SaaS del panel + documentos → D3 Agenda + Google Calendar → D4 Bodega (inventario mixto con asignación a eventos) → D5 Portafolio multimedia + slider administrable → D6 Personal freelance → D7 Agente IA de respuestas (WhatsApp/correo, con horarios de atención: lu–ju 09:00–18:30, vi 09:00–18:00, eventos lunes a domingo).
