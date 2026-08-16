@@ -73,6 +73,26 @@ sociales (Footer), horarios de atención, tope de eventos por día.
 Cacheada con tag `config-sitio` — mutar SIEMPRE vía las rutas
 `/api/admin/configuracion*` que llaman `revalidateTag`.
 
+## Respaldo cifrado para traspaso a otro equipo
+
+`.env.local` y `.env.production.check` tienen secretos reales (Supabase service role, tokens
+de WhatsApp Business, Resend, Groq/OpenRouter/NVIDIA, Apify). NUNCA se suben en texto plano
+— están excluidos en `.gitignore`. En su lugar, el repo trae `.env.local.gpg` y
+`.env.production.check.gpg`: los mismos archivos cifrados con GPG simétrico (AES256).
+
+**Para descifrarlos en un equipo nuevo:**
+1. Pide al usuario la passphrase (gestor de contraseñas, entrada "Moira Producciones — .env.gpg").
+2. Desde esta carpeta:
+   ```bash
+   gpg --batch --yes --decrypt --passphrase "LA_PASSPHRASE" .env.local.gpg > .env.local
+   gpg --batch --yes --decrypt --passphrase "LA_PASSPHRASE" .env.production.check.gpg > .env.production.check
+   ```
+3. No hay base de datos local que restaurar — Supabase es un servicio en la nube, los datos
+   ya están ahí; solo se necesitan las credenciales de arriba para conectarse.
+
+**Si `.env.local` cambia**, re-generar el `.gpg` correspondiente con la misma passphrase y
+volver a comitear — nunca dejar el `.env` en texto plano en el repo.
+
 ## Variables de Entorno
 
 | Variable | Descripción |
