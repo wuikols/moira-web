@@ -1,17 +1,17 @@
 # Moira Producciones — instrucciones de arranque en un equipo nuevo
 
-Esta carpeta es el "contenedor" del proyecto: blueprint de negocio y configuración de
-agentes/skills. El código real vive en la subcarpeta `moiras-producciones/`, que es **un repo
-git separado** con su propio remoto:
+Un solo repo (`https://github.com/wuikols/moira-web`) contiene todo: blueprint de negocio,
+configuración de agentes/skills, y el código real en la subcarpeta `moiras-producciones/`
+(Next.js + Supabase). Antes eran dos repos separados; se fusionaron con `git subtree` para que
+clonar sea un único paso — el historial de commits de `moiras-producciones/` se preservó
+completo dentro de este repo (ver `git log -- moiras-producciones`).
 
-- Este repo (Moira WEB): `https://github.com/wuikols/moira-web` — docs + tooling
-- Código real: `https://github.com/wuikols/moiras-producciones` — Next.js + Supabase
+El repo standalone `https://github.com/wuikols/moiras-producciones` puede seguir existiendo en
+GitHub como archivo histórico, pero **ya no es la fuente de verdad** — no trabajar ahí.
 
 Para clonar todo en un equipo nuevo:
 ```bash
 git clone https://github.com/wuikols/moira-web.git
-cd moira-web
-git clone https://github.com/wuikols/moiras-producciones.git
 ```
 
 ## Variables de entorno (secretos) — cifradas en el repo de código
