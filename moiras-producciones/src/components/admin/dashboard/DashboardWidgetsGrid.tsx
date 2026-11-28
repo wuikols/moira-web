@@ -257,7 +257,7 @@ export default function DashboardWidgetsGrid({ widgetsIniciales }: { widgetsInic
                     type="button"
                     onClick={() => ocultar(item.id)}
                     aria-label={`Ocultar ${item.titulo}`}
-                    className="absolute -top-1.5 -left-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-md"
+                    className="absolute -top-1.5 -left-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-destructive text-white shadow-md"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
