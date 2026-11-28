@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 import { sileo } from "sileo";
 import { cn } from "@/lib/utils";
@@ -71,6 +71,7 @@ export default function DashboardWidgetsGrid({ widgetsIniciales }: { widgetsInic
   const grilla = useRef<HTMLDivElement>(null);
   // Los eventos de puntero llegan más rápido que los renders: la lista vigente vive acá.
   const vigentes = useRef(items);
+  const enfocar = useRef<string | null>(null);
   const guardado = useRef<Promise<unknown>>(Promise.resolve());
 
   function actualizar(siguientes: Item[]) {
@@ -118,13 +119,17 @@ export default function DashboardWidgetsGrid({ widgetsIniciales }: { widgetsInic
   function seguirPuntero(elemento: HTMLElement, pointerId: number, alMover: (e: globalThis.PointerEvent) => void) {
     const antes = JSON.stringify(aCambios(vigentes.current));
     elemento.setPointerCapture(pointerId);
-    const terminar = () => {
-      elemento.removeEventListener("pointermove", alMover);
+    const seguir = (e: globalThis.PointerEvent) => {
+      if (e.pointerId === pointerId) alMover(e);
+    };
+    const terminar = (e: globalThis.PointerEvent) => {
+      if (e.pointerId !== pointerId) return;
+      elemento.removeEventListener("pointermove", seguir);
       elemento.removeEventListener("lostpointercapture", terminar);
       setArrastrado(null);
       if (JSON.stringify(aCambios(vigentes.current)) !== antes) guardarDisposicion();
     };
-    elemento.addEventListener("pointermove", alMover);
+    elemento.addEventListener("pointermove", seguir);
     elemento.addEventListener("lostpointercapture", terminar);
   }
 
@@ -172,10 +177,17 @@ export default function DashboardWidgetsGrid({ widgetsIniciales }: { widgetsInic
       const visibles = vigentes.current.filter((i) => i.visible);
       const vecino = visibles[visibles.findIndex((i) => i.id === item.id) + paso];
       if (!vecino) return;
+      enfocar.current = item.id;
       mover(item.id, vecino.id);
     }
     guardarDisposicion();
   }
+
+  useLayoutEffect(() => {
+    if (!enfocar.current) return;
+    grilla.current?.querySelector<HTMLElement>(`[data-widget="${enfocar.current}"] [role="button"]`)?.focus();
+    enfocar.current = null;
+  }, [items]);
 
   function ocultar(id: string) {
     actualizar(vigentes.current.map((i) => (i.id === id ? { ...i, visible: false } : i)));
@@ -203,7 +215,7 @@ export default function DashboardWidgetsGrid({ widgetsIniciales }: { widgetsInic
           type="button"
           onClick={() => setEditando((v) => !v)}
           aria-pressed={editando}
-          className="rounded-full border border-border bg-card px-4 py-1.5 text-sm font-medium text-foreground hover:bg-muted"
+          className="max-md:hidden rounded-full border border-border bg-card px-4 py-1.5 text-sm font-medium text-foreground hover:bg-muted"
         >
           {editando ? "Listo" : "Editar"}
         </button>
