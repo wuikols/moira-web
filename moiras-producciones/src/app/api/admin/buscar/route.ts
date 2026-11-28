@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 export interface ResultadoBusqueda {
-  tipo: "cotizacion" | "cliente" | "proyecto" | "proveedor" | "whatsapp" | "bodega" | "personal";
+  tipo: "cotizacion" | "cliente" | "proyecto" | "proveedor" | "bodega" | "personal";
   id: string;
   titulo: string;
   subtitulo?: string;
@@ -31,7 +31,7 @@ export async function GET(request: Request) {
   const patron = `%${q}%`;
   const resultados: ResultadoBusqueda[] = [];
 
-  const [cotizaciones, clientes, proyectos, proveedores, conversaciones, bodegaItems, personal] = await Promise.all([
+  const [cotizaciones, clientes, proyectos, proveedores, bodegaItems, personal] = await Promise.all([
     supabase
       .from("cotizaciones")
       .select("id, nombre_cliente, tipo_evento, email")
@@ -51,11 +51,6 @@ export async function GET(request: Request) {
       .from("proveedores")
       .select("id, nombre, rubro")
       .or(`nombre.ilike.${patron},rubro.ilike.${patron}`)
-      .limit(5),
-    supabase
-      .from("whatsapp_conversaciones")
-      .select("id, nombre_contacto, telefono_cliente")
-      .or(`nombre_contacto.ilike.${patron},telefono_cliente.ilike.${patron}`)
       .limit(5),
     supabase
       .from("bodega_items")
@@ -104,15 +99,6 @@ export async function GET(request: Request) {
       titulo: p.nombre,
       subtitulo: `Proveedor · ${p.rubro ?? ""}`,
       href: `/admin/proveedores/${p.id}`,
-    });
-  }
-  for (const w of conversaciones.data ?? []) {
-    resultados.push({
-      tipo: "whatsapp",
-      id: w.id,
-      titulo: w.nombre_contacto ?? w.telefono_cliente,
-      subtitulo: `WhatsApp · ${w.telefono_cliente}`,
-      href: `/admin/mensajeria/whatsapp/${w.id}`,
     });
   }
   for (const b of bodegaItems.data ?? []) {

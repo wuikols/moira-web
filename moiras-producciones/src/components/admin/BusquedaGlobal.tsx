@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, FileText, User, Briefcase, Truck, MessageCircle, Package, Users2, Loader2, X } from "lucide-react";
+import { Search, FileText, User, Briefcase, Truck, Package, Users2, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface Resultado {
-  tipo: "cotizacion" | "cliente" | "proyecto" | "proveedor" | "whatsapp" | "bodega" | "personal";
+  tipo: "cotizacion" | "cliente" | "proyecto" | "proveedor" | "bodega" | "personal";
   id: string;
   titulo: string;
   subtitulo?: string;
@@ -18,7 +18,6 @@ const ICONOS = {
   cliente: User,
   proyecto: Briefcase,
   proveedor: Truck,
-  whatsapp: MessageCircle,
   bodega: Package,
   personal: Users2,
 } as const;

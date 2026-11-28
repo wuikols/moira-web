@@ -5,7 +5,6 @@ import { excedeLimiteEnvios } from "@/lib/rate-limit";
 import { verificarTurnstile } from "@/lib/turnstile";
 import { TELEFONO_CL_REGEX, HORA_REGEX } from "@/lib/validaciones/cotizacion";
 import { resolverOCrearCliente } from "@/lib/clientes/resolverOCrear";
-import { notificarLeadNuevoPorWhatsapp } from "@/lib/whatsapp/notificacionLead";
 import { enviarEmailsSolicitudNueva } from "@/lib/email/notificar-solicitud-nueva";
 
 // Subir esta versión si cambia el texto de la cláusula de consentimiento
@@ -135,19 +134,6 @@ export async function POST(request: Request) {
   // Enviar email al equipo y confirmación al cliente (best-effort: si falla,
   // la solicitud ya quedó guardada en el CRM, así que no se revierte nada).
   await enviarEmailsSolicitudNueva(data, cotizacionId, folio);
-
-  // Notificar al equipo por WhatsApp (best-effort, independiente del email:
-  // un fallo acá nunca debe afectar la respuesta del cotizador).
-  try {
-    await notificarLeadNuevoPorWhatsapp(admin, {
-      nombre_cliente: data.nombre_cliente,
-      tipo_evento: data.tipo_evento,
-      fecha_evento: data.fecha_evento,
-      telefono: data.telefono,
-    });
-  } catch (err) {
-    console.error("Error notificando lead nuevo por WhatsApp:", err);
-  }
 
   return NextResponse.json(
     { success: true, id: cotizacionId, folio },

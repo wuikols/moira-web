@@ -7,7 +7,7 @@ import type { MensajeContacto, UsuarioCrmBasico } from "@/types";
 export default async function MensajesWebPage() {
   const supabase = await createClient();
 
-  const [{ data: mensajes }, { data: usuarios }, { count: mensajesNuevos }, { count: whatsappNoLeidos }, esAdmin] =
+  const [{ data: mensajes }, { data: usuarios }, { count: mensajesNuevos }, esAdmin] =
     await Promise.all([
       supabase
         .from("mensajes_contacto")
@@ -19,14 +19,13 @@ export default async function MensajesWebPage() {
         .eq("activo", true)
         .order("nombre_completo"),
       supabase.from("mensajes_contacto").select("id", { count: "exact", head: true }).eq("estado", "nuevo"),
-      supabase.from("whatsapp_conversaciones").select("id", { count: "exact", head: true }).eq("leido", false),
       esUsuarioAdmin(),
     ]);
 
   return (
     <MensajeriaLayout
       activa="mensajes-web"
-      badges={{ "mensajes-web": mensajesNuevos ?? 0, whatsapp: whatsappNoLeidos ?? 0 }}
+      badges={{ "mensajes-web": mensajesNuevos ?? 0 }}
     >
       <div className="h-full overflow-y-auto p-6 md:p-8">
         <MensajesManager

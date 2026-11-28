@@ -296,3 +296,38 @@
 [data-sileo-viewport][data-theme="light"] {
   --sileo-state-error: oklch(0.72 0.22 25.331) !important;
 }
+
+/* ---- Dashboard modular ---- */
+/* Como el panel rápido de One UI: cada widget mide exactamente lo elegido y
+   "dense" sube los pequeños a los espacios libres. */
+.wg-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 90px; grid-auto-flow: row dense; gap: 16px; }
+.wg-tile {
+  position: relative; display: flex; flex-direction: column; min-width: 0;
+  grid-column: span var(--wg-cols); grid-row: span var(--wg-filas);
+  container: widget / size;
+  transition: transform .15s;
+}
+.wg-tile-arrastrado { transform: scale(1.03); z-index: 2; filter: drop-shadow(0 10px 20px rgb(0 0 0 / .2)); }
+.wg-contenido { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.wg-contenido > * { flex: 1; min-height: 0; overflow: hidden; border-radius: 1.5rem; }
+@media (max-width: 767px) { .wg-tile { grid-column: 1 / -1; } }
+
+/* El contenido responde al tamaño de su widget, no al de la pantalla. */
+.wg-spark, .wg-mas, .wg-valor, .wg-total, .wg-sub { display: none; }
+.wg-cifra { font-size: clamp(1.5rem, min(22cqh, 12cqw), 4.5rem); }
+@container widget (min-height: 180px) { .wg-spark { display: flex; } }
+@container widget (min-height: 290px) { .wg-mas { display: block; } }
+@container widget (min-width: 420px) { .wg-sub { display: inline; } }
+@container widget (min-height: 240px) { .wg-total { display: block; } }
+@container widget (min-height: 240px) and (min-width: 380px) { .wg-valor { display: block; } }
+@container widget (max-width: 300px) { .wg-eje { display: none; } }
+@container widget (max-height: 170px) { .wg-pista { display: none; } }
+/* Tamaño mínimo (una fila): solo lo esencial. */
+@container widget (max-height: 120px) {
+  .wg-oculto-mini { display: none !important; }
+  .wg-total { display: block; margin: auto 0; }
+  .wg-caja { padding: 0.625rem 0.875rem !important; }
+  .wg-titulo { -webkit-line-clamp: 1; margin-bottom: 0 !important; }
+  .wg-cabecera { padding-block: 0.375rem !important; }
+}
+@container widget (max-width: 260px) { .wg-enlace { display: none; } }

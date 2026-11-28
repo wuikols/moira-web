@@ -6,7 +6,7 @@ import { MENSAJERIA_TABS, type MensajeriaClave } from "@/config/mensajeria-tabs"
 
 /**
  * Altura fija de la barra de pestañas (h-12 = 3rem) — el contenido de cada
- * pestaña (ej. WhatsappLayout) calcula su propio alto restando esta misma
+ * pestaña calcula su propio alto restando esta misma
  * medida más el header del panel (HEADER_ALTO_PX en config/layout.ts), así
  * que si esto cambia hay que actualizar ambos lados.
  */
@@ -24,20 +24,6 @@ export default function MensajeriaLayout({
       <div className="shrink-0 h-12 flex items-center gap-1 border-b border-border bg-card px-6 md:px-8 overflow-x-auto">
         {MENSAJERIA_TABS.map((tab) => {
           const cantidad = badges?.[tab.clave] ?? 0;
-
-          if (tab.disabled) {
-            return (
-              <span
-                key={tab.clave}
-                aria-disabled="true"
-                title="Próximamente"
-                className="flex items-center gap-2 px-4 h-12 text-sm font-medium text-muted-foreground/40 cursor-not-allowed select-none whitespace-nowrap border-b-2 border-transparent"
-              >
-                <tab.icon className="h-4 w-4" />
-                {tab.label}
-              </span>
-            );
-          }
 
           const isActive = activa === tab.clave;
           return (

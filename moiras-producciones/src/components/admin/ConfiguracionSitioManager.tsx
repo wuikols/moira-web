@@ -124,23 +124,6 @@ export default function ConfiguracionSitioManager({
     );
   }
 
-  // Números de WhatsApp que reciben notificación de lead nuevo
-  const [numerosWhatsapp, setNumerosWhatsapp] = useState<string[]>(
-    config.whatsapp_numeros_notificacion?.length ? config.whatsapp_numeros_notificacion : [""]
-  );
-
-  function agregarNumeroWhatsapp() {
-    setNumerosWhatsapp((prev) => [...prev, ""]);
-  }
-
-  function quitarNumeroWhatsapp(idx: number) {
-    setNumerosWhatsapp((prev) => prev.filter((_, i) => i !== idx));
-  }
-
-  function actualizarNumeroWhatsapp(idx: number, valor: string) {
-    setNumerosWhatsapp((prev) => prev.map((n, i) => (i === idx ? valor : n)));
-  }
-
   // Logos
   const [logoClaro, setLogoClaro] = useState<File | null>(null);
   const [logoOscuro, setLogoOscuro] = useState<File | null>(null);
@@ -172,11 +155,6 @@ export default function ConfiguracionSitioManager({
       return;
     }
 
-    const numerosWhatsappValidos = numerosWhatsapp.map((n) => n.trim()).filter(Boolean);
-    if (numerosWhatsappValidos.some((n) => !isValidTelefonoCL(n))) {
-      sileo.error({ title: "Alguno de los números de WhatsApp no es válido" });
-      return;
-    }
 
     const cuentasValidas = cuentasBancarias.filter(
       (c) => c.banco.trim() && c.tipoCuenta.trim() && c.numeroCuenta.trim()
@@ -210,7 +188,6 @@ export default function ConfiguracionSitioManager({
           redes_sociales: redes,
           representantes_legales: representantesValidos,
           cuentas_bancarias: cuentasValidas,
-          whatsapp_numeros_notificacion: numerosWhatsappValidos,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -592,54 +569,6 @@ export default function ConfiguracionSitioManager({
               />
             </div>
           ))}
-        </div>
-      </section>
-
-      {/* ============ NOTIFICACIONES WHATSAPP ============ */}
-      <section className="bg-card rounded-xl border border-border p-5 flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="font-semibold text-foreground">Notificaciones de WhatsApp</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Números del equipo que reciben un WhatsApp automático cuando llega un lead nuevo
-              desde el cotizador. Requiere que la plantilla &quot;notificacion_lead_nuevo&quot;
-              esté aprobada en Meta Business Manager.
-            </p>
-          </div>
-          <Button type="button" variant="outline" size="sm" onClick={agregarNumeroWhatsapp} className="gap-1.5 shrink-0">
-            <Plus className="h-3.5 w-3.5" />
-            Agregar
-          </Button>
-        </div>
-
-        <div className="flex flex-col gap-3">
-          {numerosWhatsapp.map((numero, idx) => {
-            const valido = !numero || isValidTelefonoCL(numero);
-            return (
-              <div key={idx} className="flex items-center gap-2">
-                <div className="flex-1 flex flex-col gap-1.5">
-                  <Input
-                    placeholder="+56 9 1234 5678"
-                    value={numero}
-                    onChange={(e) => actualizarNumeroWhatsapp(idx, formatTelefonoCL(e.target.value))}
-                    aria-invalid={!valido}
-                  />
-                  {!valido && (
-                    <span className="text-xs text-destructive">Teléfono inválido.</span>
-                  )}
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => quitarNumeroWhatsapp(idx)}
-                  title="Quitar"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            );
-          })}
         </div>
       </section>
 

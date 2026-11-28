@@ -729,71 +729,9 @@ export interface ConfiguracionSitio {
   cuentas_bancarias: CuentaBancaria[];
   max_eventos_por_dia: number;
   horario_atencion: HorarioAtencion;
-  whatsapp_numeros_notificacion: string[];
-  bot_pausado_global: boolean;
   updated_at: string;
 }
 
-export type WhatsappModo = "humano" | "agente_ia";
-
-export interface WhatsappConversacion {
-  id: string;
-  cliente_id?: string;
-  telefono_cliente: string;
-  nombre_contacto?: string;
-  modo: WhatsappModo;
-  ultima_entrada_cliente_en?: string;
-  asignado_a?: string;
-  leido: boolean;
-  created_at: string;
-  updated_at: string;
-  bot_datos_recopilados: Record<string, unknown>;
-  bot_fallos_consecutivos: number;
-  bot_recordatorio_enviado_en?: string;
-}
-
-export type WhatsappDireccion = "entrante" | "saliente";
-export type WhatsappTipoMensaje =
-  | "texto"
-  | "imagen"
-  | "documento"
-  | "audio"
-  | "video"
-  | "ubicacion"
-  | "plantilla"
-  | "otro"
-  | "contacto";
-export type WhatsappEstadoEntrega = "enviado" | "entregado" | "leido" | "fallido";
-
-export interface WhatsappMensaje {
-  id: string;
-  conversacion_id: string;
-  wa_message_id?: string;
-  direccion: WhatsappDireccion;
-  tipo: WhatsappTipoMensaje;
-  contenido?: string;
-  media_path?: string;
-  media_mime_type?: string;
-  estado_entrega?: WhatsappEstadoEntrega;
-  enviado_por?: string;
-  created_at: string;
-  /** URL firmada de Storage, generada al cargar la página — no existe en la tabla. */
-  mediaUrl?: string;
-}
-
-export type WhatsappPlantillaEstado = "pendiente" | "aprobada" | "rechazada";
-
-export interface WhatsappPlantilla {
-  id: string;
-  nombre: string;
-  idioma: string;
-  categoria?: string;
-  estado_aprobacion: WhatsappPlantillaEstado;
-  cuerpo: string;
-  variables: string[];
-  created_at: string;
-  updated_at: string;
-}
 
 export interface DiaBloqueado {
   id: string;

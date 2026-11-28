@@ -60,11 +60,6 @@ export default async function AdminProtectedLayout({
     p_accion: "read",
   });
 
-  const { data: puedeVerWhatsapp } = await supabase.rpc("has_permission", {
-    p_recurso: "whatsapp",
-    p_accion: "read",
-  });
-
   const { data: puedeVerBodega } = await supabase.rpc("has_permission", {
     p_recurso: "bodega",
     p_accion: "read",
@@ -81,11 +76,10 @@ export default async function AdminProtectedLayout({
   });
 
   // Contadores para el globo de notificaciones del sidebar
-  const [{ count: nuevasSolicitudes }, { count: mensajesNuevos }, { count: whatsappNoLeidos }, { data: actividadesRecientes }] =
+  const [{ count: nuevasSolicitudes }, { count: mensajesNuevos }, { data: actividadesRecientes }] =
     await Promise.all([
       supabase.from("cotizaciones").select("id", { count: "exact", head: true }).eq("estado", "nueva"),
       supabase.from("mensajes_contacto").select("id", { count: "exact", head: true }).eq("estado", "nuevo"),
-      supabase.from("whatsapp_conversaciones").select("id", { count: "exact", head: true }).eq("leido", false),
       puedeVerLeads
         ? supabase
             .from("actividades")
@@ -108,14 +102,13 @@ export default async function AdminProtectedLayout({
           leads: !!puedeVerLeads,
           proyectos: !!puedeVerProyectos,
           proveedores: !!puedeVerProveedores,
-          whatsapp: !!puedeVerWhatsapp,
           bodega: !!puedeVerBodega,
           personal: !!puedeVerPersonal,
           clientes: !!puedeVerClientes,
         }}
         badges={{
           cotizaciones: nuevasSolicitudes ?? 0,
-          mensajeria: (mensajesNuevos ?? 0) + (whatsappNoLeidos ?? 0),
+          mensajeria: mensajesNuevos ?? 0,
         }}
         esAdmin={esAdmin}
         notificacionesIniciales={notificacionesIniciales}
@@ -125,7 +118,6 @@ export default async function AdminProtectedLayout({
           avatarUrl: perfil.avatar_url,
           rol: rolInfo?.nombre ?? "",
         }}
-        currentUserId={user.id}
       >
         {children}
       </AdminShell>

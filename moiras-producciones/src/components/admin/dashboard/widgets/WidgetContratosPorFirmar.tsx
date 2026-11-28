@@ -8,5 +8,5 @@ export default async function WidgetContratosPorFirmar() {
     .from("contratos")
     .select("id", { count: "exact", head: true })
     .eq("estado", "generado");
-  return <WidgetCardKPI icon={FileSignature} value={count ?? 0} label="Contratos por firmar" />;
+  return <WidgetCardKPI href="/admin/cotizaciones" icon={FileSignature} value={count ?? 0} label="Contratos por firmar" />;
 }

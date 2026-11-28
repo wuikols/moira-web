@@ -8,5 +8,5 @@ export default async function WidgetPersonalDisponible() {
     .from("personal_freelance")
     .select("id", { count: "exact", head: true })
     .eq("activo", true);
-  return <WidgetCardKPI icon={UserCog} value={count ?? 0} label="Personal freelance disponible" />;
+  return <WidgetCardKPI href="/admin/personal" icon={UserCog} value={count ?? 0} label="Personal freelance disponible" />;
 }
