@@ -1,18 +1,14 @@
-import { Mail, MessageSquare, Camera, type LucideIcon } from "lucide-react";
+import { Mail, type LucideIcon } from "lucide-react";
 
-export type MensajeriaClave = "mensajes-web" | "messenger" | "instagram";
+export type MensajeriaClave = "mensajes-web";
 
 export interface MensajeriaTab {
   clave: MensajeriaClave;
   href: string;
   label: string;
   icon: LucideIcon;
-  /** Sin integración construida todavía — se muestra pero no es clickeable. */
-  disabled?: boolean;
 }
 
 export const MENSAJERIA_TABS: MensajeriaTab[] = [
   { clave: "mensajes-web", href: "/admin/mensajeria/mensajes-web", label: "Mensajes web", icon: Mail },
-  { clave: "messenger", href: "#", label: "Messenger", icon: MessageSquare, disabled: true },
-  { clave: "instagram", href: "#", label: "Instagram", icon: Camera, disabled: true },
 ];
