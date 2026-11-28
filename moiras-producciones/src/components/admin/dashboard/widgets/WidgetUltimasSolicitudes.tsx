@@ -16,9 +16,9 @@ export default async function WidgetUltimasSolicitudes() {
 
   return (
     <div className="bg-card border border-border overflow-hidden h-full flex flex-col">
-      <div className="px-4 py-3 shrink-0 border-b border-border flex items-center justify-between gap-2">
+      <div className="wg-cabecera px-4 py-3 shrink-0 border-b border-border flex items-center justify-between gap-2">
         <h2 className="text-sm font-medium text-foreground truncate">Últimas solicitudes</h2>
-        <Link href="/admin/cotizaciones" className="flex shrink-0 items-center gap-1 text-sm text-primary hover:underline">
+        <Link href="/admin/cotizaciones" className="wg-enlace flex shrink-0 items-center gap-1 text-sm text-primary hover:underline">
           Ver todas <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>

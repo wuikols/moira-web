@@ -25,9 +25,9 @@ export default function WidgetCardKPI({
   detalle?: { etiqueta: string; valor: string | number }[];
 }) {
   return (
-    <Link href={href} className="flex h-full flex-col bg-card border border-border p-4 hover:bg-muted/40 transition-colors">
+    <Link href={href} className="wg-caja flex h-full flex-col bg-card border border-border p-4 hover:bg-muted/40 transition-colors">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm text-muted-foreground line-clamp-2">{label}</p>
+        <p className="wg-titulo text-sm text-muted-foreground line-clamp-2">{label}</p>
         <span className={`wg-eje flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${colorClass}`}>
           <Icon className="h-3.5 w-3.5" />
         </span>

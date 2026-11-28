@@ -8,7 +8,9 @@ contenido se adapta al tamaño de cada widget. Referencia aprobada:
 - Botón **Editar / Listo**. Fuera de edición las tarjetas son enlaces normales.
 - En edición: mano (grab/grabbing), se arrastra desde cualquier parte, la tarjeta se levanta,
   los demás se reacomodan; esquina para redimensionar en pasos; ocultar y volver a mostrar.
-- Cada fila llena todo el ancho y sus widgets comparten alto. No quedan huecos.
+- Grilla de 12 columnas como One UI: cada widget mide exactamente lo elegido (mínimo 2×1) y los
+  pequeños rellenan espacios libres. Puede quedar algún hueco (decisión del usuario, que
+  reemplaza las filas estiradas).
 - Bajo 768 px: una columna, sin arrastrar ni redimensionar.
 - Bloques muy redondeados, colores del tema actual, claro y oscuro.
 - Contenido según el tamaño del widget (no de la pantalla): cifra sola; al crecer, historial y
@@ -26,9 +28,9 @@ Por usuario, en las columnas actuales: `orden` = posición, `ancho` = columnas (
 `alto` = filas de 90 px como hoy. Si solo hay `pos_x`/`pos_y` guardados, definen el orden inicial.
 
 ## Enfoques
-1. **Filas flexibles propias (elegido):** `flex-wrap` más container queries, como la maqueta.
-   Sin huecos por construcción. Reemplaza `react-grid-layout`.
-2. Mantener `react-grid-layout`: posición libre, pero deja huecos.
+1. **CSS grid propia con `grid-auto-flow: dense` (elegido):** tamaños exactos y container queries.
+2. Filas flexibles sin huecos: descartado, estiraba los widgets pequeños al alto del más grande.
+3. `react-grid-layout`: posición libre, más huecos.
 
 ## Incluye
 Corregir el error de `VisitantesEnVivo` ("cannot add `presence` callbacks ... after `subscribe()`").

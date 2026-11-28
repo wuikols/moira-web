@@ -33,13 +33,12 @@ export interface DashboardWidgetMeta {
   minH: number;
 }
 
-/** Geometría base por tipo de widget — KPI chico, gráfico, lista o tarjeta de pagos.
- *  minH refleja lo que el contenido necesita para no desbordar la tarjeta (ver
- *  DashboardWidgetsGrid, que además clipea con overflow-hidden como resguardo). */
-const KPI = { w: 3, h: 1, minW: 2, minH: 1 } as const;
-const GRAFICO = { w: 6, h: 3, minW: 4, minH: 3 } as const;
-const LISTA = { w: 4, h: 3, minW: 3, minH: 2 } as const;
-const PAGOS = { w: 3, h: 3, minW: 3, minH: 3 } as const;
+/** Tamaño por defecto según el tipo de widget; todos se pueden reducir al mínimo. */
+const MINIMO = { minW: 2, minH: 1 } as const;
+const KPI = { w: 3, h: 1, ...MINIMO } as const;
+const GRAFICO = { w: 6, h: 3, ...MINIMO } as const;
+const LISTA = { w: 4, h: 3, ...MINIMO } as const;
+const PAGOS = { w: 3, h: 3, ...MINIMO } as const;
 
 /**
  * Fuente única de verdad de los widgets del Dashboard — mismo patrón que

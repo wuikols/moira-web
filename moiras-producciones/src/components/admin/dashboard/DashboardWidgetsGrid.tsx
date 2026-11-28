@@ -232,7 +232,7 @@ export default function DashboardWidgetsGrid({ widgetsIniciales }: { widgetsInic
               style={
                 {
                   "--wg-cols": item.ancho,
-                  "--wg-alto": `${item.alto * ALTO_FILA + (item.alto - 1) * SEPARACION}px`,
+                  "--wg-filas": item.alto,
                 } as CSSProperties
               }
             >

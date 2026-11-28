@@ -25,8 +25,8 @@ export default async function WidgetPagos() {
   const historial = historialMensual(pagos.map((p) => ({ fecha: p.fecha_pago, valor: p.monto ?? 0 })));
 
   return (
-    <div className="bg-card border border-border p-4 h-full flex flex-col">
-      <h2 className="text-sm text-muted-foreground mb-2 shrink-0">Pagos</h2>
+    <div className="wg-caja bg-card border border-border p-4 h-full overflow-y-auto flex flex-col">
+      <h2 className="wg-titulo wg-oculto-mini text-sm text-muted-foreground mb-2 shrink-0">Pagos</h2>
       <div className="flex flex-wrap gap-x-6 gap-y-1">
         <div>
           <p className="text-xs text-muted-foreground">Cobrado este mes</p>

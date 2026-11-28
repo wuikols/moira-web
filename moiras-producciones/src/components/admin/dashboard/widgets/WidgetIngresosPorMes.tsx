@@ -21,8 +21,8 @@ export default async function WidgetIngresosPorMes() {
   const total = datos.reduce((acc, d) => acc + d.valor, 0);
 
   return (
-    <div className="bg-card border border-border p-4 h-full flex flex-col">
-      <h2 className="text-sm text-muted-foreground mb-2 shrink-0">Ingresos por mes</h2>
+    <div className="wg-caja bg-card border border-border p-4 h-full flex flex-col">
+      <h2 className="wg-titulo text-sm text-muted-foreground mb-2 shrink-0 line-clamp-1">Ingresos por mes</h2>
       {total === 0 ? (
         <p className="m-auto text-sm text-muted-foreground text-center">Sin contratos firmados en 12 meses.</p>
       ) : (
@@ -30,7 +30,7 @@ export default async function WidgetIngresosPorMes() {
           <p className="wg-total text-2xl font-semibold tabular-nums text-foreground mb-2">
             {formatCLP(total)} <span className="text-xs font-normal text-muted-foreground">12 meses</span>
           </p>
-          <Barras datos={datos} formato={(v) => (v ? compacto.format(v) : "—")} />
+          <Barras className="wg-oculto-mini flex" datos={datos} formato={(v) => (v ? compacto.format(v) : "—")} />
         </>
       )}
     </div>

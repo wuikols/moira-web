@@ -12,12 +12,12 @@ export default async function WidgetSolicitudesPorTipo() {
   const maximo = Math.max(1, ...datos.map((d) => d.cantidad));
 
   return (
-    <div className="bg-card border border-border p-4 h-full flex flex-col">
-      <h2 className="text-sm text-muted-foreground mb-2 shrink-0">Solicitudes por tipo de evento</h2>
+    <div className="wg-caja bg-card border border-border p-4 h-full flex flex-col">
+      <h2 className="wg-titulo text-sm text-muted-foreground mb-2 shrink-0 line-clamp-1">Solicitudes por tipo de evento</h2>
       {datos.length === 0 ? (
         <p className="m-auto text-sm text-muted-foreground text-center">Aún no hay solicitudes.</p>
       ) : (
-        <ul className="flex-1 min-h-0 overflow-y-auto flex flex-col justify-around gap-2">
+        <ul className="flex-1 min-h-0 overflow-y-auto flex flex-col [justify-content:safe_space-around] gap-2">
           {datos.map((d) => (
             <li key={d.etiqueta}>
               <div className="flex justify-between gap-2 text-sm">
