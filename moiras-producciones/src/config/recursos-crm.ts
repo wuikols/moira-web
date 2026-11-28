@@ -27,7 +27,6 @@ export const RECURSOS_CRM: RecursoCrmMeta[] = [
   { recurso: "bodega", label: "Bodega / Inventario", grupo: "Bodega y proveedores" },
   { recurso: "personal", label: "Personal freelance", grupo: "Personas" },
   { recurso: "facturacion", label: "Facturación", grupo: "Sistema" },
-  { recurso: "whatsapp", label: "WhatsApp", grupo: "Operación" },
   { recurso: "usuarios", label: "Usuarios del CRM", grupo: "Sistema" },
   { recurso: "portafolio", label: "Portafolio (sitio público)", grupo: "Sistema" },
   { recurso: "configuracion", label: "Configuración del sitio", grupo: "Sistema" },
@@ -40,5 +39,7 @@ export const ACCIONES_CRM: { accion: AccionCrm; label: string }[] = [
   { accion: "delete", label: "Eliminar" },
 ];
 
-export const RECURSOS_CRM_VALORES = RECURSOS_CRM.map((r) => r.recurso) as [RecursoCrm, ...RecursoCrm[]];
+// "whatsapp" ya no se muestra en la matriz, pero hay roles con ese permiso guardado:
+// se acepta para que guardar un rol no falle ni borre filas existentes.
+export const RECURSOS_CRM_VALORES = [...RECURSOS_CRM.map((r) => r.recurso), "whatsapp"] as unknown as [RecursoCrm, ...RecursoCrm[]];
 export const ACCIONES_CRM_VALORES = ACCIONES_CRM.map((a) => a.accion) as [AccionCrm, ...AccionCrm[]];

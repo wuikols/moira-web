@@ -17,7 +17,6 @@ import WidgetCotizacionesProveedoresPendientes from "./WidgetCotizacionesProveed
 import WidgetOrdenesCompraPendientes from "./WidgetOrdenesCompraPendientes";
 import WidgetBodegaResumen from "./WidgetBodegaResumen";
 import WidgetPersonalDisponible from "./WidgetPersonalDisponible";
-import WidgetWhatsappSinLeer from "./WidgetWhatsappSinLeer";
 import WidgetUsuariosActivos from "./WidgetUsuariosActivos";
 import WidgetPortafolioPublicado from "./WidgetPortafolioPublicado";
 
@@ -42,7 +41,6 @@ export const COMPONENTES_WIDGETS: Record<DashboardWidgetId, ComponentType> = {
   ordenes_compra_pendientes: WidgetOrdenesCompraPendientes,
   bodega_resumen: WidgetBodegaResumen,
   personal_disponible: WidgetPersonalDisponible,
-  whatsapp_sin_leer: WidgetWhatsappSinLeer,
   usuarios_activos: WidgetUsuariosActivos,
   portafolio_publicado: WidgetPortafolioPublicado,
 };

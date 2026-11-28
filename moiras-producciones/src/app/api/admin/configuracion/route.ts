@@ -61,9 +61,6 @@ const configSchema = z.object({
       eventos: z.string().trim(),
     })
     .optional(),
-  whatsapp_numeros_notificacion: z
-    .array(z.string().trim().refine((v) => isValidTelefonoCL(v), "Teléfono de WhatsApp inválido"))
-    .optional(),
 });
 
 export async function PATCH(request: Request) {

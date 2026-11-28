@@ -23,7 +23,7 @@ import Logo from "@/components/layout/Logo";
 
 type Seccion = "Ventas" | "Operación" | "Recursos";
 
-type Recurso = "leads" | "proyectos" | "proveedores" | "whatsapp" | "bodega" | "personal" | "clientes";
+type Recurso = "leads" | "proyectos" | "proveedores" | "bodega" | "personal" | "clientes";
 
 const NAV_PRINCIPAL: {
   href: string;
@@ -34,7 +34,7 @@ const NAV_PRINCIPAL: {
    *  que agrupan varias secciones, como Mensajería). */
   recurso: Recurso | Recurso[] | null;
   /** Para resaltar el ítem activo aunque la ruta real tenga varias sub-rutas
-   *  (ej. Mensajería agrupa /mensajeria/mensajes-web y /mensajeria/whatsapp). */
+   *  (ej. Mensajería agrupa las sub-rutas de /mensajeria). */
   matchPrefix?: string;
   badgeKey?: "cotizaciones" | "mensajeria";
   seccion: Seccion | null;
@@ -46,7 +46,7 @@ const NAV_PRINCIPAL: {
     href: "/admin/mensajeria/mensajes-web",
     label: "Mensajería",
     icon: MessageCircle,
-    recurso: ["leads", "whatsapp"],
+    recurso: "leads",
     matchPrefix: "/admin/mensajeria",
     badgeKey: "mensajeria",
     seccion: "Ventas",
@@ -65,7 +65,6 @@ interface Props {
     leads: boolean;
     proyectos: boolean;
     proveedores: boolean;
-    whatsapp: boolean;
     bodega: boolean;
     personal: boolean;
     clientes: boolean;

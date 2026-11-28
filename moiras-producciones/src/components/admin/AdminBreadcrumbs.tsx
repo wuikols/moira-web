@@ -11,7 +11,6 @@ const LABELS: Record<string, string> = {
   mensajes: "Mensajes",
   mensajeria: "Mensajería",
   "mensajes-web": "Mensajes web",
-  whatsapp: "WhatsApp",
   messenger: "Messenger",
   instagram: "Instagram",
   proyectos: "Proyectos",

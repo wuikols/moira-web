@@ -18,7 +18,6 @@ export type DashboardWidgetId =
   | "ordenes_compra_pendientes"
   | "bodega_resumen"
   | "personal_disponible"
-  | "whatsapp_sin_leer"
   | "usuarios_activos"
   | "portafolio_publicado";
 
@@ -71,7 +70,6 @@ export const DASHBOARD_WIDGETS: DashboardWidgetMeta[] = [
   { id: "ordenes_compra_pendientes", titulo: "Órdenes de compra pendientes", recurso: "ordenes_compra", grupo: "Bodega y proveedores", ...KPI },
   { id: "bodega_resumen", titulo: "Bodega / activos por devolver", recurso: "bodega", grupo: "Bodega y proveedores", ...KPI },
   { id: "personal_disponible", titulo: "Personal freelance disponible", recurso: "personal", grupo: "Personas", ...KPI },
-  { id: "whatsapp_sin_leer", titulo: "Conversaciones de WhatsApp sin leer", recurso: "whatsapp", grupo: "Operación", ...KPI },
   { id: "usuarios_activos", titulo: "Usuarios activos", recurso: "usuarios", grupo: "Sistema", ...KPI },
   { id: "portafolio_publicado", titulo: "Proyectos publicados en el sitio", recurso: "portafolio", grupo: "Sistema", ...KPI },
 ];

@@ -1,6 +1,6 @@
-import { Mail, MessageCircle, MessageSquare, Camera, type LucideIcon } from "lucide-react";
+import { Mail, MessageSquare, Camera, type LucideIcon } from "lucide-react";
 
-export type MensajeriaClave = "mensajes-web" | "whatsapp" | "messenger" | "instagram";
+export type MensajeriaClave = "mensajes-web" | "messenger" | "instagram";
 
 export interface MensajeriaTab {
   clave: MensajeriaClave;
@@ -13,7 +13,6 @@ export interface MensajeriaTab {
 
 export const MENSAJERIA_TABS: MensajeriaTab[] = [
   { clave: "mensajes-web", href: "/admin/mensajeria/mensajes-web", label: "Mensajes web", icon: Mail },
-  { clave: "whatsapp", href: "/admin/mensajeria/whatsapp", label: "WhatsApp", icon: MessageCircle },
   { clave: "messenger", href: "#", label: "Messenger", icon: MessageSquare, disabled: true },
   { clave: "instagram", href: "#", label: "Instagram", icon: Camera, disabled: true },
 ];
