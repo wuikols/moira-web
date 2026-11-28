@@ -13,7 +13,7 @@ export default async function WidgetFichasTecnicasIncompletas() {
   const incompletas = (fichas ?? []).filter((f) => !idsConItems.has(f.id)).length;
 
   return (
-    <WidgetCardKPI
+    <WidgetCardKPI href="/admin/proyectos"
       icon={ClipboardList}
       value={incompletas}
       label="Fichas técnicas sin ítems cargados"

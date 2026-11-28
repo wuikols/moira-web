@@ -1,85 +1,79 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Circle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+
+// AdminShell monta la página dos veces (escritorio y móvil) y Realtime admite
+// un solo canal por topic: las instancias comparten una única suscripción.
+let cantidadActual: number | null = null;
+const oyentes = new Set<() => void>();
+let cerrar: (() => void) | null = null;
+
+function publicar(valor: number | null) {
+  cantidadActual = valor;
+  oyentes.forEach((avisar) => avisar());
+}
+
+function conectar(): () => void {
+  const supabase = createClient();
+  // Fallback por si crypto.randomUUID no está disponible en HTTP
+  const id = typeof crypto.randomUUID === "function" ? crypto.randomUUID() : Math.random().toString(36).slice(2);
+  let channel: ReturnType<typeof supabase.channel> | null = null;
+
+  // El retraso deja que el unsubscribe de un montaje anterior llegue al
+  // servidor antes del nuevo subscribe (Strict Mode / Fast Refresh).
+  const timer = setTimeout(() => {
+    const previo = supabase.getChannels().find((c) => c.topic === "realtime:visitantes-en-vivo");
+    if (previo) void supabase.removeChannel(previo);
+
+    const ch = supabase.channel("visitantes-en-vivo", { config: { presence: { key: `admin_${id}` } } });
+    channel = ch;
+    const contar = () =>
+      publicar(Object.keys(ch.presenceState()).filter((k) => !k.startsWith("admin_")).length);
+
+    ch.on("presence", { event: "sync" }, contar)
+      .on("presence", { event: "join" }, contar)
+      .on("presence", { event: "leave" }, contar)
+      .subscribe((status: string) => {
+        if (status === "SUBSCRIBED") {
+          publicar(cantidadActual ?? 0);
+          void ch.track({ is_admin: true });
+        }
+      });
+  }, 200);
+
+  return () => {
+    clearTimeout(timer);
+    if (channel) void supabase.removeChannel(channel);
+    cantidadActual = null;
+  };
+}
+
+function suscribir(avisar: () => void) {
+  oyentes.add(avisar);
+  cerrar ??= conectar();
+  return () => {
+    oyentes.delete(avisar);
+    if (oyentes.size === 0) {
+      cerrar?.();
+      cerrar = null;
+    }
+  };
+}
 
 /**
  * Cuenta en vivo cuántas personas están navegando el sitio público ahora
  * mismo, uniéndose al mismo canal de presencia que el sitio público usa
- * (ver VisitorTracker). No consulta la base de datos — el conteo vive
- * solo en el estado de presencia de Supabase Realtime.
+ * (ver VisitorTracker). No consulta la base de datos.
  */
 export default function VisitantesEnVivo() {
-  const [cantidad, setCantidad] = useState<number>(0);
-  const [isConnecting, setIsConnecting] = useState<boolean>(true);
-
-  useEffect(() => {
-    const supabase = createClient();
-
-    // Fallback seguro por si crypto.randomUUID no está disponible en HTTP
-    const generarId = () => {
-      try {
-        return crypto.randomUUID();
-      } catch {
-        return Math.random().toString(36).substring(2, 15);
-      }
-    };
-
-    const adminKey = `admin_${generarId()}`;
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-    let isMounted = true;
-
-    // Removemos cualquier canal previo para forzar una nueva conexión (por si acaso).
-    // NOTA: No hacemos esto inmediatamente para evitar el bug de leave/join en Supabase.
-    // Lo manejaremos limpiamente retrasando el join.
-    const existingChannel = supabase.getChannels().find(ch => ch.topic === "realtime:visitantes-en-vivo");
-    if (existingChannel) {
-      supabase.removeChannel(existingChannel);
-    }
-
-    // Retrasamos la creación 200ms para asegurar que si React Strict Mode montó/desmontó rápido,
-    // el unsubscribe() del canal anterior llegue al servidor ANTES que nuestro nuevo subscribe().
-    // Esto evita que Supabase cierre silenciosamente el socket por el race condition de Phoenix.
-    const timer = setTimeout(() => {
-      if (!isMounted) return;
-
-      channel = supabase.channel("visitantes-en-vivo", {
-        config: { presence: { key: adminKey } },
-      });
-      // Alias no-nulo: los callbacks de abajo corren después, y TS no puede
-      // asumir que `channel` (let, potencialmente null) siga asignado para
-      // entonces — este const sí lo garantiza.
-      const ch = channel;
-
-      const updateCount = () => {
-        const state = ch.presenceState();
-        const keys = Object.keys(state).filter((k) => !k.startsWith("admin_"));
-        setCantidad(keys.length);
-        setIsConnecting(false);
-      };
-
-      ch
-        .on("presence", { event: "sync" }, updateCount)
-        .on("presence", { event: "join" }, updateCount)
-        .on("presence", { event: "leave" }, updateCount)
-        .subscribe((status: string) => {
-          if (status === "SUBSCRIBED") {
-            setIsConnecting(false);
-            ch.track({ is_admin: true });
-          }
-        });
-    }, 200);
-
-    return () => {
-      isMounted = false;
-      clearTimeout(timer);
-      if (channel) {
-        channel.unsubscribe();
-        supabase.removeChannel(channel);
-      }
-    };
-  }, []);
+  const cantidad = useSyncExternalStore(
+    suscribir,
+    () => cantidadActual,
+    () => null
+  );
+  const isConnecting = cantidad === null;
 
   return (
     <div className="flex items-center gap-4 p-5 bg-card rounded-xl border border-border">

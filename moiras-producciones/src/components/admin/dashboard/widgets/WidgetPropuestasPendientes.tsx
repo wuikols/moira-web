@@ -9,7 +9,7 @@ export default async function WidgetPropuestasPendientes() {
     .select("id", { count: "exact", head: true })
     .in("estado", ["enviada", "vista"]);
   return (
-    <WidgetCardKPI
+    <WidgetCardKPI href="/admin/cotizaciones"
       icon={Send}
       value={count ?? 0}
       label="Propuestas esperando respuesta"

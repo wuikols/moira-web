@@ -1,39 +1,45 @@
-import { Wallet } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatCLP } from "@/lib/utils";
+import Barras from "./Barras";
+import { historialMensual } from "./historialMensual";
+
+const compacto = new Intl.NumberFormat("es-CL", { notation: "compact", maximumFractionDigits: 1 });
 
 export default async function WidgetPagos() {
   const supabase = await createClient();
-  const inicioMesISO = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10);
+  const hoy = new Date();
+  const inicioMesISO = new Date(hoy.getFullYear(), hoy.getMonth(), 1).toISOString().slice(0, 10);
 
   const [{ data: hitosData }, { data: pagosData }] = await Promise.all([
     supabase.from("contrato_hitos").select("monto, contrato_id, contratos!inner(estado)").eq("contratos.estado", "firmado"),
     supabase.from("pagos").select("monto, fecha_pago"),
   ]);
 
+  const pagos = pagosData ?? [];
   const totalHitos = (hitosData ?? []).reduce((acc, h) => acc + (h.monto ?? 0), 0);
-  const totalPagado = (pagosData ?? []).reduce((acc, p) => acc + (p.monto ?? 0), 0);
+  const totalPagado = pagos.reduce((acc, p) => acc + (p.monto ?? 0), 0);
   const pendienteDeCobro = Math.max(0, totalHitos - totalPagado);
-  const cobradoEsteMes = (pagosData ?? [])
+  const cobradoEsteMes = pagos
     .filter((p) => p.fecha_pago >= inicioMesISO)
     .reduce((acc, p) => acc + (p.monto ?? 0), 0);
+  const historial = historialMensual(pagos.map((p) => ({ fecha: p.fecha_pago, valor: p.monto ?? 0 })));
 
   return (
-    <div className="bg-card rounded-xl border border-border p-6 flex flex-col h-full">
-      <div className="flex items-center justify-center w-11 h-11 rounded-lg bg-success/10 mb-4">
-        <Wallet className="h-5 w-5 text-success" />
-      </div>
-      <h2 className="font-semibold text-foreground mb-4">Pagos</h2>
-      <div className="flex flex-col gap-3 flex-1">
+    <div className="bg-card border border-border p-4 h-full flex flex-col">
+      <h2 className="text-sm text-muted-foreground mb-2 shrink-0">Pagos</h2>
+      <div className="flex flex-wrap gap-x-6 gap-y-1">
         <div>
-          <p className="text-xs text-muted-foreground uppercase tracking-wider">Cobrado este mes</p>
-          <p className="text-xl font-bold text-success">{formatCLP(cobradoEsteMes)}</p>
+          <p className="text-xs text-muted-foreground">Cobrado este mes</p>
+          <p className="text-xl font-semibold tabular-nums text-success">{formatCLP(cobradoEsteMes)}</p>
         </div>
         <div>
-          <p className="text-xs text-muted-foreground uppercase tracking-wider">Pendiente de cobro</p>
-          <p className="text-xl font-bold text-foreground">{formatCLP(pendienteDeCobro)}</p>
+          <p className="text-xs text-muted-foreground">Pendiente de cobro</p>
+          <p className="text-xl font-semibold tabular-nums text-foreground">{formatCLP(pendienteDeCobro)}</p>
         </div>
       </div>
+      {historial.some((h) => h.valor > 0) && (
+        <Barras datos={historial} formato={(v) => (v ? compacto.format(v) : "—")} className="wg-spark mt-3" />
+      )}
     </div>
   );
 }

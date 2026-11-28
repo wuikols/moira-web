@@ -296,3 +296,29 @@
 [data-sileo-viewport][data-theme="light"] {
   --sileo-state-error: oklch(0.72 0.22 25.331) !important;
 }
+
+/* ---- Dashboard modular ---- */
+/* flex-grow = columnas elegidas: cada fila se llena y no quedan huecos. */
+.wg-grid { display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; }
+.wg-tile {
+  position: relative; display: flex; flex-direction: column; min-width: 0;
+  flex: var(--wg-cols) 1 calc(var(--wg-cols) * (100% + 16px) / 12 - 16px);
+  min-height: var(--wg-alto);
+  container: widget / size;
+  transition: transform .15s;
+}
+.wg-tile-arrastrado { transform: scale(1.03); z-index: 2; filter: drop-shadow(0 10px 20px rgb(0 0 0 / .2)); }
+.wg-contenido { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.wg-contenido > * { flex: 1; min-height: 0; overflow: hidden; border-radius: 1.5rem; }
+@media (max-width: 767px) { .wg-tile { flex-basis: 100%; } }
+
+/* El contenido responde al tamaño de su widget, no al de la pantalla. */
+.wg-spark, .wg-mas, .wg-valor, .wg-total, .wg-sub { display: none; }
+.wg-cifra { font-size: clamp(1.5rem, min(22cqh, 12cqw), 4.5rem); }
+@container widget (min-height: 180px) { .wg-spark { display: flex; } }
+@container widget (min-height: 290px) { .wg-mas { display: block; } }
+@container widget (min-width: 420px) { .wg-sub { display: inline; } }
+@container widget (min-height: 240px) { .wg-total { display: block; } }
+@container widget (min-height: 240px) and (min-width: 380px) { .wg-valor { display: block; } }
+@container widget (max-width: 300px) { .wg-eje { display: none; } }
+@container widget (max-height: 170px) { .wg-pista { display: none; } }

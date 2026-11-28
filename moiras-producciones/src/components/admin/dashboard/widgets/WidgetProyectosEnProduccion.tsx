@@ -1,12 +1,24 @@
 import { Briefcase } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { formatDate } from "@/lib/utils";
 import WidgetCardKPI from "./WidgetCardKPI";
 
 export default async function WidgetProyectosEnProduccion() {
   const supabase = await createClient();
-  const { count } = await supabase
+  const { data } = await supabase
     .from("proyectos")
-    .select("id", { count: "exact", head: true })
-    .eq("estado", "en_curso");
-  return <WidgetCardKPI icon={Briefcase} value={count ?? 0} label="Proyectos en producción" />;
+    .select("nombre, fecha_evento")
+    .eq("estado", "en_curso")
+    .order("fecha_evento", { ascending: true });
+
+  const proyectos = data ?? [];
+  return (
+    <WidgetCardKPI
+      href="/admin/proyectos"
+      icon={Briefcase}
+      value={proyectos.length}
+      label="Proyectos en producción"
+      detalle={proyectos.map((p) => ({ etiqueta: p.nombre, valor: formatDate(p.fecha_evento) }))}
+    />
+  );
 }

@@ -18,27 +18,28 @@ export default async function WidgetProximosEventos() {
   const proyectos = data ?? [];
 
   return (
-    <div className="bg-card rounded-xl border border-border overflow-hidden h-full flex flex-col">
-      <div className="px-6 py-4 border-b border-border flex items-center justify-between">
-        <h2 className="font-semibold text-foreground">Próximos eventos</h2>
-        <Link href="/admin/agenda" className="flex items-center gap-1 text-sm text-primary hover:underline">
+    <div className="bg-card border border-border overflow-hidden h-full flex flex-col">
+      <div className="px-4 py-3 shrink-0 border-b border-border flex items-center justify-between gap-2">
+        <h2 className="text-sm font-medium text-foreground truncate">Próximos eventos</h2>
+        <Link href="/admin/agenda" className="flex shrink-0 items-center gap-1 text-sm text-primary hover:underline">
           Ver todos <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
       {proyectos.length === 0 ? (
-        <div className="py-14 text-center text-muted-foreground text-sm flex-1">No hay eventos próximos.</div>
+        <div className="m-auto p-4 text-center text-muted-foreground text-sm">No hay eventos próximos.</div>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="flex-1 min-h-0 overflow-y-auto divide-y divide-border">
           {proyectos.map((p) => (
             <li key={p.id}>
               <Link
                 href={`/admin/proyectos/${p.id}`}
-                className="flex items-center justify-between px-6 py-4 hover:bg-muted/50 transition-colors"
+                className="flex items-center justify-between gap-2 px-4 py-2.5 hover:bg-muted/50 transition-colors"
               >
                 <div>
                   <p className="text-sm font-medium text-foreground">{p.nombre}</p>
                   <p className="text-xs text-muted-foreground capitalize mt-0.5">
-                    {p.lugar_evento} · {formatDate(p.fecha_evento)}
+                    {formatDate(p.fecha_evento)}
+                    <span className="wg-sub"> · {p.lugar_evento}</span>
                   </p>
                 </div>
               </Link>

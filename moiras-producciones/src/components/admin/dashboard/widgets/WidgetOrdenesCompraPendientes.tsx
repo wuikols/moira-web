@@ -8,5 +8,5 @@ export default async function WidgetOrdenesCompraPendientes() {
     .from("ordenes_compra")
     .select("id", { count: "exact", head: true })
     .in("estado", ["borrador", "enviada"]);
-  return <WidgetCardKPI icon={ShoppingCart} value={count ?? 0} label="Órdenes de compra pendientes" />;
+  return <WidgetCardKPI href="/admin/proyectos" icon={ShoppingCart} value={count ?? 0} label="Órdenes de compra pendientes" />;
 }

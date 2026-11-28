@@ -1,44 +1,38 @@
 import { createClient } from "@/lib/supabase/server";
-import GraficoIngresosPorMes, { type IngresoMes } from "@/components/admin/dashboard/GraficoIngresosPorMes";
+import { formatCLP } from "@/lib/utils";
+import Barras from "./Barras";
+import { historialMensual, inicioHistorial } from "./historialMensual";
 
-const MESES_INGRESOS = 12;
-
-function mesesRodantes(cantidad: number): string[] {
-  const hoy = new Date();
-  const meses: string[] = [];
-  for (let i = cantidad - 1; i >= 0; i--) {
-    const fecha = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1);
-    meses.push(`${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}`);
-  }
-  return meses;
-}
+const MESES = 12;
+const compacto = new Intl.NumberFormat("es-CL", { notation: "compact", maximumFractionDigits: 1 });
 
 export default async function WidgetIngresosPorMes() {
   const supabase = await createClient();
-  const hoy = new Date();
-  const hace12MesesISO = new Date(hoy.getFullYear(), hoy.getMonth() - (MESES_INGRESOS - 1), 1).toISOString();
-
-  const { data: contratosData } = await supabase
+  const { data } = await supabase
     .from("contratos")
     .select("monto_total, firmado_en")
     .eq("estado", "firmado")
-    .gte("firmado_en", hace12MesesISO);
+    .gte("firmado_en", inicioHistorial(MESES).toISOString());
 
-  const meses = mesesRodantes(MESES_INGRESOS);
-  const acumulado = new Map(meses.map((m) => [m, 0]));
-  for (const c of contratosData ?? []) {
-    if (!c.firmado_en) continue;
-    const mes = c.firmado_en.slice(0, 7);
-    if (acumulado.has(mes)) acumulado.set(mes, (acumulado.get(mes) ?? 0) + (c.monto_total ?? 0));
-  }
-  const datos: IngresoMes[] = meses.map((mes) => ({ mes, monto: acumulado.get(mes) ?? 0 }));
+  const datos = historialMensual(
+    (data ?? []).map((c) => ({ fecha: c.firmado_en, valor: c.monto_total ?? 0 })),
+    MESES
+  );
+  const total = datos.reduce((acc, d) => acc + d.valor, 0);
 
   return (
-    <div className="bg-card rounded-xl border border-border p-5 h-full flex flex-col">
-      <h2 className="font-semibold text-foreground mb-4 shrink-0">Ingresos por mes</h2>
-      <div className="flex-1 min-h-0">
-        <GraficoIngresosPorMes datos={datos} />
-      </div>
+    <div className="bg-card border border-border p-4 h-full flex flex-col">
+      <h2 className="text-sm text-muted-foreground mb-2 shrink-0">Ingresos por mes</h2>
+      {total === 0 ? (
+        <p className="m-auto text-sm text-muted-foreground text-center">Sin contratos firmados en 12 meses.</p>
+      ) : (
+        <>
+          <p className="wg-total text-2xl font-semibold tabular-nums text-foreground mb-2">
+            {formatCLP(total)} <span className="text-xs font-normal text-muted-foreground">12 meses</span>
+          </p>
+          <Barras datos={datos} formato={(v) => (v ? compacto.format(v) : "—")} />
+        </>
+      )}
     </div>
   );
 }

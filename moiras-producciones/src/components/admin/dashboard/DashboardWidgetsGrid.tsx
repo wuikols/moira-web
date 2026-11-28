@@ -1,17 +1,13 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
-import { GridLayout, useContainerWidth, type EventCallback, type Layout, type LayoutItem } from "react-grid-layout";
-import "react-grid-layout/css/styles.css";
-import { GripVertical, X, Plus } from "lucide-react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { Plus, X } from "lucide-react";
+import { sileo } from "sileo";
 import { cn } from "@/lib/utils";
 
 const COLS = 12;
-const ROW_HEIGHT = 90;
-const MARGIN: readonly [number, number] = [16, 16];
-const CONTAINER_PADDING: readonly [number, number] = [0, 0];
-/** Por debajo de esto el layout libre se apila a 1 columna, sin drag ni resize. */
-const BREAKPOINT_MOVIL = 768;
+const ALTO_FILA = 90;
+const SEPARACION = 16;
 
 export interface WidgetParaGrid {
   id: string;
@@ -30,186 +26,238 @@ export interface WidgetParaGrid {
   hGuardado: number | null;
 }
 
-/** Acomoda en la grilla los widgets sin posición guardada, de izquierda a derecha
- *  envolviendo filas, a continuación de los que ya tienen x/y persistidos. */
-function empaquetarLayout(widgets: WidgetParaGrid[]): LayoutItem[] {
-  const conPosicion = widgets.filter((w) => w.x != null && w.y != null);
-  const sinPosicion = widgets.filter((w) => w.x == null || w.y == null);
+type Item = WidgetParaGrid & { ancho: number; alto: number };
 
-  const layout: LayoutItem[] = conPosicion.map((w) => ({
-    i: w.id,
-    x: w.x!,
-    y: w.y!,
-    w: w.wGuardado ?? w.w,
-    h: w.hGuardado ?? w.h,
-    minW: w.minW,
-    minH: w.minH,
-  }));
+const limitar = (valor: number, min: number, max: number) => Math.min(max, Math.max(min, valor));
 
-  let cursorX = 0;
-  let cursorY = conPosicion.reduce((max, w) => Math.max(max, w.y! + (w.hGuardado ?? w.h)), 0);
-  let alturaFila = 0;
-
-  for (const w of sinPosicion) {
-    if (cursorX + w.w > COLS) {
-      cursorX = 0;
-      cursorY += alturaFila;
-      alturaFila = 0;
-    }
-    layout.push({ i: w.id, x: cursorX, y: cursorY, w: w.w, h: w.h, minW: w.minW, minH: w.minH });
-    cursorX += w.w;
-    alturaFila = Math.max(alturaFila, w.h);
-  }
-
-  return layout;
+/** Primero los widgets con posición guardada (por fila y columna), después el
+ *  resto en el orden en que llegan del servidor. */
+function ordenInicial(widgets: WidgetParaGrid[]): Item[] {
+  const posicion = (w: WidgetParaGrid) => (w.y == null ? Number.MAX_SAFE_INTEGER : w.y * COLS + (w.x ?? 0));
+  return [...widgets]
+    .sort((a, b) => posicion(a) - posicion(b))
+    .map((w) => ({
+      ...w,
+      ancho: limitar(w.wGuardado ?? w.w, w.minW, COLS),
+      alto: Math.max(w.minH, w.hGuardado ?? w.h),
+    }));
 }
 
-type Cambio = { widget_id: string; visible?: boolean; x?: number; y?: number; w?: number; h?: number };
-
-function BotonesEdicion({ id, onOcultar, conHandle }: { id: string; onOcultar: (id: string) => void; conHandle: boolean }) {
-  return (
-    <div className="absolute -top-2 -right-2 z-20 flex gap-1">
-      <button
-        type="button"
-        onClick={() => onOcultar(id)}
-        className="flex items-center justify-center w-6 h-6 rounded-full bg-destructive text-destructive-foreground shadow-md hover:opacity-90"
-        title="Ocultar widget"
-      >
-        <X className="h-3.5 w-3.5" />
-      </button>
-      {conHandle && (
-        <span
-          className="widget-drag-handle flex items-center justify-center w-6 h-6 rounded-full bg-muted border border-border shadow-md cursor-grab active:cursor-grabbing"
-          title="Arrastrar para mover"
-        >
-          <GripVertical className="h-3.5 w-3.5" />
-        </span>
-      )}
-    </div>
-  );
+/** Traduce orden y tamaños a coordenadas de una grilla de 12 columnas, que es
+ *  como se guardan en usuario_dashboard_widgets. */
+function aCambios(items: Item[]) {
+  let x = 0;
+  let y = 0;
+  let altoFila = 0;
+  return items
+    .filter((i) => i.visible)
+    .map((i, orden) => {
+      if (x + i.ancho > COLS) {
+        x = 0;
+        y += altoFila;
+        altoFila = 0;
+      }
+      const cambio = { widget_id: i.id, visible: true, orden, x, y, w: i.ancho, h: i.alto };
+      x += i.ancho;
+      altoFila = Math.max(altoFila, i.alto);
+      return cambio;
+    });
 }
 
 export default function DashboardWidgetsGrid({ widgetsIniciales }: { widgetsIniciales: WidgetParaGrid[] }) {
-  const [widgets, setWidgets] = useState(widgetsIniciales);
-  const [layout, setLayout] = useState<Layout>(() => empaquetarLayout(widgetsIniciales.filter((w) => w.visible)));
+  const [items, setItems] = useState<Item[]>(() => ordenInicial(widgetsIniciales));
   const [editando, setEditando] = useState(false);
-  const [guardando, setGuardando] = useState(false);
-  const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true });
+  const [arrastrado, setArrastrado] = useState<string | null>(null);
+  const grilla = useRef<HTMLDivElement>(null);
+  // Los eventos de puntero llegan más rápido que los renders: la lista vigente vive acá.
+  const vigentes = useRef(items);
+  const guardado = useRef<Promise<unknown>>(Promise.resolve());
 
-  const mapaWidgets = useMemo(() => new Map(widgets.map((w) => [w.id, w])), [widgets]);
-  const ocultos = useMemo(() => widgets.filter((w) => !w.visible), [widgets]);
-  const esMovil = mounted && width < BREAKPOINT_MOVIL;
-
-  async function persistir(cambios: Cambio[]) {
-    setGuardando(true);
-    try {
-      await fetch("/api/admin/dashboard-widgets", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cambios }),
-      });
-    } finally {
-      setGuardando(false);
-    }
+  function actualizar(siguientes: Item[]) {
+    vigentes.current = siguientes;
+    setItems(siguientes);
   }
 
-  const handleDragOrResizeStop: EventCallback = (nuevoLayout) => {
-    setLayout(nuevoLayout);
-    void persistir(nuevoLayout.map((item) => ({ widget_id: item.i, x: item.x, y: item.y, w: item.w, h: item.h })));
-  };
-
-  function handleOcultar(id: string) {
-    setWidgets((prev) => prev.map((w) => (w.id === id ? { ...w, visible: false } : w)));
-    setLayout((prev) => prev.filter((item) => item.i !== id));
-    void persistir([{ widget_id: id, visible: false }]);
+  function persistir(cambios: { widget_id: string; visible?: boolean }[]) {
+    // En serie, para que un guardado lento no pise a uno posterior.
+    guardado.current = guardado.current.then(async () => {
+      try {
+        const res = await fetch("/api/admin/dashboard-widgets", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cambios }),
+        });
+        if (!res.ok) throw new Error();
+      } catch {
+        sileo.error({ title: "No se pudo guardar la disposición del Dashboard" });
+      }
+    });
   }
 
-  function handleMostrar(id: string) {
-    const widget = mapaWidgets.get(id);
-    if (!widget) return;
+  const guardarDisposicion = () => persistir(aCambios(vigentes.current));
 
-    setWidgets((prev) => prev.map((w) => (w.id === id ? { ...w, visible: true } : w)));
+  function mover(id: string, destino: string) {
+    const lista = [...vigentes.current];
+    const desde = lista.findIndex((i) => i.id === id);
+    const hasta = lista.findIndex((i) => i.id === destino);
+    if (desde < 0 || hasta < 0 || desde === hasta) return;
+    const [item] = lista.splice(desde, 1);
+    lista.splice(hasta, 0, item);
+    actualizar(lista);
+  }
 
-    const yaTienePosicion = widget.x != null && widget.y != null;
-    const item: LayoutItem = yaTienePosicion
-      ? {
-          i: id,
-          x: widget.x!,
-          y: widget.y!,
-          w: widget.wGuardado ?? widget.w,
-          h: widget.hGuardado ?? widget.h,
-          minW: widget.minW,
-          minH: widget.minH,
-        }
-      : {
-          i: id,
-          x: 0,
-          y: layout.reduce((max, it) => Math.max(max, it.y + it.h), 0),
-          w: widget.w,
-          h: widget.h,
-          minW: widget.minW,
-          minH: widget.minH,
-        };
-
-    setLayout((prev) => [...prev, item]);
-    void persistir(
-      yaTienePosicion
-        ? [{ widget_id: id, visible: true }]
-        : [{ widget_id: id, visible: true, x: item.x, y: item.y, w: item.w, h: item.h }]
+  function redimensionar(id: string, ancho: number, alto: number) {
+    actualizar(
+      vigentes.current.map((i) =>
+        i.id === id ? { ...i, ancho: limitar(ancho, i.minW, COLS), alto: Math.max(i.minH, alto) } : i
+      )
     );
   }
 
+  /** Sigue el puntero hasta soltarlo y guarda solo si algo cambió. */
+  function seguirPuntero(elemento: HTMLElement, pointerId: number, alMover: (e: globalThis.PointerEvent) => void) {
+    const antes = JSON.stringify(aCambios(vigentes.current));
+    elemento.setPointerCapture(pointerId);
+    const terminar = () => {
+      elemento.removeEventListener("pointermove", alMover);
+      elemento.removeEventListener("lostpointercapture", terminar);
+      setArrastrado(null);
+      if (JSON.stringify(aCambios(vigentes.current)) !== antes) guardarDisposicion();
+    };
+    elemento.addEventListener("pointermove", alMover);
+    elemento.addEventListener("lostpointercapture", terminar);
+  }
+
+  function iniciarArrastre(e: PointerEvent, id: string) {
+    if (e.button !== 0 || !grilla.current) return;
+    e.preventDefault();
+    setArrastrado(id);
+    let ultimo: string | null = null;
+    // La captura va en la grilla: la tarjeta cambia de lugar en el DOM mientras se arrastra.
+    seguirPuntero(grilla.current, e.pointerId, (ev) => {
+      const sobre = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>("[data-widget]")?.dataset
+        .widget;
+      if (!sobre || sobre === id) ultimo = null;
+      else if (sobre !== ultimo) {
+        ultimo = sobre;
+        mover(id, sobre);
+      }
+    });
+  }
+
+  function iniciarRedimension(e: PointerEvent<HTMLElement>, item: Item) {
+    if (e.button !== 0 || !grilla.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const caja = e.currentTarget.closest("[data-widget]")!.getBoundingClientRect();
+    const anchoColumna = (grilla.current.clientWidth + SEPARACION) / COLS;
+    const { clientX, clientY } = e;
+    seguirPuntero(e.currentTarget, e.pointerId, (ev) => {
+      redimensionar(
+        item.id,
+        Math.round((caja.width + ev.clientX - clientX + SEPARACION) / anchoColumna),
+        Math.round((caja.height + ev.clientY - clientY + SEPARACION) / (ALTO_FILA + SEPARACION))
+      );
+    });
+  }
+
+  function conTeclado(e: KeyboardEvent, item: Item) {
+    const paso = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!paso) return;
+    e.preventDefault();
+    if (e.shiftKey) {
+      const horizontal = e.key === "ArrowLeft" || e.key === "ArrowRight";
+      redimensionar(item.id, item.ancho + (horizontal ? paso : 0), item.alto + (horizontal ? 0 : paso));
+    } else {
+      const visibles = vigentes.current.filter((i) => i.visible);
+      const vecino = visibles[visibles.findIndex((i) => i.id === item.id) + paso];
+      if (!vecino) return;
+      mover(item.id, vecino.id);
+    }
+    guardarDisposicion();
+  }
+
+  function ocultar(id: string) {
+    actualizar(vigentes.current.map((i) => (i.id === id ? { ...i, visible: false } : i)));
+    persistir([{ widget_id: id, visible: false }]);
+  }
+
+  function mostrar(id: string) {
+    const item = vigentes.current.find((i) => i.id === id);
+    if (!item) return;
+    actualizar([...vigentes.current.filter((i) => i.id !== id), { ...item, visible: true }]);
+    guardarDisposicion();
+  }
+
+  const ocultos = items.filter((i) => !i.visible);
+
   return (
     <div>
-      <div className="flex justify-end mb-3">
+      <div className="flex items-center justify-end gap-3 mb-3">
+        {editando && (
+          <p className="text-xs text-muted-foreground">
+            Arrastra para mover. Usa la esquina para cambiar el tamaño.
+          </p>
+        )}
         <button
           type="button"
           onClick={() => setEditando((v) => !v)}
-          className="text-sm text-primary hover:underline"
+          aria-pressed={editando}
+          className="rounded-full border border-border bg-card px-4 py-1.5 text-sm font-medium text-foreground hover:bg-muted"
         >
-          {editando ? (guardando ? "Guardando..." : "Listo") : "Personalizar widgets"}
+          {editando ? "Listo" : "Editar"}
         </button>
       </div>
 
-      <div ref={containerRef}>
-        {!mounted ? null : esMovil ? (
-          <div className="flex flex-col gap-4">
-            {[...layout]
-              .sort((a, b) => a.y - b.y || a.x - b.x)
-              .map((item) => {
-                const widget = mapaWidgets.get(item.i);
-                if (!widget) return null;
-                return (
-                  <div key={item.i} className="relative">
-                    {editando && <BotonesEdicion id={item.i} onOcultar={handleOcultar} conHandle={false} />}
-                    <div className={cn("overflow-hidden rounded-xl", editando && "ring-2 ring-primary/20")}>{widget.node}</div>
-                  </div>
-                );
-              })}
-          </div>
-        ) : (
-          <GridLayout
-            width={width}
-            layout={layout}
-            gridConfig={{ cols: COLS, rowHeight: ROW_HEIGHT, margin: MARGIN, containerPadding: CONTAINER_PADDING }}
-            dragConfig={{ enabled: editando, handle: ".widget-drag-handle", threshold: 4 }}
-            resizeConfig={{ enabled: editando, handles: ["se"] }}
-            onLayoutChange={setLayout}
-            onDragStop={handleDragOrResizeStop}
-            onResizeStop={handleDragOrResizeStop}
-          >
-            {layout.map((item) => {
-              const widget = mapaWidgets.get(item.i);
-              if (!widget) return <div key={item.i} />;
-              return (
-                <div key={item.i} className="relative">
-                  {editando && <BotonesEdicion id={item.i} onOcultar={handleOcultar} conHandle />}
-                  <div className={cn("h-full overflow-hidden rounded-xl", editando && "ring-2 ring-primary/20")}>{widget.node}</div>
-                </div>
-              );
-            })}
-          </GridLayout>
-        )}
+      <div ref={grilla} className={cn("wg-grid", arrastrado && "cursor-grabbing select-none")}>
+        {items
+          .filter((i) => i.visible)
+          .map((item) => (
+            <div
+              key={item.id}
+              data-widget={item.id}
+              className={cn("wg-tile", arrastrado === item.id && "wg-tile-arrastrado")}
+              style={
+                {
+                  "--wg-cols": item.ancho,
+                  "--wg-alto": `${item.alto * ALTO_FILA + (item.alto - 1) * SEPARACION}px`,
+                } as CSSProperties
+              }
+            >
+              <div className="wg-contenido" inert={editando}>
+                {item.node}
+              </div>
+
+              {editando && (
+                <>
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Mover ${item.titulo}. Flechas para mover, Shift y flechas para cambiar el tamaño.`}
+                    onPointerDown={(e) => iniciarArrastre(e, item.id)}
+                    onKeyDown={(e) => conTeclado(e, item)}
+                    className={cn(
+                      "absolute inset-0 rounded-3xl ring-2 ring-inset ring-primary/30 touch-none",
+                      arrastrado ? "cursor-grabbing" : "cursor-grab"
+                    )}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => ocultar(item.id)}
+                    aria-label={`Ocultar ${item.titulo}`}
+                    className="absolute -top-1.5 -left-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-md"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                  <span
+                    aria-hidden
+                    onPointerDown={(e) => iniciarRedimension(e, item)}
+                    className="absolute bottom-1.5 right-1.5 h-5 w-5 cursor-nwse-resize touch-none rounded-br-2xl border-b-[3px] border-r-[3px] border-primary max-md:hidden"
+                  />
+                </>
+              )}
+            </div>
+          ))}
       </div>
 
       {editando && ocultos.length > 0 && (
@@ -220,8 +268,8 @@ export default function DashboardWidgetsGrid({ widgetsIniciales }: { widgetsInic
               <button
                 key={w.id}
                 type="button"
-                onClick={() => handleMostrar(w.id)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-muted text-muted-foreground hover:bg-muted/70 transition-colors"
+                onClick={() => mostrar(w.id)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-muted text-muted-foreground hover:bg-muted/70"
               >
                 <Plus className="h-3 w-3" />
                 {w.titulo}
