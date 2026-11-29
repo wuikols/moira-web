@@ -2,13 +2,15 @@
 
 > Este archivo se actualiza automáticamente a medida que se avanza. Si reinicias el computador o abres una sesión nueva de Claude Code, pide "lee CRM-PROGRESO.md y sigamos" y retomamos desde acá.
 
-**Repositorio (respaldo del código):** https://github.com/wuikols/moiras-producciones (privado)
+**Repositorio:** https://github.com/wuikols/moira-web (privado), carpeta `moiras-producciones`. Vercel despliega `master`.
+
+> **2026-11-28:** se retiró la integración con WhatsApp Cloud API (bot, webhook, plantillas, avisos y recordatorios). El número vuelve a la app WhatsApp Business; el CRM solo recibe mensajes del sitio web. Las secciones sobre WhatsApp de más abajo son históricas. El Dashboard pasó a una grilla modular.
 
 **Plan completo (arquitectura, modelo de datos, roadmap de 6 fases):**
 https://claude.ai/code/artifact/2e9dd907-8f3e-4741-ae94-36f2ab05f363
 
 **Decisiones ya confirmadas (no volver a preguntar):**
-1. WhatsApp: número nuevo, dedicado al CRM.
+1. WhatsApp: fuera del CRM (decisión del 2026-11-28).
 2. Facturación: conexión directa con el SII (sin proveedor externo), porque no hay sistema de contabilidad instalado.
 3. Firma electrónica: FES propia, gratis, construida en el sistema.
 4. Formulario de Contacto: se guarda en el CRM y las respuestas se envían desde ahí mismo.

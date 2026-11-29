@@ -4,8 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * Allowlist de tipos de `actividades` que se muestran en la campanita de
  * notificaciones (Etapa D9, decisión #5) — no todo lo que ya registra
  * `actividades` es igual de relevante ahí. Quedan fuera a propósito:
- * mensaje_whatsapp (ya tiene su propio badge en el sidebar, sería ruido
- * duplicado y de alto volumen), propuesta_vista (informativo, no
+ * propuesta_vista (informativo, no
  * accionable), y los tipos de auditoría (lead_editado, *_eliminado*,
  * contrato_eliminado, rol_*) — esos viven en la pestaña Actividad de cada
  * registro, no ameritan interrumpir con una notificación.

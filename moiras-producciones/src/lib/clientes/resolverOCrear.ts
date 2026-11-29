@@ -30,7 +30,7 @@ export async function resolverOCrearCliente(
 
   if (clienteExistente?.id) {
     // Completa campos que falten (ej. el cliente ya existía por email de una
-    // Solicitud anterior sin RUT, y ahora el bot lo consiguió) — nunca pisa
+    // Solicitud anterior sin RUT, y ahora sí viene) — nunca pisa
     // un dato que el cliente ya tenía cargado.
     const actualizacion: Record<string, string> = {};
     if (datos.rut && !clienteExistente.rut) actualizacion.rut = datos.rut;

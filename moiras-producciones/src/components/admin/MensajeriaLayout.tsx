@@ -21,7 +21,7 @@ export default function MensajeriaLayout({
 }) {
   return (
     <div className="-m-6 md:-m-8 flex flex-col h-[calc(100vh-4rem)]">
-      <div className="shrink-0 h-12 flex items-center gap-1 border-b border-border bg-card px-6 md:px-8 overflow-x-auto">
+      <div className="shrink-0 h-12 flex items-center gap-1 border-b border-border bg-card px-6 md:px-8 overflow-x-auto overflow-y-hidden">
         {MENSAJERIA_TABS.map((tab) => {
           const cantidad = badges?.[tab.clave] ?? 0;
 

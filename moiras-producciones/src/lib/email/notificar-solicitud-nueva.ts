@@ -22,8 +22,7 @@ export interface DatosSolicitudEmail {
 
 /**
  * Manda el email al equipo y la confirmación al cliente cuando se crea una
- * Solicitud nueva — usado tanto por el cotizador web como por el bot de
- * WhatsApp, para que ambos canales de origen avisen igual. Best-effort: si
+ * Solicitud nueva desde el cotizador web. Best-effort: si
  * Resend falla, la Solicitud ya quedó guardada en el CRM, no se revierte nada.
  */
 export async function enviarEmailsSolicitudNueva(
